@@ -5562,10 +5562,10 @@ def entity_extraction_run(request: HttpRequest) -> HttpResponse:
 
     force = request.POST.get("force") == "1"
     with_ai = request.POST.get("with_ai") == "1"
-    if with_ai and (not os.environ.get("OPENAI_API_KEY")
-                    or importlib.util.find_spec("openai") is None
+    from apps.assessments.services.claude_ai import missing_requirements
+    if with_ai and (missing_requirements()
                     or importlib.util.find_spec("pydantic") is None):
-        messages.error(request, "Pelengkapan AI belum siap. Periksa OPENAI_API_KEY dan instalasi openai/pydantic.")
+        messages.error(request, "Pelengkapan AI belum siap. Periksa ANTHROPIC_API_KEY dan instalasi anthropic/pydantic.")
         return redirect("dashboard:entity-extraction")
     try:
         limit = int(request.POST.get("limit", "200"))

@@ -1,6 +1,6 @@
 """Conservative, read-only reconciliation for MEDINTEL numeric case facts.
 
-No writes and no calls to OpenAI. Flags indicate review needs, not errors.
+No writes and no calls to the AI provider. Flags indicate review needs, not errors.
 """
 from __future__ import annotations
 

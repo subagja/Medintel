@@ -5,9 +5,7 @@ categories and structured evidence have deliberately separate provenance.
 """
 from __future__ import annotations
 
-import importlib.util
 import logging
-import os
 from datetime import timedelta
 from uuid import UUID
 
@@ -37,12 +35,8 @@ DEFAULT_STATS = {
 
 def ready_for_ai():
     """Safe configuration check; never return the secret itself."""
-    missing = []
-    if not os.environ.get('OPENAI_API_KEY'):
-        missing.append('OPENAI_API_KEY')
-    if importlib.util.find_spec('openai') is None:
-        missing.append('paket openai')
-    return missing
+    from .claude_ai import missing_requirements
+    return missing_requirements()
 
 
 def _last_state(article):

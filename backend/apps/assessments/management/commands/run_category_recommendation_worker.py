@@ -4,8 +4,6 @@ Contoh:
   python manage.py run_category_recommendation_worker --once --batch-size 1
   python manage.py run_category_recommendation_worker --interval 90 --batch-size 2 --max-total 50
 """
-import importlib.util
-import os
 import time
 
 from django.core.management.base import BaseCommand, CommandError
@@ -23,10 +21,10 @@ class Command(BaseCommand):
         parser.add_argument('--retry-failed', action='store_true', help='Coba ulang error lama secara eksplisit')
 
     def handle(self, *args, **opts):
-        if not os.environ.get('OPENAI_API_KEY'):
-            raise CommandError('OPENAI_API_KEY belum tersedia pada terminal worker')
-        if importlib.util.find_spec('openai') is None:
-            raise CommandError('Paket openai belum terpasang pada Python aktif')
+        from apps.assessments.services.claude_ai import missing_requirements
+        missing = missing_requirements()
+        if missing:
+            raise CommandError('Belum tersedia pada terminal worker: ' + ', '.join(missing))
         size = opts['batch_size']
         interval = opts['interval']
         max_total = opts['max_total']

@@ -1,7 +1,7 @@
 """Validasi otomatis artikel hasil crawling secara massal.
 
 Rule engine menangani artikel dengan bukti yang sudah lengkap. Artikel yang
-belum dapat diputuskan oleh rule engine dikirim ke OpenAI. Hasil yang yakin
+belum dapat diputuskan oleh rule engine dikirim ke Claude (Anthropic). Hasil yang yakin
 diterapkan sebagai ``validated`` atau ``rejected``; hasil ambigu tetap
 ``pending`` untuk diperiksa analis.
 
@@ -41,7 +41,7 @@ from apps.assessments.services.ai_evidence import apply_ai_evidence
 CONFIDENT_CREDIBILITY = {1, 2, 3}
 CONFIDENT_SOURCE = {"A", "B", "C"}
 
-AI_MODEL = os.environ.get("OPENAI_ASSESSMENT_MODEL", "gpt-6-luna")
+AI_MODEL = os.environ.get("CLAUDE_ASSESSMENT_MODEL") or "claude-opus-5-5"
 AI_MAX_RETRIES = 3
 AI_SLEEP_BETWEEN_CALLS = 0.5
 AUTO_ASSESSMENT_VERSION = "1.4"
@@ -82,7 +82,7 @@ class Command(BaseCommand):
             action="store_true",
             help=(
                 "Simpan hasil yang belum meyakinkan sebagai Perlu Review "
-                "tanpa memanggil OpenAI."
+                "tanpa memanggil Claude."
             ),
         )
         parser.add_argument(
@@ -548,8 +548,9 @@ class Command(BaseCommand):
 
     def _call_ai_assessment(self, article, recommendation) -> dict:
         """Minta keputusan otomatis dengan jalur pending untuk kasus ambigu."""
-        from openai import OpenAI
         from pydantic import BaseModel
+
+        from apps.assessments.services.claude_ai import get_client, parse_structured
 
         class ExtractedEvidence(BaseModel):
             disease_name: str | None
@@ -575,11 +576,7 @@ class Command(BaseCommand):
             assessment_notes: str
             evidence: ExtractedEvidence | None
 
-        api_key = os.environ.get("OPENAI_API_KEY")
-        if not api_key:
-            raise RuntimeError("OPENAI_API_KEY belum tersedia.")
-
-        client = OpenAI(api_key=api_key, timeout=45.0, max_retries=0)
+        get_client()  # gagal cepat bila ANTHROPIC_API_KEY belum diset
         content_excerpt = (article.content_text or "")[:6000]
         prompt = f"""Kamu membantu validasi otomatis artikel OSINT penyakit menular.
 Hasil yang yakin akan diterapkan otomatis. Gunakan needs_review apabila bukti
@@ -616,7 +613,7 @@ Jangan samakan kegiatan vaksinasi dengan bukti terjadinya wabah.
 Nilai apakah artikel relevan sebagai informasi awal surveilans penyakit
 menular. Karena artikel merupakan informasi open source, nilai tertinggi yang
 boleh diberikan adalah C3. Jangan gunakan reliabilitas A/B atau kredibilitas
-1/2. Balas HANYA JSON tanpa markdown:
+1/2. Isi hasil terstruktur dengan field berikut:
 {{
   "information_type": "case_event", "risk_indicator", "prevention_response", "other", atau "uncertain",
   "auto_recommendation": "recommend_validate", "needs_review", atau "recommend_reject",
@@ -642,23 +639,15 @@ boleh diberikan adalah C3. Jangan gunakan reliabilitas A/B atau kredibilitas
 
         for attempt in range(AI_MAX_RETRIES):
             try:
-                response = client.chat.completions.parse(
+                parsed = parse_structured(
                     model=AI_MODEL,
-                    messages=[
-                        {
-                            "role": "system",
-                            "content": (
-                                "Klasifikasikan artikel secara konservatif "
-                                "untuk validasi OSINT penyakit menular."
-                            ),
-                        },
-                        {"role": "user", "content": prompt},
-                    ],
-                    response_format=AIAssessmentResult,
+                    system=(
+                        "Klasifikasikan artikel secara konservatif "
+                        "untuk validasi OSINT penyakit menular."
+                    ),
+                    user=prompt,
+                    output_format=AIAssessmentResult,
                 )
-                parsed = response.choices[0].message.parsed
-                if parsed is None:
-                    raise ValueError("OpenAI tidak mengembalikan hasil terstruktur.")
                 data = parsed.model_dump()
 
                 if data["auto_recommendation"] not in valid_recommendations:
