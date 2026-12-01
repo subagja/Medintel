@@ -2989,6 +2989,18 @@ def article_validation(request: HttpRequest) -> HttpResponse:
         validation_failure_reason,
         validation_state,
     )
+    # Tag penyakit di kartu antrean: penyakit utama dulu, lalu yang disebut di
+    # judul, lalu skor keyakinan; bukan urutan abjad.
+    relations_by_article: dict = {}
+    for relation in (
+        ArticleDisease.objects.filter(
+            article_id__in=[article.pk for article in page_articles]
+        )
+        .exclude(validation_status="rejected")
+        .select_related("disease")
+    ):
+        relations_by_article.setdefault(relation.article_id, []).append(relation)
+
     for article in page_articles:
         process_state = validation_state(article)
         article.validation_process_label = LABELS[process_state]
@@ -2997,6 +3009,19 @@ def article_validation(request: HttpRequest) -> HttpResponse:
             if process_state == "failed"
             else ""
         )
+        title = (article.title or "").casefold()
+        ranked = sorted(
+            relations_by_article.get(article.pk, []),
+            key=lambda relation: (
+                not relation.is_primary,
+                (relation.mention_text or "").casefold() not in title
+                and relation.disease.name.casefold() not in title,
+                -(relation.confidence_score or 0),
+                relation.disease.name,
+            ),
+        )
+        article.queue_diseases = [relation.disease for relation in ranked[:2]]
+        article.queue_disease_extra = max(len(ranked) - 2, 0)
     context = {
         "page_title": "Validasi Artikel",
         "active_menu": "article_validation",

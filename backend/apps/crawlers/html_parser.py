@@ -4,7 +4,7 @@ import logging
 
 logger = logging.getLogger(__name__)
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from django.utils import timezone
 from typing import Any
 from urllib.parse import urljoin
@@ -301,6 +301,67 @@ def extract_canonical_url(
     return page_url
 
 
+_LEAD_MONTHS = {
+    "januari": 1, "january": 1, "jan": 1,
+    "februari": 2, "february": 2, "feb": 2,
+    "maret": 3, "march": 3, "mar": 3,
+    "april": 4, "apr": 4,
+    "mei": 5, "may": 5,
+    "juni": 6, "june": 6, "jun": 6,
+    "juli": 7, "july": 7, "jul": 7,
+    "agustus": 8, "august": 8, "agu": 8, "aug": 8,
+    "september": 9, "sep": 9, "sept": 9,
+    "oktober": 10, "october": 10, "okt": 10, "oct": 10,
+    "november": 11, "nov": 11,
+    "desember": 12, "december": 12, "des": 12, "dec": 12,
+}
+_LEAD_DATE_PATTERN = re.compile(
+    r"\b(?P<day>\d{1,2})\s+(?P<month>[A-Za-z]{3,9})\.?\s+(?P<year>20\d{2})"
+    r"(?:\s*[|,]?\s*(?P<hour>\d{1,2})[:.](?P<minute>\d{2}))?",
+)
+_LEAD_NUMERIC_DATE_PATTERN = re.compile(
+    r"^\s*(?P<day>\d{2})-(?P<month>\d{2})-(?P<year>20\d{2})\b",
+)
+LEAD_DATE_CHARS = 250
+
+
+def extract_published_at_from_lead(content: str | None) -> datetime | None:
+    """Tanggal terbit dari baris pembuka/byline isi artikel.
+
+    Hanya memeriksa awal teks (mis. "Jumat, 31 Juli 2026 | 14:03 WIB" atau
+    "Addis Ababa, Ethiopia, 17 October 2026") agar tanggal kejadian di
+    paragraf berikutnya tidak dianggap tanggal terbit.
+    """
+    lead = (content or "")[:LEAD_DATE_CHARS]
+    match = _LEAD_DATE_PATTERN.search(lead)
+    hour = minute = 0
+    if match:
+        month = _LEAD_MONTHS.get(match.group("month").casefold())
+        if month is None:
+            return None
+        if match.group("hour"):
+            hour = int(match.group("hour"))
+            minute = int(match.group("minute"))
+    else:
+        match = _LEAD_NUMERIC_DATE_PATTERN.search(lead)
+        if not match:
+            return None
+        month = int(match.group("month"))
+    try:
+        value = datetime(
+            int(match.group("year")),
+            month,
+            int(match.group("day")),
+            hour,
+            minute,
+        )
+    except ValueError:
+        return None
+    if value > datetime.now() + timedelta(days=1):
+        return None
+    return timezone.make_aware(value, timezone.get_current_timezone())
+
+
 def extract_published_at(
     soup: BeautifulSoup,
     json_ld: dict[str, Any],
@@ -335,6 +396,15 @@ def extract_published_at(
                 "itemprop": "datePublished",
             },
         ),
+        ("meta", {"name": "citation_publication_date"}),
+        ("meta", {"name": "citation_online_date"}),
+        ("meta", {"name": "citation_date"}),
+        ("meta", {"name": "dc.date.issued"}),
+        ("meta", {"name": "DC.date.issued"}),
+        ("meta", {"name": "dcterms.issued"}),
+        ("meta", {"property": "og:published_time"}),
+        ("meta", {"name": "parsely-pub-date"}),
+        ("meta", {"name": "sailthru.date"}),
     ]
 
     for tag_name, attrs in meta_candidates:
@@ -555,6 +625,11 @@ def parse_article_html(
         soup,
         json_ld,
     )
+    published_at_source = "html_metadata" if published_at else ""
+    if published_at is None:
+        published_at = extract_published_at_from_lead(content)
+        if published_at:
+            published_at_source = "lead_text"
 
     author = extract_author_from_json_ld(
         json_ld.get("author")
@@ -570,6 +645,7 @@ def parse_article_html(
         "parser": "generic_html",
         "json_ld_type": json_ld.get("@type"),
         "author": author,
+        "published_at_source": published_at_source,
     }
 
     return ParsedArticle(

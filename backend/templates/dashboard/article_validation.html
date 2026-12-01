@@ -420,7 +420,7 @@ Validasi Artikel | MEDINTEL OSINT
                                     </div>
 
                                     <div class="small mt-2">
-                                        {% for disease in article.diseases.all|slice:":2" %}
+                                        {% for disease in article.queue_diseases %}
                                             <span class="badge bg-blue-lt me-1">
                                                 {{ disease }}
                                             </span>
@@ -429,6 +429,9 @@ Validasi Artikel | MEDINTEL OSINT
                                                 Penyakit belum diekstraksi
                                             </span>
                                         {% endfor %}
+                                        {% if article.queue_disease_extra %}
+                                            <span class="text-secondary" title="Penyakit lain yang juga disebut dalam artikel">+{{ article.queue_disease_extra }}</span>
+                                        {% endif %}
                                     </div>
 
                                     <div class="small mt-2">

@@ -139,3 +139,22 @@ class BoilerplateAndParserTests(TestCase):
         parsed = parse_article_html(html=html, page_url="https://contoh.test/a")
         self.assertIn("Paragraf isi berita ke-0", parsed.content)
         self.assertNotIn("Menu kategori", parsed.content)
+
+
+class LeadDateTests(TestCase):
+    def test_lead_dates_are_parsed_and_late_dates_ignored(self):
+        from apps.crawlers.html_parser import extract_published_at_from_lead
+
+        value = extract_published_at_from_lead(
+            "Oleh MC KOTA PADANG , Jumat, 31 Juli 2026 | 14:03 WIB - Redaktur"
+        )
+        self.assertEqual((value.year, value.month, value.day, value.hour), (2026, 7, 31, 14))
+
+        value = extract_published_at_from_lead("Addis Ababa, Ethiopia, 17 October 2026 The Africa CDC")
+        self.assertEqual((value.month, value.day), (10, 17))
+
+        value = extract_published_at_from_lead("09-08-2026 Kerjasama dan Humas")
+        self.assertEqual((value.month, value.day), (8, 9))
+
+        late = "x" * 300 + " 5 Januari 2026"
+        self.assertIsNone(extract_published_at_from_lead(late))
