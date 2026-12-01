@@ -364,6 +364,30 @@ class NewCountryLocationForm(forms.Form):
         return cleaned_data
 
 
+def _title_suggestion(article, relations, entity_of):
+    """Entitas yang namanya/mention-nya muncul di judul; tie-break keyakinan.
+
+    Hanya mengisi nilai awal form sebagai saran. Analis tetap memeriksa dan
+    menekan Simpan; tidak ada data yang ditulis otomatis.
+    """
+    title = (article.title or "").casefold()
+    if not title:
+        return None
+    in_title = []
+    for relation in relations:
+        entity = entity_of(relation)
+        names = {
+            (getattr(entity, "name", "") or "").casefold(),
+            (getattr(relation, "mention_text", "") or "").casefold(),
+        }
+        if any(name and name in title for name in names):
+            in_title.append(relation)
+    if not in_title:
+        return None
+    in_title.sort(key=lambda relation: -(relation.confidence_score or 0))
+    return entity_of(in_title[0])
+
+
 class PrimaryArticleDiseaseForm(forms.Form):
     primary_disease = forms.ModelChoiceField(
         queryset=Disease.objects.none(),
@@ -461,6 +485,23 @@ class PrimaryArticleDiseaseForm(forms.Form):
             self.initial.setdefault(
                 "primary_disease",
                 candidate_ids[0],
+            )
+            self.suggestion_reason = "satu-satunya penyakit yang terdeteksi"
+        else:
+            suggested = _title_suggestion(
+                article,
+                ArticleDisease.objects.filter(article=article)
+                .exclude(validation_status="rejected")
+                .select_related("disease"),
+                lambda relation: relation.disease,
+            )
+            if suggested is not None:
+                self.initial.setdefault("primary_disease", suggested.pk)
+                self.suggestion_reason = "disebut di judul artikel"
+        if getattr(self, "suggestion_reason", "") and not self.is_bound:
+            self.initial.setdefault(
+                "disease_correction_notes",
+                f"Saran sistem: {self.suggestion_reason}. Diperiksa analis.",
             )
 
     def _disease_label(self, disease: Disease) -> str:
@@ -611,6 +652,23 @@ class PrimaryArticleLocationForm(forms.Form):
             self.initial.setdefault(
                 "primary_location",
                 candidate_ids[0],
+            )
+            self.suggestion_reason = "satu-satunya lokasi yang terdeteksi"
+        else:
+            suggested = _title_suggestion(
+                article,
+                ArticleLocation.objects.filter(article=article)
+                .exclude(validation_status="rejected")
+                .select_related("location"),
+                lambda relation: relation.location,
+            )
+            if suggested is not None:
+                self.initial.setdefault("primary_location", suggested.pk)
+                self.suggestion_reason = "disebut di judul artikel"
+        if getattr(self, "suggestion_reason", "") and not self.is_bound:
+            self.initial.setdefault(
+                "correction_notes",
+                f"Saran sistem: {self.suggestion_reason}. Diperiksa analis.",
             )
 
     def _location_label(self, location: Location) -> str:
