@@ -107,13 +107,36 @@
                 {% empty %}
                     <div class="empty py-5">
                         <p class="empty-title">Belum ada kandidat siap bentuk</p>
-                        <p class="empty-subtitle text-secondary">
-                            Kandidat muncul setelah artikel Valid, Eligible, memiliki lokasi utama, dan neraca informasi dikonfirmasi analis.
-                        </p>
                     </div>
                 {% endfor %}
             </div>
         </div>
+
+        {% if blocked_rows %}
+        <div class="card mt-3">
+            <div class="card-header">
+                <h3 class="card-title">Valid, belum siap jadi sinyal <span class="badge bg-warning-lt ms-1">{{ summary.blocked }}</span></h3>
+            </div>
+            <div class="list-group list-group-flush">
+                {% for candidate in blocked_rows %}
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between gap-2">
+                            <div class="fw-semibold">{{ candidate.article.title }}</div>
+                            <div class="d-flex gap-1 flex-shrink-0">
+                                {% if "Kategori" in candidate.blockers|join:" " %}
+                                    <a class="btn btn-sm btn-outline-secondary" href="{% url 'dashboard:entity-extraction' %}?scope=all&amp;q={{ candidate.article.title|urlencode }}">Kategori</a>
+                                {% endif %}
+                                <a class="btn btn-sm btn-outline-primary" href="{% url 'dashboard:article-validation' %}?workspace=history&amp;history_status=validated&amp;article={{ candidate.article.id }}">Lengkapi</a>
+                            </div>
+                        </div>
+                        <ul class="small text-secondary mb-0 mt-1 ps-3">
+                            {% for blocker in candidate.blockers %}<li>{{ blocker }}</li>{% endfor %}
+                        </ul>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
     </div>
 
     <div class="col-lg-7">

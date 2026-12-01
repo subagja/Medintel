@@ -3049,6 +3049,7 @@ def article_validation(request: HttpRequest) -> HttpResponse:
         "selected_locations": selected_locations,
         "selected_facts": selected_facts,
         "selected_eligibility": selected_eligibility,
+        "signal_blockers": _signal_blockers_for(selected_article),
         "workspace_mode": workspace_mode,
         "eligibility_filter": eligibility_filter,
         "history_status_filter": history_status_filter,
@@ -3147,6 +3148,25 @@ def bulk_article_validation_status(
             "updated_at": job.updated_at.isoformat(),
         }
     )
+
+
+def _signal_blockers_for(article) -> tuple[str, ...]:
+    """Syarat yang belum terpenuhi agar artikel Valid bisa dibentuk menjadi sinyal."""
+    if article is None:
+        return ()
+    try:
+        assessment = article.validation_assessment
+    except ArticleValidationAssessment.DoesNotExist:
+        return ()
+    if assessment.validation_status != (
+        ArticleValidationAssessment.ValidationStatus.VALIDATED
+    ):
+        return ()
+    if article.signal_links.exists():
+        return ()
+    from apps.signals.services import evaluate_article_signal_candidate
+
+    return evaluate_article_signal_candidate(article).blockers
 
 
 def _safe_next_url(request: HttpRequest) -> str | None:

@@ -602,6 +602,14 @@ Validasi Artikel | MEDINTEL OSINT
                             {% endif %}
                         </div>
 
+                        {% if signal_blockers %}
+                            <div class="alert alert-warning">
+                                <div class="fw-semibold">Sudah Valid, tetapi belum bisa dibentuk menjadi sinyal</div>
+                                <ul class="small mb-0 mt-1 ps-3">
+                                    {% for blocker in signal_blockers %}<li>{{ blocker }}</li>{% endfor %}
+                                </ul>
+                            </div>
+                        {% endif %}
                         {% if selected_eligibility.is_eligible %}
                             <div class="alert alert-success">
                                 <div class="fw-semibold">

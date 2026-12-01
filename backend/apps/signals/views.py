@@ -114,6 +114,24 @@ def signal_workspace(request: HttpRequest) -> HttpResponse:
         if candidate.is_ready:
             candidate_rows.append(candidate)
 
+    # Artikel yang sudah Valid tetapi belum memenuhi syarat sinyal. Tanpa
+    # daftar ini artikel tersebut "hilang" di antara Validasi dan Sinyal.
+    blocked_rows = []
+    validated_without_signal = (
+        Article.objects.filter(
+            validation_assessment__validation_status=(
+                ArticleValidationAssessment.ValidationStatus.VALIDATED
+            ),
+        )
+        .exclude(signal_links__isnull=False)
+        .select_related("source", "validation_assessment")
+        .order_by(F("published_at").desc(nulls_last=True), "-crawled_at")
+    )
+    for article in validated_without_signal[:100]:
+        candidate = evaluate_article_signal_candidate(article)
+        if not candidate.is_ready:
+            blocked_rows.append(candidate)
+
     signal_rows = _signals()[:100]
 
     selected_candidate = None
@@ -376,6 +394,7 @@ def signal_workspace(request: HttpRequest) -> HttpResponse:
 
     summary = {
         "candidates": len(candidate_rows),
+        "blocked": len(blocked_rows),
         "needs_review": Signal.objects.filter(
             status__in=[Signal.Status.NEEDS_REVIEW, Signal.Status.UNDER_REVIEW]
         ).count(),
@@ -419,6 +438,7 @@ def signal_workspace(request: HttpRequest) -> HttpResponse:
             "active_menu": "signals",
             "mode": mode,
             "candidate_rows": candidate_rows,
+            "blocked_rows": blocked_rows,
             "signal_rows": signal_rows,
             "selected_candidate": selected_candidate,
             "selected_signal": selected_signal,
