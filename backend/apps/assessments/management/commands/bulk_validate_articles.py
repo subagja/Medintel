@@ -527,15 +527,9 @@ class Command(BaseCommand):
         information_credibility: int,
     ) -> tuple[str, int]:
         """Batasi penilaian artikel open source pada kualitas tertinggi C3."""
-        reliability = str(source_reliability).strip().upper()
-        credibility = int(information_credibility)
+        from apps.assessments.models import cap_admiralty
 
-        if reliability in {"A", "B"}:
-            reliability = OPEN_SOURCE_RELIABILITY_CEILING
-        if credibility in {1, 2}:
-            credibility = OPEN_SOURCE_CREDIBILITY_CEILING
-
-        return reliability, credibility
+        return cap_admiralty(source_reliability, information_credibility)
 
     @staticmethod
     def _target_status(*, auto_recommendation: str, recommend_only: bool):

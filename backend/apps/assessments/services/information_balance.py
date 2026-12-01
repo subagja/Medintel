@@ -130,6 +130,22 @@ def recommend_information_balance(
         corroborating_sources=corroborating_sources,
     )
 
+    from apps.assessments.models import cap_admiralty
+
+    capped_reliability, capped_credibility = cap_admiralty(
+        source_reliability,
+        information_credibility,
+    )
+    if (capped_reliability, capped_credibility) != (
+        source_reliability,
+        information_credibility,
+    ):
+        source_limits = list(source_limits) + [
+            "artikel open source dibatasi maksimal C3"
+        ]
+    source_reliability = capped_reliability
+    information_credibility = capped_credibility
+
     return InformationBalanceRecommendation(
         source_reliability=source_reliability,
         information_credibility=information_credibility,

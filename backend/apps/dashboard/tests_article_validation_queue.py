@@ -461,8 +461,8 @@ class ArticleValidationQueueTests(TestCase):
                 "eligibility": "all",
                 "history_status": "all",
                 "validation_status": "rejected",
-                "source_reliability": "B",
-                "information_credibility": "2",
+                "source_reliability": "C",
+                "information_credibility": "3",
                 "relevance_notes": "Artikel tidak relevan untuk analisis.",
                 "assessment_notes": "Selesai diperiksa.",
             },
@@ -706,8 +706,8 @@ class ArticleValidationQueueTests(TestCase):
                 "eligibility": "all",
                 "history_status": "all",
                 "validation_status": "validated",
-                "source_reliability": "B",
-                "information_credibility": "2",
+                "source_reliability": "C",
+                "information_credibility": "3",
                 "assessment_notes": (
                     "Relevan sebagai informasi peningkatan rabies, "
                     "tanpa angka kasus."
@@ -758,8 +758,8 @@ class ArticleValidationQueueTests(TestCase):
                 "eligibility": "all",
                 "history_status": "all",
                 "validation_status": "validated",
-                "source_reliability": "B",
-                "information_credibility": "2",
+                "source_reliability": "C",
+                "information_credibility": "3",
                 "assessment_notes": "Belum siap divalidasi.",
                 "relevance_notes": "",
             },

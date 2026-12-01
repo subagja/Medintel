@@ -243,7 +243,10 @@ def extraction_state(article):
 
 def queue_rows():
     rows = []
-    for article in evidence_queryset().select_related("source", "validation_assessment").order_by("-created_at"): 
+    # Artikel relevansi rendah dipisah di Validasi Artikel; tidak ikut antrean ekstraksi.
+    from apps.entities.relevance import normal_relevance_q
+    for article in (evidence_queryset().filter(normal_relevance_q())
+                    .select_related("source", "validation_assessment").order_by("-created_at")):
         state, label = extraction_state(article)
         complete = article.extraction_has_linked_fact and article.extraction_primary_count == 1
         missing = []

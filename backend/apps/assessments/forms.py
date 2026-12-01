@@ -11,8 +11,11 @@ from apps.entities.models import (
 from apps.locations.models import Location
 
 from .models import (
+    ALLOWED_INFORMATION_CREDIBILITY,
+    ALLOWED_SOURCE_RELIABILITY,
     ArticleValidationAssessment,
     IntelligenceRecommendation,
+    cap_admiralty,
 )
 
 
@@ -70,6 +73,28 @@ class ArticleValidationAssessmentForm(forms.ModelForm):
             "relevance_notes": "Catatan validasi",
             "assessment_notes": "Catatan analis",
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Artikel open source dinilai paling tinggi C3.
+        self.fields["source_reliability"].choices = [
+            choice
+            for choice in self.fields["source_reliability"].choices
+            if choice[0] in ALLOWED_SOURCE_RELIABILITY
+        ]
+        self.fields["information_credibility"].choices = [
+            choice
+            for choice in self.fields["information_credibility"].choices
+            if choice[0] in ALLOWED_INFORMATION_CREDIBILITY
+            or str(choice[0]) in {str(v) for v in ALLOWED_INFORMATION_CREDIBILITY}
+        ]
+        if self.instance and self.instance.pk and not self.is_bound:
+            capped = cap_admiralty(
+                self.instance.source_reliability,
+                self.instance.information_credibility,
+            )
+            self.initial["source_reliability"] = capped[0]
+            self.initial["information_credibility"] = capped[1]
 
     def clean(self):
         cleaned_data = super().clean()

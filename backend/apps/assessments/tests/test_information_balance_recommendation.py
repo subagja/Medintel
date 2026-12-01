@@ -66,17 +66,17 @@ class InformationBalanceRecommendationTests(TestCase):
             case_count=5101,
         )
 
-    def test_verified_official_source_with_complete_evidence_recommends_b2(self):
+    def test_verified_official_source_with_complete_evidence_is_capped_at_c3(self):
         result = recommend_information_balance(self.article)
 
-        self.assertEqual(result.admiralty_code, "B2")
+        self.assertEqual(result.admiralty_code, "C3")
         self.assertTrue(
             any(
                 "Profil sumber telah diverifikasi" in factor
                 for factor in result.supporting_factors
             )
         )
-        self.assertIn("Rekomendasi sistem B2", result.suggested_notes)
+        self.assertIn("Rekomendasi sistem C3", result.suggested_notes)
 
     def test_unverified_source_without_history_remains_f(self):
         self.source.is_verified = False
@@ -85,9 +85,9 @@ class InformationBalanceRecommendationTests(TestCase):
         result = recommend_information_balance(self.article)
 
         self.assertEqual(result.source_reliability, "F")
-        self.assertEqual(result.information_credibility, 2)
+        self.assertEqual(result.information_credibility, 3)
 
-    def test_five_consistent_analyst_ratings_can_recommend_a(self):
+    def test_five_consistent_analyst_ratings_are_capped_at_c(self):
         for index in range(5):
             prior = self._article(
                 source=self.source,
@@ -113,11 +113,11 @@ class InformationBalanceRecommendationTests(TestCase):
 
         result = recommend_information_balance(self.article)
 
-        self.assertEqual(result.source_reliability, "A")
+        self.assertEqual(result.source_reliability, "C")
         self.assertEqual(result.source_history_count, 5)
         self.assertEqual(result.source_history_average, 5.0)
 
-    def test_two_validated_sources_with_aligned_number_recommend_credibility_1(self):
+    def test_two_validated_sources_with_aligned_number_are_capped_at_3(self):
         for index in range(2):
             source = self._source(
                 name=f"Media {index}",
@@ -158,7 +158,7 @@ class InformationBalanceRecommendationTests(TestCase):
 
         result = recommend_information_balance(self.article)
 
-        self.assertEqual(result.information_credibility, 1)
+        self.assertEqual(result.information_credibility, 3)
         self.assertEqual(len(result.corroborating_sources), 2)
 
     def test_missing_primary_location_recommends_credibility_6(self):
@@ -211,7 +211,7 @@ class InformationBalanceRecommendationTests(TestCase):
         context = render_mock.call_args.args[2]
         self.assertEqual(
             context["information_balance_recommendation"].admiralty_code,
-            "B2",
+            "C3",
         )
         self.assertEqual(
             context["active_validation_tab"],
@@ -280,3 +280,23 @@ class InformationBalanceRecommendationTests(TestCase):
             extraction_method=ExtractionMethod.SYSTEM,
             validation_status=ValidationStatus.VALIDATED,
         )
+
+
+class AdmiraltyCeilingTests(TestCase):
+    def test_cap_admiralty_lowers_values_above_c3_only(self):
+        from apps.assessments.models import cap_admiralty
+
+        self.assertEqual(cap_admiralty("A", 1), ("C", 3))
+        self.assertEqual(cap_admiralty("B", 2), ("C", 3))
+        self.assertEqual(cap_admiralty("C", 3), ("C", 3))
+        self.assertEqual(cap_admiralty("D", 5), ("D", 5))
+        self.assertEqual(cap_admiralty("F", 6), ("F", 6))
+
+    def test_form_does_not_offer_values_above_c3(self):
+        from apps.assessments.forms import ArticleValidationAssessmentForm
+
+        form = ArticleValidationAssessmentForm()
+        reliability = [value for value, _ in form.fields["source_reliability"].choices if value]
+        credibility = [value for value, _ in form.fields["information_credibility"].choices if value]
+        self.assertEqual(reliability, ["C", "D", "E", "F"])
+        self.assertEqual([int(v) for v in credibility], [3, 4, 5, 6])

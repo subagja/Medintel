@@ -33,6 +33,25 @@ class AssessmentLevel(models.TextChoices):
     UNASSESSED = "unassessed", "Belum Dinilai"
 
 
+# Artikel media online adalah informasi open source: penilaian tertingginya
+# dibatasi C3. A/B tidak boleh dipakai dan kredibilitas 1/2 juga tidak.
+OPEN_SOURCE_RELIABILITY_CEILING = "C"
+OPEN_SOURCE_CREDIBILITY_CEILING = 3
+ALLOWED_SOURCE_RELIABILITY = ("C", "D", "E", "F")
+ALLOWED_INFORMATION_CREDIBILITY = (3, 4, 5, 6)
+
+
+def cap_admiralty(source_reliability, information_credibility):
+    """Turunkan nilai di atas C3 menjadi C/3; nilai lebih rendah dibiarkan."""
+    reliability = str(source_reliability or "F").strip().upper()
+    credibility = int(information_credibility or 6)
+    if reliability in {"A", "B"}:
+        reliability = OPEN_SOURCE_RELIABILITY_CEILING
+    if credibility in {1, 2}:
+        credibility = OPEN_SOURCE_CREDIBILITY_CEILING
+    return reliability, credibility
+
+
 class ArticleValidationAssessment(models.Model):
     """
     Penilaian awal artikel sebelum artikel digunakan untuk membentuk
