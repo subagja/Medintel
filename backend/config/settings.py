@@ -95,15 +95,17 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    # WhiteNoise sesuai dokumentasinya: tepat setelah SecurityMiddleware.
+    "whitenoise.middleware.WhiteNoiseMiddleware",
+    # Kompres HTML (halaman Validasi ~360 KB menjadi puluhan KB). Token CSRF
+    # Django sudah di-mask per request sehingga risiko BREACH termitigasi.
+    'django.middleware.gzip.GZipMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
-
-    ### tambahan
-    "whitenoise.middleware.WhiteNoiseMiddleware",
 ]
 
 ROOT_URLCONF = 'config.urls'

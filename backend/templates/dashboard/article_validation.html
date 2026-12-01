@@ -333,7 +333,7 @@ Validasi Artikel | MEDINTEL OSINT
                 class="list-group list-group-flush medintel-article-list"
                 id="article-list"
             >
-                {% for article in articles %}
+                {% spaceless %}{% for article in articles %}
                     {% with article_assessment=article.validation_assessment %}
                         <a
                             href="{% url 'dashboard:article-validation' %}?article={{ article.id }}&page={{ page_obj.number }}&workspace={{ workspace_mode }}&eligibility={{ eligibility_filter }}&history_status={{ history_status_filter }}{{ extra_filter_qs }}"
@@ -463,7 +463,7 @@ Validasi Artikel | MEDINTEL OSINT
                             </div>
                         {% endif %}
                     </div>
-                {% endfor %}
+                {% endfor %}{% endspaceless %}
             </div>
 
             <div class="card-footer medintel-panel-footer">

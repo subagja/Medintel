@@ -66,6 +66,48 @@ def strip_article_boilerplate(content: str) -> str:
     return cleaned.strip()
 
 
+def normalize_title_key(title: str) -> str:
+    key = re.sub(r"[^a-z0-9]+", " ", (title or "").casefold()).strip()
+    # Beberapa situs (mis. e-paper) menambah angka urut di akhir judul.
+    return re.sub(r"\s+\d{1,2}$", "", key)
+
+
+def _content_words(content: str) -> set[str]:
+    words = re.sub(r"[^a-z0-9]+", " ", (content or "").casefold()[:2000]).split()
+    return {word for word in words if len(word) > 3}
+
+
+def _content_similarity(left: str, right: str) -> float:
+    """Kemiripan kata (Jaccard) isi awal; tahan terhadap header/menu e-paper."""
+    a, b = _content_words(left), _content_words(right)
+    if not a or not b:
+        return 0.0
+    return len(a & b) / min(len(a), len(b))
+
+
+def find_probable_duplicate(*, source, title: str, content: str, exclude_pk=None):
+    """Artikel lain dari sumber sama dengan judul sama dan isi awal mirip.
+
+    Menangkap berita yang sama di URL berbeda (versi e-paper, parameter URL,
+    atau republikasi) yang lolos dari pemeriksaan URL dan hash isi.
+    """
+    key = normalize_title_key(title)
+    if len(key) < 15:
+        return None
+    candidates = Article.objects.filter(source=source).only(
+        "pk", "title", "content_text"
+    )
+    if exclude_pk is not None:
+        candidates = candidates.exclude(pk=exclude_pk)
+    first_word = key.split(" ", 1)[0]
+    for candidate in candidates.filter(title__icontains=first_word):
+        if normalize_title_key(candidate.title) != key:
+            continue
+        if _content_similarity(content, candidate.content_text) >= 0.7:
+            return candidate
+    return None
+
+
 def _with_relevance_check(metadata, *, title: str, content: str) -> dict:
     """Tambahkan penilaian relevansi tanpa pernah menggagalkan ingest."""
     metadata = dict(metadata or {})
@@ -188,6 +230,22 @@ def ingest_article(
             created=False,
             status="duplicate",
             reason="Artikel dengan isi yang sama sudah tersimpan.",
+        )
+
+    near_duplicate = find_probable_duplicate(
+        source=source,
+        title=title,
+        content=content,
+    )
+    if near_duplicate:
+        return IngestionResult(
+            article=near_duplicate,
+            created=False,
+            status="duplicate",
+            reason=(
+                "Artikel dengan judul dan isi yang hampir sama sudah tersimpan "
+                "(URL berbeda)."
+            ),
         )
 
     try:

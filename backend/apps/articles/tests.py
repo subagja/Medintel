@@ -158,3 +158,30 @@ class LeadDateTests(TestCase):
 
         late = "x" * 300 + " 5 Januari 2026"
         self.assertIsNone(extract_published_at_from_lead(late))
+
+
+class ProbableDuplicateTests(ArticleTestMixin, TestCase):
+    def test_same_title_and_similar_content_from_same_source_is_duplicate(self):
+        from apps.ingestion.services import find_probable_duplicate
+
+        body = "Pemerintah Kota Padang memperkuat layanan kesehatan hewan dan vaksin rabies gratis bagi warga. " * 5
+        original = self.make_article(
+            "padang-1",
+            title="Pemko Padang Perkuat Layanan Kesehatan Hewan",
+            content_text=body,
+        )
+        self.assertEqual(
+            find_probable_duplicate(
+                source=self.source,
+                title="Pemko Padang Perkuat Layanan Kesehatan Hewan",
+                content=body.replace("Padang", "Padang,"),
+            ),
+            original,
+        )
+        self.assertIsNone(
+            find_probable_duplicate(
+                source=self.source,
+                title="Pemko Padang Perkuat Layanan Kesehatan Hewan",
+                content="Isi yang sama sekali berbeda tentang anggaran daerah dan jalan raya. " * 5,
+            )
+        )
