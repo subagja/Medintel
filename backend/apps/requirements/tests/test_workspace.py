@@ -420,3 +420,42 @@ class IntelligenceRequirementWorkspaceTests(TestCase):
             f'value="{requirement.pk}" selected',
             html=False,
         )
+
+
+class AutoLinkValidatedArticleTests(IntelligenceRequirementWorkspaceTests):
+    def test_validating_article_from_directed_session_links_it(self):
+        from apps.collection.models import CollectionJobItem
+
+        requirement = self._active()
+        session = start_unified_collection(
+            source_code=self.source.code,
+            include_google_news=False,
+            html_deep_scan=False,
+            article_limit=10,
+            candidate_limit=30,
+            triggered_by=self.analyst,
+            requirement=requirement,
+        )
+        article = self._article()
+        CollectionJobItem.objects.create(
+            collection_job=session.jobs.first(),
+            article=article,
+            original_url=article.original_url,
+        )
+
+        with self.captureOnCommitCallbacks(execute=True):
+            ArticleValidationAssessment.objects.create(
+                article=article,
+                validation_status=(
+                    ArticleValidationAssessment.ValidationStatus.VALIDATED
+                ),
+                evaluated_by=self.analyst,
+            )
+
+        self.assertTrue(
+            RequirementArticle.objects.filter(
+                requirement=requirement,
+                article=article,
+                link_source=RequirementArticle.LinkSource.COLLECTION,
+            ).exists()
+        )
