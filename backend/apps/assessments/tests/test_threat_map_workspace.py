@@ -300,7 +300,7 @@ class ThreatMapWorkspaceTests(TestCase):
     def test_page_states_that_map_does_not_declare_outbreak(self):
         response = self.client.get(self.url)
 
-        self.assertContains(response, "tidak menyatakan KLB")
+        self.assertContains(response, "tidak menetapkan KLB")
         self.assertContains(response, "indonesia_provinces.geojson")
 
     def test_geojson_exterior_rings_use_d3_clockwise_orientation(self):

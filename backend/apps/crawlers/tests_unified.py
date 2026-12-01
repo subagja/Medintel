@@ -224,11 +224,6 @@ class UnifiedCollectionTests(TestCase):
         self.assertContains(response, "Jalankan RSS Resmi")
         self.assertContains(response, "Maks. artikel diproses")
         self.assertContains(response, "Maks. kandidat diperiksa")
-        self.assertContains(response, "Cara kerja batas koleksi")
-        self.assertContains(
-            response,
-            "bukan jaminan jumlah artikel baru",
-        )
         self.assertContains(
             response,
             'placeholder="Kosong = default 100"',

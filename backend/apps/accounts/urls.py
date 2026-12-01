@@ -1,10 +1,15 @@
 from django.urls import path
+from django.views.generic import RedirectView
 
 from . import views
 
 app_name = "accounts"
 
 urlpatterns = [
+    path(
+        "",
+        RedirectView.as_view(pattern_name="accounts:user-role-list"),
+    ),
     path(
         "peran/",
         views.user_role_list,

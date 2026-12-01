@@ -399,5 +399,6 @@ class ExecutiveDashboardTests(TestCase):
     def test_dashboard_displays_non_automatic_decision_boundary(self):
         response = self.client.get(self.url)
 
+        # Disclaimer kini satu kali di footer global (base.html).
         self.assertContains(response, "tidak menetapkan KLB")
-        self.assertContains(response, "tidak menjadi keputusan kebijakan otomatis")
+        self.assertContains(response, "MEDINTEL mendukung keputusan analis")

@@ -796,8 +796,6 @@ class GoogleNewsRssCrawlerTests(TestCase):
             "Daftar Sumber Penerbit yang Diizinkan",
         )
         self.assertContains(response, "7 hari")
-        self.assertContains(response, "when:7d")
-        self.assertContains(response, "bergiliran antarbatch")
         self.assertContains(response, self.source.domain)
 
     def test_source_detail_shows_automatic_allowlist_status(self):

@@ -191,20 +191,6 @@
                 </div>
             </div>
 
-            <div class="alert alert-info mt-3 mb-0" role="alert">
-                <div class="fw-semibold mb-2">Cara kerja batas koleksi</div>
-                <ol class="mb-2 ps-3">
-                    <li><strong>Kandidat ditemukan</strong> melalui RSS resmi, HTML cadangan, dan—jika diaktifkan—Google News.</li>
-                    <li><strong>Maks. kandidat diperiksa</strong> membatasi URL/entri yang diperiksa lebih lanjut pada setiap proses sumber–kanal.</li>
-                    <li>Kandidat melewati domain sumber, pola URL izinkan/tolak, deduplikasi, filter awal, pengambilan konten, dan filter lengkap.</li>
-                    <li><strong>Maks. artikel diproses</strong> membatasi artikel yang lolos ke tahap penyimpanan. Angka ini bukan jaminan jumlah artikel baru.</li>
-                </ol>
-                <div class="small">
-                    Jika kolom artikel dikosongkan, HTML/RSS mengikuti <strong>Maksimal artikel per eksekusi</strong> pada masing-masing Sumber OSINT;
-                    Google News mengikuti default <strong>{{ google_news_article_limit_default }}</strong>. Jika diisi, HTML/RSS tetap memakai nilai yang lebih kecil antara input ini dan konfigurasi sumber.
-                    Hasil akhir dapat lebih sedikit karena duplikat, penolakan, atau kegagalan.
-                </div>
-            </div>
             <div class="alert alert-danger mt-3 mb-0 d-none" role="alert" id="unified-collection-error"></div>
         </div>
     </form>

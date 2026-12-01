@@ -1,3 +1,4 @@
+{% load role_tags %}
 <header class="navbar navbar-expand-md d-print-none">
     <div class="container-xl">
 
@@ -64,9 +65,10 @@
                 </a>
 
                 <div class="dropdown-menu dropdown-menu-end">
-                    <a href="#" class="dropdown-item">Profil</a>
-                    <a href="#" class="dropdown-item">Pengaturan</a>
-                    <div class="dropdown-divider"></div>
+                    {% if request.user|has_role:"Admin" %}
+                        <a href="{% url 'accounts:user-role-list' %}" class="dropdown-item">Manajemen Pengguna</a>
+                        <div class="dropdown-divider"></div>
+                    {% endif %}
                     <form method="post" action="{% url 'logout' %}" class="d-inline">
                         {% csrf_token %}
                         <button type="submit" class="dropdown-item text-start">Keluar</button>

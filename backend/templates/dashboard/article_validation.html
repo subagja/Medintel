@@ -461,7 +461,7 @@ Validasi Artikel | MEDINTEL OSINT
                                     {% endif %}
 
                                     {% if article_assessment %}
-                                        <div class="small fw-bold mt-2">
+                                        <div class="small fw-bold mt-2" title="Kode Admiralty: keandalan sumber (A–F) dan kredibilitas informasi (1–6)">
                                             {{ article_assessment.admiralty_code }}
                                         </div>
                                     {% endif %}
@@ -1180,7 +1180,6 @@ Validasi Artikel | MEDINTEL OSINT
                                         </label>
 
                                         {{ primary_disease_form.disease_correction_notes }}
-                                        <div class="form-hint mt-1">Jika sudah pernah disimpan, alasan terakhir dimuat kembali. Perubahan alasan dicatat dalam riwayat koreksi.</div>
 
                                         {% for error in primary_disease_form.disease_correction_notes.errors %}
                                             <div class="invalid-feedback d-block">
@@ -1296,12 +1295,6 @@ Validasi Artikel | MEDINTEL OSINT
                                     </div>
                                 {% endif %}
 
-                                <div class="alert alert-info">
-                                    Pilih lokasi yang benar-benar menjadi
-                                    tempat kejadian atau angka kasus. Lokasi
-                                    lain tidak dihapus dan tetap tercatat
-                                    sebagai konteks artikel.
-                                </div>
 
                                 <div class="row g-3">
                                     <div class="col-12">
@@ -1341,7 +1334,6 @@ Validasi Artikel | MEDINTEL OSINT
                                         </label>
 
                                         {{ primary_location_form.correction_notes }}
-                                        <div class="form-hint mt-1">Alasan penetapan terakhir ditampilkan kembali setelah halaman dibuka ulang.</div>
 
                                         {% for error in primary_location_form.correction_notes.errors %}
                                             <div class="invalid-feedback d-block">
@@ -1464,11 +1456,6 @@ Validasi Artikel | MEDINTEL OSINT
                                                 Catatan analis yang sudah ada tidak ditimpa.
                                             </div>
 
-                                            <div class="form-hint mt-3">
-                                                Rekomendasi belum mengubah database. Analis tetap
-                                                memeriksa dasar penilaian dan menekan
-                                                <strong>Simpan Penilaian</strong> sebagai keputusan akhir.
-                                            </div>
                                         </div>
                                     </div>
                                 {% endif %}
@@ -1755,9 +1742,6 @@ Validasi Artikel | MEDINTEL OSINT
                             </div>
 
                             <div class="modal-body">
-                                <div class="alert alert-info mb-4">
-                                    Tambahkan hanya lokasi yang secara tegas menjadi tempat kejadian atau angka kasus, bukan lokasi yang sekadar disebut dalam artikel.
-                                </div>
 
                                 {% if new_country_form.non_field_errors %}
                                     <div class="alert alert-danger">

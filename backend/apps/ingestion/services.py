@@ -1,4 +1,5 @@
 import hashlib
+import html
 import re
 from dataclasses import dataclass
 
@@ -27,6 +28,8 @@ def clean_text(value: str) -> str:
     if not value:
         return ""
 
+    # Beberapa feed mengirim entity HTML mentah (mis. "&nbsp;") di isi teks.
+    value = html.unescape(value)
     value = value.replace("\xa0", " ")
     value = re.sub(r"\s+", " ", value)
 

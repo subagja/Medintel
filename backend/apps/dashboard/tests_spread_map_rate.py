@@ -262,7 +262,7 @@ class SpreadMapRateTests(TestCase):
     def test_page_explains_metric_limitations(self):
         response = self.client.get(reverse("dashboard:spread-map"))
 
-        self.assertContains(response, "bukan angka epidemiologis")
+        self.assertContains(response, "bukan data epidemiologis resmi")
         self.assertContains(
             response,
             "Akumulasi Kasus Terlapor dari Artikel Tervalidasi",
