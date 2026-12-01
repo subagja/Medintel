@@ -378,6 +378,9 @@ Validasi Artikel | MEDINTEL OSINT
                         <a href="{% url 'dashboard:article-validation' %}?workspace=queue&eligibility=needs_review{{ extra_filter_qs }}" class="btn btn-sm {% if eligibility_filter == 'needs_review' %}btn-warning{% else %}btn-outline-warning{% endif %}">Data Belum Lengkap <span class="badge ms-1 bg-white text-warning">{{ workspace_summary.needs_review|default:0 }}</span></a>
                     </div>
                     <a href="{% url 'dashboard:article-validation' %}?workspace=queue&eligibility=low_relevance{{ extra_filter_qs }}" class="btn btn-sm w-100 mt-2 {% if eligibility_filter == 'low_relevance' %}btn-secondary{% else %}btn-outline-secondary{% endif %}" title="Artikel yang nama penyakitnya hanya muncul sambil lalu (berita terkait, tag, kredit foto). Tidak dihapus; bisa dikembalikan ke antrean.">Relevansi rendah · dipisah otomatis <span class="badge ms-1 bg-white text-secondary">{{ workspace_summary.low_relevance|default:0 }}</span></a>
+                    {% if workspace_summary.awaiting_extraction %}
+                        <a href="{% url 'dashboard:entity-extraction' %}" class="d-block small text-secondary mt-2" title="Artikel ini masuk antrean validasi setelah ekstraksinya selesai.">{{ workspace_summary.awaiting_extraction }} artikel masih menunggu ekstraksi →</a>
+                    {% endif %}
                 {% endif %}
             </form>
 
@@ -666,10 +669,13 @@ Validasi Artikel | MEDINTEL OSINT
                                 <div class="fw-semibold">
                                     Data ekstraksi belum lengkap
                                 </div>
-                                <div class="small">
-                                    Pemeriksaan analis tetap dapat dilakukan,
-                                    tetapi unsur yang belum ditemukan perlu
-                                    dikoreksi pada modul ekstraksi.
+                                <div class="d-flex flex-wrap gap-2 mt-2">
+                                    {% if not selected_eligibility.has_disease %}
+                                        <button type="button" class="btn btn-sm btn-outline-warning" onclick="document.querySelector('[data-medintel-tab=&quot;disease&quot;]')?.click()">Lengkapi penyakit</button>
+                                    {% endif %}
+                                    {% if not selected_eligibility.has_location %}
+                                        <button type="button" class="btn btn-sm btn-outline-warning" onclick="document.querySelector('[data-medintel-tab=&quot;location&quot;]')?.click()">Lengkapi lokasi</button>
+                                    {% endif %}
                                 </div>
                             </div>
                         {% endif %}
@@ -2137,6 +2143,8 @@ document.addEventListener("DOMContentLoaded", function () {
             form.querySelectorAll("input, select, textarea, button").forEach(
                 function (field) {
                     if (field.type === "hidden") return;
+                    // Tombol navigasi (tab, modal, lengkapi) tetap aktif.
+                    if (field.tagName === "BUTTON" && field.type === "button") return;
                     if (field.type === "submit" || field.matches("[data-medintel-action-submit]")) {
                         field.classList.add("d-none");
                     }

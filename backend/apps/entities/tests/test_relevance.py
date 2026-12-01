@@ -170,3 +170,44 @@ class ValidationQueueRelevanceTests(RelevanceFixtureMixin, TestCase):
         apply_relevance_check(self.low)
         self.low.refresh_from_db()
         self.assertTrue(self.low.raw_metadata["relevance_check"]["is_relevant"])
+
+
+class ExtractionGateTests(RelevanceFixtureMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.source = Source.objects.create(
+            name="Gerbang",
+            code="gerbang-uji",
+            domain="gerbang.test",
+            base_url="https://gerbang.test",
+            source_type=Source.SourceType.NATIONAL_MEDIA,
+            is_verified=True,
+            is_active=True,
+        )
+
+    def _article(self, slug, **extra):
+        values = dict(
+            source=self.source,
+            original_url=f"https://gerbang.test/{slug}",
+            normalized_url=f"https://gerbang.test/{slug}",
+            title=slug,
+            content_text="isi",
+            content_hash=hashlib.sha256(slug.encode()).hexdigest(),
+            processing_status=Article.ProcessingStatus.PROCESSED,
+        )
+        values.update(extra)
+        return Article.objects.create(**values)
+
+    def test_running_failed_and_new_articles_wait_for_extraction(self):
+        from apps.assessments.services.extraction_dashboard import extraction_finished_q
+
+        ready = self._article("siap")
+        failed = self._article("gagal", raw_metadata={"extraction_review_state": "failed"})
+        running = self._article("jalan", raw_metadata={"extraction_review_state": "running"})
+        new = self._article("baru", processing_status=Article.ProcessingStatus.NEW)
+
+        finished = set(Article.objects.filter(extraction_finished_q()))
+        self.assertIn(ready, finished)
+        self.assertNotIn(failed, finished)
+        self.assertNotIn(running, finished)
+        self.assertNotIn(new, finished)

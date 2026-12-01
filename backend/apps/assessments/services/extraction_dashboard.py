@@ -99,6 +99,22 @@ def evidence_queryset():
     )
 
 
+def extraction_finished_q():
+    """Q artikel yang tahap ekstraksi/klasifikasinya sudah selesai dijalankan.
+
+    Dipakai sebagai gerbang antrean Validasi Artikel: artikel yang belum
+    pernah diekstraksi, sedang berjalan, atau gagal tetap di modul Ekstraksi.
+    Ekstraksi yang selesai tetapi datanya belum lengkap tetap boleh divalidasi.
+    """
+    # Artikel baru yang belum masuk pipeline pengolahan sama sekali.
+    processed = ~Q(processing_status=Article.ProcessingStatus.NEW)
+    # Ekstraksi yang sedang berjalan atau gagal harus diselesaikan dulu.
+    not_busy = Q(raw_metadata__extraction_review_state__isnull=True) | ~Q(
+        raw_metadata__extraction_review_state__in=["running", "failed"]
+    )
+    return processed & not_busy
+
+
 def incomplete_queryset():
     # Legacy numeric-only queryset; the classification-aware work queue below
     # decides which articles actually need case evidence extraction.

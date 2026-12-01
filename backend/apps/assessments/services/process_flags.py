@@ -43,8 +43,10 @@ def validation_state(article, assessment=None):
 def validation_candidates(mode="new"):
     # Sumber yang sama dipakai UI dan command. Final analis tidak diproses ulang.
     # Artikel relevansi rendah tidak ikut diproses AI sampai analis mengembalikannya.
+    # Ekstraksi harus selesai dulu sebelum validasi otomatis.
     from apps.entities.relevance import normal_relevance_q
-    qs = Article.objects.filter(processing_status=Article.ProcessingStatus.PROCESSED).filter(normal_relevance_q()).select_related("source", "validation_assessment").order_by("crawled_at", "pk")
+    from apps.assessments.services.extraction_dashboard import extraction_finished_q
+    qs = Article.objects.filter(processing_status=Article.ProcessingStatus.PROCESSED).filter(normal_relevance_q() & extraction_finished_q()).select_related("source", "validation_assessment").order_by("crawled_at", "pk")
     result = []
     for article in qs:
         try: assessment = article.validation_assessment

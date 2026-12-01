@@ -15,6 +15,14 @@ from apps.entities.relevance import (
     low_relevance_q,
     normal_relevance_q,
 )
+from apps.assessments.services.extraction_dashboard import (
+    extraction_finished_q,
+)
+
+
+def validation_ready_q():
+    """Artikel siap masuk antrean validasi: relevan dan ekstraksinya selesai."""
+    return normal_relevance_q() & extraction_finished_q()
 from django.utils import timezone
 from django.utils.text import slugify
 from django.utils.dateparse import parse_datetime
@@ -215,7 +223,7 @@ def dashboard_overview(request: HttpRequest) -> HttpResponse:
                 .PENDING
             )
         )
-    ).filter(normal_relevance_q()).count()
+    ).filter(validation_ready_q()).count()
 
     processed_articles = Article.objects.filter(
         processing_status=Article.ProcessingStatus.PROCESSED,
@@ -1745,7 +1753,7 @@ def article_validation(request: HttpRequest) -> HttpResponse:
         if eligibility_filter == "low_relevance":
             articles = articles.filter(low_relevance_q())
         else:
-            articles = articles.filter(normal_relevance_q())
+            articles = articles.filter(validation_ready_q())
 
         if eligibility_filter == "eligible":
             articles = articles.filter(
@@ -2843,7 +2851,7 @@ def article_validation(request: HttpRequest) -> HttpResponse:
     low_relevance_count = all_queue_articles.filter(
         low_relevance_q()
     ).count()
-    queue_articles = all_queue_articles.filter(normal_relevance_q())
+    queue_articles = all_queue_articles.filter(validation_ready_q())
     pending_count = queue_articles.count()
 
     eligible_count = queue_articles.filter(
@@ -2889,7 +2897,7 @@ def article_validation(request: HttpRequest) -> HttpResponse:
         )
     )
     filtered_queue_articles = filtered_all_queue_articles.filter(
-        normal_relevance_q()
+        validation_ready_q()
     )
     filtered_history_articles = filtered_summary_articles.filter(
         validation_assessment__validation_status__in=(
@@ -2926,6 +2934,13 @@ def article_validation(request: HttpRequest) -> HttpResponse:
         ).count(),
         "low_relevance": filtered_all_queue_articles.filter(
             low_relevance_q()
+        ).count(),
+        "awaiting_extraction": filtered_all_queue_articles.filter(
+            normal_relevance_q()
+        ).exclude(
+            pk__in=filtered_all_queue_articles.filter(
+                validation_ready_q()
+            ).values("pk")
         ).count(),
         # Hasil daftar setelah workspace/status/eligibility ikut diterapkan.
         "visible": paginator.count,
