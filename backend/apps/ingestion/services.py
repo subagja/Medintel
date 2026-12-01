@@ -58,7 +58,8 @@ LIPUTAN6_MENU_PATTERN = re.compile(
 def strip_article_boilerplate(content: str) -> str:
     if not content:
         return content or ""
-    cleaned = content
+    # Entity HTML mentah (mis. "&nbsp;") dari data lama.
+    cleaned = html.unescape(content).replace("\xa0", " ")
     for pattern in BOILERPLATE_PATTERNS:
         cleaned = pattern.sub("", cleaned)
     cleaned = LIPUTAN6_MENU_PATTERN.sub("", cleaned, count=1)

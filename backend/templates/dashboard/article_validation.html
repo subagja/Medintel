@@ -131,66 +131,11 @@ Validasi Artikel | MEDINTEL OSINT
     {% endfor %}
 {% endif %}
 
-<div class="row row-deck row-cards mb-3">
-    <div class="col-sm-6 col-xl">
-        <div class="card">
-            <div class="card-body medintel-stat-card">
-                <div class="medintel-stat-icon bg-blue-lt text-blue"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"></path><path d="M5 8V5a2 2 0 0 1 2-2h7l5 5v5"></path><path d="M4.5 19.5m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0"></path><path d="M6.5 21.5l-1.5 -1.5"></path></svg></div>
-                <div class="medintel-stat-body">
-                    <div class="text-secondary">Antrean Aktif</div>
-                    <div class="h1 mb-0">{{ summary.total|default:0 }}</div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-sm-6 col-xl">
-        <div class="card">
-            <div class="card-body medintel-stat-card">
-                <div class="medintel-stat-icon bg-success-lt text-success"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5l10 -10"></path></svg></div>
-                <div class="medintel-stat-body">
-                    <div class="text-secondary">Bukti lengkap</div>
-                    <div class="h1 text-success mb-0">{{ summary.eligible|default:0 }}</div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-sm-6 col-xl">
-        <div class="card">
-            <div class="card-body medintel-stat-card">
-                <div class="medintel-stat-icon bg-warning-lt text-warning"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"></path><path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z"></path><path d="M12 16h.01"></path></svg></div>
-                <div class="medintel-stat-body">
-                    <div class="text-secondary">Data Belum Lengkap</div>
-                    <div class="h1 text-warning mb-0">{{ summary.needs_review|default:0 }}</div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-sm-6 col-xl">
-        <div class="card">
-            <div class="card-body medintel-stat-card">
-                <div class="medintel-stat-icon bg-primary-lt text-primary"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3"></path><path d="M9 12l2 2l4 -4"></path></svg></div>
-                <div class="medintel-stat-body">
-                    <div class="text-secondary">Tervalidasi</div>
-                    <div class="h1 text-primary mb-0">{{ summary.validated|default:0 }}</div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-sm-6 col-xl">
-        <div class="card">
-            <div class="card-body medintel-stat-card">
-                <div class="medintel-stat-icon bg-danger-lt text-danger"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3"></path><path d="M10 10l4 4m0 -4l-4 4"></path></svg></div>
-                <div class="medintel-stat-body">
-                    <div class="text-secondary">Tidak Relevan</div>
-                    <div class="h1 text-danger mb-0">{{ summary.rejected|default:0 }}</div>
-                </div>
-            </div>
-        </div>
-    </div>
+<div class="d-flex flex-wrap gap-3 small text-secondary mb-2" aria-label="Ringkasan validasi">
+    <span><strong class="text-body">{{ summary.total|default:0 }}</strong> dalam antrean</span>
+    <span><strong class="text-success">{{ summary.validated|default:0 }}</strong> tervalidasi</span>
+    <span><strong class="text-danger">{{ summary.rejected|default:0 }}</strong> tidak relevan</span>
+    <span class="d-none d-md-inline">Pintasan: <kbd>J</kbd>/<kbd>K</kbd> artikel berikut/sebelumnya · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> simpan tab aktif</span>
 </div>
 
 <div class="row row-cards medintel-validation-workspace" id="validation-workspace">
@@ -1699,7 +1644,10 @@ Validasi Artikel | MEDINTEL OSINT
                         </div>
                     </div>
 
-                    <div class="card-footer d-flex justify-content-end medintel-panel-footer">
+                    <div class="card-footer d-flex justify-content-end gap-2 medintel-panel-footer">
+                        <button type="button" class="btn btn-outline-secondary me-auto" data-medintel-jump-decision title="Gulir ke tab keputusan">
+                            Ke keputusan ↓
+                        </button>
                         {% if request.user|has_role:"contributors" %}
                             <button
                                 type="submit"
@@ -2521,6 +2469,88 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 </script>
 
+
+<script>
+// UX validasi: tombol keputusan cepat, lompat ke keputusan, dan pintasan keyboard.
+(() => {
+    const form = document.getElementById("article-validation-form");
+    const tabsNav = document.querySelector("[data-medintel-tab]")?.closest("ul, nav, .nav");
+
+    document.querySelectorAll("[data-medintel-jump-decision]").forEach((button) => {
+        button.addEventListener("click", () => {
+            if (!tabsNav) return;
+            // Panel detail punya scroll sendiri; gulir kontainernya, bukan halaman.
+            const scroller = tabsNav.closest(".card-body") || document.scrollingElement;
+            const offset = tabsNav.getBoundingClientRect().top
+                - scroller.getBoundingClientRect().top + scroller.scrollTop - 8;
+            scroller.scrollTo({ top: offset, behavior: "smooth" });
+        });
+    });
+
+    // Ganti dropdown status validasi dengan tombol pilihan (tetap memakai select asli).
+    const statusSelect = form?.querySelector('select[name="validation_status"]');
+    if (statusSelect && !statusSelect.disabled && form.dataset.medintelReadonly !== "true") {
+        const styles = { validated: "success", rejected: "danger", pending: "secondary" };
+        const group = document.createElement("div");
+        group.className = "btn-group w-100 mb-2";
+        group.setAttribute("role", "group");
+        group.setAttribute("aria-label", "Pilih status validasi");
+        Array.from(statusSelect.options).forEach((option) => {
+            if (!option.value) return;
+            const button = document.createElement("button");
+            button.type = "button";
+            button.dataset.value = option.value;
+            button.textContent = option.textContent.trim();
+            button.addEventListener("click", () => {
+                statusSelect.value = option.value;
+                statusSelect.dispatchEvent(new Event("change", { bubbles: true }));
+                sync();
+                if (option.value === "rejected") {
+                    form.querySelector('[name="relevance_notes"]')?.focus();
+                }
+            });
+            group.appendChild(button);
+        });
+        const sync = () => {
+            group.querySelectorAll("button").forEach((button) => {
+                const color = styles[button.dataset.value] || "primary";
+                const active = button.dataset.value === statusSelect.value;
+                button.className = `btn btn-${active ? "" : "outline-"}${color}`;
+                button.setAttribute("aria-pressed", String(active));
+            });
+        };
+        statusSelect.classList.add("d-none");
+        statusSelect.insertAdjacentElement("afterend", group);
+        statusSelect.addEventListener("change", sync);
+        sync();
+    }
+
+    const typing = (target) =>
+        target && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
+
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && form) {
+            const save = form.querySelector("[data-medintel-context-save]:not(.d-none):not([disabled])");
+            if (save) {
+                event.preventDefault();
+                save.click();
+            }
+            return;
+        }
+        if (typing(event.target) || event.ctrlKey || event.metaKey || event.altKey) return;
+        const key = event.key.toLowerCase();
+        if (key !== "j" && key !== "k") return;
+        const links = Array.from(document.querySelectorAll('#article-list a[href*="article="]'));
+        if (!links.length) return;
+        const current = links.findIndex((link) => link.classList.contains("active"));
+        const next = key === "j" ? current + 1 : current - 1;
+        if (next >= 0 && next < links.length) {
+            event.preventDefault();
+            links[next].click();
+        }
+    });
+})();
+</script>
 
 <script>
 (() => {
