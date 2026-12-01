@@ -10,6 +10,11 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from urllib.parse import urlencode
 from django.db.models import Count, Exists, F, OuterRef, Q, Sum
+from apps.entities.relevance import (
+    RELEVANCE_METADATA_KEY,
+    low_relevance_q,
+    normal_relevance_q,
+)
 from django.utils import timezone
 from django.utils.text import slugify
 from django.utils.dateparse import parse_datetime
@@ -210,7 +215,7 @@ def dashboard_overview(request: HttpRequest) -> HttpResponse:
                 .PENDING
             )
         )
-    ).count()
+    ).filter(normal_relevance_q()).count()
 
     processed_articles = Article.objects.filter(
         processing_status=Article.ProcessingStatus.PROCESSED,
@@ -1679,6 +1684,7 @@ def article_validation(request: HttpRequest) -> HttpResponse:
         "all",
         "eligible",
         "needs_review",
+        "low_relevance",
     }:
         eligibility_filter = "all"
 
@@ -1734,6 +1740,12 @@ def article_validation(request: HttpRequest) -> HttpResponse:
                 )
             )
         )
+
+        # Artikel relevansi rendah dipisah ke tab sendiri, bukan dihapus.
+        if eligibility_filter == "low_relevance":
+            articles = articles.filter(low_relevance_q())
+        else:
+            articles = articles.filter(normal_relevance_q())
 
         if eligibility_filter == "eligible":
             articles = articles.filter(
@@ -2818,7 +2830,7 @@ def article_validation(request: HttpRequest) -> HttpResponse:
         )
     ).count()
 
-    queue_articles = base_articles.filter(
+    all_queue_articles = base_articles.filter(
         Q(validation_assessment__isnull=True)
         | Q(
             validation_assessment__validation_status=(
@@ -2828,6 +2840,10 @@ def article_validation(request: HttpRequest) -> HttpResponse:
             )
         )
     )
+    low_relevance_count = all_queue_articles.filter(
+        low_relevance_q()
+    ).count()
+    queue_articles = all_queue_articles.filter(normal_relevance_q())
     pending_count = queue_articles.count()
 
     eligible_count = queue_articles.filter(
@@ -2862,7 +2878,7 @@ def article_validation(request: HttpRequest) -> HttpResponse:
             | Q(source__name__icontains=search_query)
         )
 
-    filtered_queue_articles = filtered_summary_articles.filter(
+    filtered_all_queue_articles = filtered_summary_articles.filter(
         Q(validation_assessment__isnull=True)
         | Q(
             validation_assessment__validation_status=(
@@ -2871,6 +2887,9 @@ def article_validation(request: HttpRequest) -> HttpResponse:
                 .PENDING
             )
         )
+    )
+    filtered_queue_articles = filtered_all_queue_articles.filter(
+        normal_relevance_q()
     )
     filtered_history_articles = filtered_summary_articles.filter(
         validation_assessment__validation_status__in=(
@@ -2904,6 +2923,9 @@ def article_validation(request: HttpRequest) -> HttpResponse:
             Q(has_extracted_disease=False)
             | Q(has_extracted_location=False)
             | Q(has_numeric_fact=False)
+        ).count(),
+        "low_relevance": filtered_all_queue_articles.filter(
+            low_relevance_q()
         ).count(),
         # Hasil daftar setelah workspace/status/eligibility ikut diterapkan.
         "visible": paginator.count,
@@ -3008,6 +3030,7 @@ def article_validation(request: HttpRequest) -> HttpResponse:
             "rejected": rejected_count,
             "eligible": eligible_count,
             "needs_review": needs_review_count,
+            "low_relevance": low_relevance_count,
         },
     }
 
@@ -3083,6 +3106,40 @@ def bulk_article_validation_status(
             "error_message": job.error_message,
             "updated_at": job.updated_at.isoformat(),
         }
+    )
+
+
+@require_role(*Roles.CONTRIBUTORS)
+@require_POST
+def article_relevance_restore(
+    request: HttpRequest,
+    article_id,
+) -> HttpResponse:
+    """Kembalikan artikel relevansi rendah ke antrean validasi utama.
+
+    Keputusan analis disimpan sebagai manual_override sehingga penilaian
+    otomatis berikutnya tidak memindahkannya lagi.
+    """
+    article = get_object_or_404(Article, id=article_id)
+    metadata = dict(article.raw_metadata or {})
+    previous = metadata.get(RELEVANCE_METADATA_KEY) or {}
+    metadata[RELEVANCE_METADATA_KEY] = {
+        **previous,
+        "is_relevant": True,
+        "manual_override": True,
+        "overridden_by": request.user.get_username(),
+        "overridden_at": timezone.now().isoformat(),
+        "previous_reason": previous.get("reason", ""),
+    }
+    article.raw_metadata = metadata
+    article.save(update_fields=["raw_metadata", "updated_at"])
+    messages.success(
+        request,
+        f"\"{article.title}\" dikembalikan ke antrean validasi.",
+    )
+    return redirect(
+        f"{reverse('dashboard:article-validation')}"
+        f"?workspace=queue&eligibility=all&article={article.pk}"
     )
 
 

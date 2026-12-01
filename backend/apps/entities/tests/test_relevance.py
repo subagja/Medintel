@@ -1,0 +1,172 @@
+import hashlib
+
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
+from django.test import TestCase
+from django.urls import reverse
+
+from apps.articles.models import Article
+from apps.entities.eligibility import get_disease_term_index
+from apps.entities.models import (
+    Disease,
+    DiseaseAlias,
+    SurveillanceDisease,
+    SurveillanceProgram,
+)
+from apps.entities.relevance import (
+    apply_relevance_check,
+    evaluate_article_relevance,
+    low_relevance_q,
+    normal_relevance_q,
+)
+from apps.sources.models import Source
+
+
+class RelevanceFixtureMixin:
+    def setUp(self):
+        get_disease_term_index.cache_clear()
+        program = SurveillanceProgram.objects.create(
+            name="Program Relevansi Uji",
+            code="program-relevansi-uji",
+            status=SurveillanceProgram.Status.ACTIVE,
+        )
+        for name, code, aliases in (
+            ("Demam Berdarah Dengue", "dbd-relevansi-uji", ["DBD"]),
+            ("Penyakit Virus Nipah", "nipah-relevansi-uji", ["Nipah"]),
+            ("Rabies", "rabies-relevansi-uji", []),
+        ):
+            disease, _ = Disease.objects.get_or_create(
+                name=name,
+                defaults={
+                    "code": code,
+                    "category": "Penyakit Menular",
+                    "is_active": True,
+                },
+            )
+            for alias in aliases:
+                DiseaseAlias.objects.get_or_create(
+                    disease=disease,
+                    alias=alias,
+                    defaults={"language": "id", "is_active": True},
+                )
+            SurveillanceDisease.objects.get_or_create(
+                program=program,
+                disease=disease,
+                defaults={
+                    "official_name": name,
+                    "category": "Penyakit Menular",
+                    "is_active": True,
+                },
+            )
+        get_disease_term_index.cache_clear()
+
+    def tearDown(self):
+        get_disease_term_index.cache_clear()
+
+
+class EvaluateArticleRelevanceTests(RelevanceFixtureMixin, TestCase):
+    def test_disease_in_title_with_health_context_is_relevant(self):
+        result = evaluate_article_relevance(
+            title="Dua Sapi Digigit Anjing, Satu Positif Rabies",
+            content="Dinas kesehatan hewan mencatat kasus rabies di desa itu.",
+        )
+        self.assertTrue(result.is_relevant)
+
+    def test_related_news_sidebar_mention_is_low_relevance(self):
+        result = evaluate_article_relevance(
+            title="Masuk Musim Hujan, Petani Bersiap Tanam Padi Merah",
+            content=(
+                "Para petani di Jatiluwih mulai menyiapkan lahan sawah. "
+                * 20
+                + "Berita terkait: Cegah DBD, lapas sisir lingkungan hunian."
+            ),
+        )
+        self.assertFalse(result.is_relevant)
+
+    def test_ambiguous_term_without_health_context_is_low_relevance(self):
+        result = evaluate_article_relevance(
+            title="Mal Nipah Makassar Terbakar, Pengunjung Berhamburan",
+            content="Api muncul dari lantai dua mal dan petugas pemadam datang.",
+        )
+        self.assertFalse(result.is_relevant)
+
+    def test_repeated_contextual_mentions_are_relevant(self):
+        filler = "Petugas melakukan penyuluhan kepada warga sekitar. " * 8
+        result = evaluate_article_relevance(
+            title="Dinkes Gencarkan Fogging di Kelurahan",
+            content=(
+                "Jumlah kasus DBD meningkat pekan ini. "
+                + filler
+                + "Pasien DBD dirawat di puskesmas setempat."
+            ),
+        )
+        self.assertTrue(result.is_relevant)
+
+
+class ValidationQueueRelevanceTests(RelevanceFixtureMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.source = Source.objects.create(
+            name="Relevansi",
+            code="relevansi-uji",
+            domain="relevansi.test",
+            base_url="https://relevansi.test",
+            source_type=Source.SourceType.NATIONAL_MEDIA,
+            is_verified=True,
+            is_active=True,
+        )
+        self.relevant = self._article(
+            "relevan",
+            "Kasus DBD Naik, Dinkes Siagakan Puskesmas",
+            "Sebanyak 20 kasus DBD dilaporkan dinas kesehatan.",
+        )
+        self.low = self._article(
+            "rendah",
+            "Mal Nipah Makassar Terbakar",
+            "Api muncul dari lantai dua mal dan petugas pemadam datang.",
+        )
+        apply_relevance_check(self.relevant)
+        apply_relevance_check(self.low)
+        User = get_user_model()
+        self.analyst = User.objects.create_user(username="relevansi-analis", password="x")
+        self.analyst.groups.add(Group.objects.get_or_create(name="Analyst")[0])
+
+    def _article(self, slug, title, content):
+        return Article.objects.create(
+            source=self.source,
+            original_url=f"https://relevansi.test/{slug}",
+            normalized_url=f"https://relevansi.test/{slug}",
+            title=title,
+            content_text=content,
+            content_hash=hashlib.sha256(slug.encode()).hexdigest(),
+            processing_status=Article.ProcessingStatus.PROCESSED,
+        )
+
+    def test_query_helpers_split_articles(self):
+        self.assertEqual(
+            list(Article.objects.filter(low_relevance_q())),
+            [self.low],
+        )
+        self.assertEqual(
+            list(Article.objects.filter(normal_relevance_q())),
+            [self.relevant],
+        )
+
+    def test_unchecked_articles_stay_in_main_queue(self):
+        unchecked = self._article("belum", "Belum dinilai", "isi")
+        self.assertIn(unchecked, Article.objects.filter(normal_relevance_q()))
+
+    def test_restore_moves_article_back_and_survives_recheck(self):
+        self.client.force_login(self.analyst)
+        response = self.client.post(
+            reverse("dashboard:article-relevance-restore", args=[self.low.pk])
+        )
+        self.assertEqual(response.status_code, 302)
+        self.low.refresh_from_db()
+        check = self.low.raw_metadata["relevance_check"]
+        self.assertTrue(check["is_relevant"])
+        self.assertTrue(check["manual_override"])
+
+        apply_relevance_check(self.low)
+        self.low.refresh_from_db()
+        self.assertTrue(self.low.raw_metadata["relevance_check"]["is_relevant"])

@@ -68,6 +68,11 @@ urlpatterns = [
         name="bulk-article-validation-status",
     ),
     path(
+        "artikel/<uuid:article_id>/kembalikan-relevansi/",
+        views.article_relevance_restore,
+        name="article-relevance-restore",
+    ),
+    path(
         "artikel/<uuid:article_id>/hapus/",
         views.article_delete,
         name="article-delete",

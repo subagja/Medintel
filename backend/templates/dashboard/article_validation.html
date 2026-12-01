@@ -377,6 +377,7 @@ Validasi Artikel | MEDINTEL OSINT
                         <a href="{% url 'dashboard:article-validation' %}?workspace=queue&eligibility=eligible{{ extra_filter_qs }}" class="btn btn-sm {% if eligibility_filter == 'eligible' %}btn-success{% else %}btn-outline-success{% endif %}">Bukti lengkap <span class="badge ms-1 bg-white text-success">{{ workspace_summary.eligible|default:0 }}</span></a>
                         <a href="{% url 'dashboard:article-validation' %}?workspace=queue&eligibility=needs_review{{ extra_filter_qs }}" class="btn btn-sm {% if eligibility_filter == 'needs_review' %}btn-warning{% else %}btn-outline-warning{% endif %}">Data Belum Lengkap <span class="badge ms-1 bg-white text-warning">{{ workspace_summary.needs_review|default:0 }}</span></a>
                     </div>
+                    <a href="{% url 'dashboard:article-validation' %}?workspace=queue&eligibility=low_relevance{{ extra_filter_qs }}" class="btn btn-sm w-100 mt-2 {% if eligibility_filter == 'low_relevance' %}btn-secondary{% else %}btn-outline-secondary{% endif %}" title="Artikel yang nama penyakitnya hanya muncul sambil lalu (berita terkait, tag, kredit foto). Tidak dihapus; bisa dikembalikan ke antrean.">Relevansi rendah · dipisah otomatis <span class="badge ms-1 bg-white text-secondary">{{ workspace_summary.low_relevance|default:0 }}</span></a>
                 {% endif %}
             </form>
 
@@ -621,6 +622,21 @@ Validasi Artikel | MEDINTEL OSINT
                     </div>
 
                     <div class="card-body">
+                        {% with relevance=selected_article.raw_metadata.relevance_check %}
+                            {% if relevance and relevance.is_relevant is False %}
+                                <div class="alert alert-secondary d-flex flex-wrap align-items-center gap-2 mb-3">
+                                    <div class="flex-fill">
+                                        <div class="fw-semibold">Relevansi rendah (dipisah otomatis dari antrean)</div>
+                                        <div class="small">{{ relevance.reason }}</div>
+                                    </div>
+                                    {% if request.user|has_role:"contributors" %}
+                                        <button type="submit" form="restore-relevance-form" class="btn btn-sm btn-outline-primary">
+                                            Kembalikan ke antrean
+                                        </button>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+                        {% endwith %}
                         <h2 class="h3 mb-2">
                             {{ selected_article.title }}
                         </h2>
@@ -1842,6 +1858,17 @@ Validasi Artikel | MEDINTEL OSINT
                 >
                     {% csrf_token %}
                     <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                </form>
+            {% endif %}
+
+            {% if selected_article.raw_metadata.relevance_check.is_relevant is False and request.user|has_role:"contributors" %}
+                <form
+                    id="restore-relevance-form"
+                    method="post"
+                    action="{% url 'dashboard:article-relevance-restore' selected_article.id %}"
+                    class="d-none"
+                >
+                    {% csrf_token %}
                 </form>
             {% endif %}
         {% else %}

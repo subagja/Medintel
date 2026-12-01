@@ -79,7 +79,9 @@ def eligible(article, mode='new'):
 
 def select_candidate_ids(limit, mode):
     selected = []
+    from apps.entities.relevance import normal_relevance_q  # relevansi rendah tidak diproses AI
     for article in (Article.objects.exclude(processing_status=Article.ProcessingStatus.REJECTED)
+                    .filter(normal_relevance_q())
                     .select_related('validation_assessment').order_by('-created_at')
                     .iterator(chunk_size=100)):
         if eligible(article, mode=mode):

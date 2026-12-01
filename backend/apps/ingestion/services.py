@@ -33,6 +33,24 @@ def clean_text(value: str) -> str:
     return value.strip()
 
 
+def _with_relevance_check(metadata, *, title: str, content: str) -> dict:
+    """Tambahkan penilaian relevansi tanpa pernah menggagalkan ingest."""
+    metadata = dict(metadata or {})
+    try:
+        from apps.entities.relevance import (
+            RELEVANCE_METADATA_KEY,
+            relevance_metadata,
+        )
+
+        metadata[RELEVANCE_METADATA_KEY] = relevance_metadata(
+            title=title,
+            content=content,
+        )
+    except Exception:  # noqa: BLE001 - relevansi hanya alat bantu triase
+        pass
+    return metadata
+
+
 def create_content_hash(
     title: str,
     content: str,
@@ -151,7 +169,11 @@ def ingest_article(
             published_at=payload.published_at,
             content_hash=content_hash,
             processing_status=Article.ProcessingStatus.VALIDATED,
-            raw_metadata=payload.metadata,
+            raw_metadata=_with_relevance_check(
+                payload.metadata,
+                title=title,
+                content=content,
+            ),
         )
     except IntegrityError:
         existing_article = Article.objects.filter(

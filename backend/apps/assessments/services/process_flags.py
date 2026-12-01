@@ -42,7 +42,9 @@ def validation_state(article, assessment=None):
 
 def validation_candidates(mode="new"):
     # Sumber yang sama dipakai UI dan command. Final analis tidak diproses ulang.
-    qs = Article.objects.filter(processing_status=Article.ProcessingStatus.PROCESSED).select_related("source", "validation_assessment").order_by("crawled_at", "pk")
+    # Artikel relevansi rendah tidak ikut diproses AI sampai analis mengembalikannya.
+    from apps.entities.relevance import normal_relevance_q
+    qs = Article.objects.filter(processing_status=Article.ProcessingStatus.PROCESSED).filter(normal_relevance_q()).select_related("source", "validation_assessment").order_by("crawled_at", "pk")
     result = []
     for article in qs:
         try: assessment = article.validation_assessment
