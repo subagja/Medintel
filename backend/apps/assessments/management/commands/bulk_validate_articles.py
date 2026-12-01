@@ -226,6 +226,26 @@ class Command(BaseCommand):
                     "updated_at",
                 ]
             )
+            from django.urls import reverse
+
+            from apps.notifications.models import Notification
+            from apps.notifications.services import notify_user
+
+            errors = stats.get("errors", 0)
+            notify_user(
+                job.requested_by,
+                notification_type=(
+                    Notification.NotificationType.BATCH_FAILED
+                    if errors and errors >= job.processed_items
+                    else Notification.NotificationType.BATCH_FINISHED
+                ),
+                title=(
+                    f"Validasi otomatis selesai: {job.processed_items} artikel"
+                    + (f", {errors} gagal" if errors else "")
+                ),
+                body="Hasil dapat ditinjau di antrean Validasi Artikel.",
+                link_url=reverse("dashboard:article-validation"),
+            )
 
     @staticmethod
     def _start_job(job_id: str | None):

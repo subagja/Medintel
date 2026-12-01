@@ -28,3 +28,22 @@ class NotificationMarkReadRedirectTests(TestCase):
         response = self.client.post(self.url, {"next": "https://evil.example/phish"})
         self.assertEqual(response.status_code, 302)
         self.assertNotIn("evil.example", response["Location"])
+
+
+class NotifyUserTests(TestCase):
+    def test_notify_user_creates_single_unread_notification(self):
+        from .services import notify_user
+
+        user = get_user_model().objects.create_user(username="pemicu", password="x")
+        self.assertTrue(
+            notify_user(
+                user,
+                notification_type=Notification.NotificationType.BATCH_FINISHED,
+                title="Koleksi selesai",
+                link_url="/crawler-artikel/",
+            )
+        )
+        self.assertEqual(Notification.objects.filter(recipient=user, is_read=False).count(), 1)
+        self.assertFalse(
+            notify_user(None, notification_type="batch_finished", title="x")
+        )

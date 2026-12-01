@@ -232,6 +232,7 @@ def run_job(job_id, *, recover_stale=False):
         job.error_message = 'Konfigurasi AI tidak siap di proses worker.'
         job.completed_at = timezone.now()
         job.save(update_fields=['status','error_message','completed_at','updated_at'])
+        _notify_job_finished(job)
         return job
     for item_id in job.candidate_ids:
         # Re-read before each article to support recovery with persisted offsets.
@@ -284,7 +285,25 @@ def run_job(job_id, *, recover_stale=False):
             done.completed_at = timezone.now()
             done.updated_at = timezone.now()
             done.save(update_fields=['status','completed_at','updated_at'])
+            _notify_job_finished(done)
     return done
+
+
+def _notify_job_finished(job):
+    from django.urls import reverse
+    from apps.notifications.models import Notification
+    from apps.notifications.services import notify_user
+    errors = (job.stats or {}).get('errors', 0)
+    notify_user(
+        job.requested_by,
+        notification_type=(Notification.NotificationType.BATCH_FAILED if job.status == 'failed'
+                           else Notification.NotificationType.BATCH_FINISHED),
+        title=(f'Klasifikasi & ekstraksi selesai: {job.processed_items} artikel'
+               + (f', {errors} gagal' if errors else '')) if job.status != 'failed'
+              else 'Klasifikasi & ekstraksi gagal dijalankan',
+        body=job.error_message if job.status == 'failed' else 'Hasil per artikel ada di halaman Ekstraksi Entitas.',
+        link_url=reverse('dashboard:entity-extraction'),
+    )
 
 
 def run_next_job(*, recover_stale=False):

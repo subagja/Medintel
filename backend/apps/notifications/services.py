@@ -140,3 +140,32 @@ def _send_email_notifications(*, recipients, title, body, link_url):
             "Gagal mengirim email notifikasi: %s",
             title,
         )
+
+
+def notify_user(
+    user,
+    *,
+    notification_type: str,
+    title: str,
+    body: str = "",
+    link_url: str = "",
+) -> bool:
+    """Notifikasi in-app untuk satu pengguna (mis. pemicu proses latar).
+
+    Tidak mengirim email: proses latar bisa sering dan email akan jadi noise.
+    Tidak pernah menggagalkan proses pemanggil.
+    """
+    if user is None or not getattr(user, "is_active", False):
+        return False
+    try:
+        Notification.objects.create(
+            recipient=user,
+            notification_type=notification_type,
+            title=title[:200],
+            body=body,
+            link_url=link_url,
+        )
+    except Exception:  # noqa: BLE001
+        logger.exception("Gagal membuat notifikasi: %s", title)
+        return False
+    return True

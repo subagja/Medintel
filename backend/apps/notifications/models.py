@@ -18,6 +18,14 @@ class Notification(models.Model):
             "early_warning_issued",
             "Early Warning Diterbitkan",
         )
+        BATCH_FINISHED = (
+            "batch_finished",
+            "Proses Latar Selesai",
+        )
+        BATCH_FAILED = (
+            "batch_failed",
+            "Proses Latar Gagal",
+        )
 
     id = models.UUIDField(
         primary_key=True,

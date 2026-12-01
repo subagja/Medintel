@@ -159,7 +159,13 @@
     }
 
     poll();
-    setInterval(poll, POLL_INTERVAL_MS);
+    // Jangan polling saat tab tidak terlihat; segarkan begitu tab dibuka lagi.
+    setInterval(function () {
+        if (document.visibilityState === "visible") poll();
+    }, POLL_INTERVAL_MS);
+    document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "visible") poll();
+    });
 })();
 </script>
 {% endif %}

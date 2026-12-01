@@ -88,6 +88,60 @@ def is_transient_collection_error(exc: Exception) -> bool:
     return any(marker in message for marker in markers)
 
 
+FINISHED_SESSION_STATUSES = {
+    CollectionJob.Status.COMPLETED,
+    CollectionJob.Status.COMPLETED_WITH_ERRORS,
+    CollectionJob.Status.FAILED,
+}
+
+
+def notify_session_if_finished(job: CollectionJob) -> bool:
+    """Beri tahu pemicu sesi koleksi sekali saat seluruh job sesinya selesai."""
+    from django.db import transaction
+    from django.urls import reverse
+
+    from apps.collection.models import CollectionSession
+    from apps.notifications.models import Notification
+    from apps.notifications.services import notify_user
+
+    session_id = getattr(job, "session_id", None)
+    if not session_id:
+        return False
+    try:
+        with transaction.atomic():
+            session = CollectionSession.objects.select_for_update().get(pk=session_id)
+            status = session.status
+            metadata = dict(session.metadata or {})
+            if status not in FINISHED_SESSION_STATUSES or metadata.get("finish_notified"):
+                return False
+            metadata["finish_notified"] = True
+            session.metadata = metadata
+            session.save(update_fields=["metadata"])
+        totals = session.totals
+        failed = status == CollectionJob.Status.FAILED
+        return notify_user(
+            session.triggered_by,
+            notification_type=(
+                Notification.NotificationType.BATCH_FAILED
+                if failed
+                else Notification.NotificationType.BATCH_FINISHED
+            ),
+            title=(
+                f"Koleksi {session.reference} gagal"
+                if failed
+                else f"Koleksi {session.reference} selesai: {totals['total_created']} artikel baru"
+            ),
+            body=(
+                f"{totals['total_duplicate']} duplikat, {totals['total_rejected']} ditolak, "
+                f"{totals['total_failed']} gagal diambil."
+            ),
+            link_url=reverse("dashboard:crawler-session-detail", args=[session.pk]),
+        )
+    except Exception:  # noqa: BLE001 - notifikasi tidak boleh menggagalkan worker
+        logger.exception("Gagal mengirim notifikasi sesi koleksi %s", session_id)
+        return False
+
+
 def execute_collection_job(job: CollectionJob) -> CollectionJob:
     close_old_connections()
     try:
@@ -126,9 +180,11 @@ def execute_collection_job(job: CollectionJob) -> CollectionJob:
                     message=str(exc) or "Eksekusi crawler gagal.",
                     level=CollectionJobLog.Level.ERROR,
                 )
+            notify_session_if_finished(job)
             return CollectionJob.objects.get(pk=job.pk)
 
         job.refresh_from_db()
+        notify_session_if_finished(job)
         if job.status in {
             CollectionJob.Status.COMPLETED,
             CollectionJob.Status.COMPLETED_WITH_ERRORS,
