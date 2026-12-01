@@ -261,11 +261,24 @@ def extract_disease_mentions(
         "aliases",
     )
 
+    from apps.entities.relevance import (
+        ambiguous_disease_match_ok,
+        is_ambiguous_disease_term,
+    )
+
     for disease in diseases:
         matches = collect_phrase_matches(
             text=text,
             phrases=get_disease_phrases(disease),
         )
+        # Alias ambigu (AI, AFP, TB, nipah, ...) hanya dihitung bila ada
+        # konteks kesehatan di sekitarnya.
+        matches = [
+            match
+            for match in matches
+            if not is_ambiguous_disease_term(match[0])
+            or ambiguous_disease_match_ok(text, match[1], match[2])
+        ]
 
         if not matches:
             continue

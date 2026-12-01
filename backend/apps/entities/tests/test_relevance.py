@@ -263,3 +263,18 @@ class DeleteEmptyFactsCommandTests(TestCase):
         self.assertTrue(ArticleFact.objects.filter(pk=self.with_count.pk).exists())
         self.assertTrue(ArticleFact.objects.filter(pk=self.with_trend.pk).exists())
         self.assertTrue(ArticleFact.objects.filter(pk=self.empty_manual.pk).exists())
+
+
+class AmbiguousDiseaseTermTests(TestCase):
+    def test_ambiguous_acronyms_need_uppercase_and_health_context(self):
+        from apps.entities.relevance import ambiguous_disease_match_ok
+
+        def ok(text, term):
+            start = text.index(term)
+            return ambiguous_disease_match_ok(text, start, start + len(term))
+
+        self.assertTrue(ok("Surveilans AFP menemukan 3 kasus lumpuh layuh pada anak.", "AFP"))
+        self.assertFalse(ok("Rudal menghantam Kyiv. (Foto: AFP/Reuters)", "AFP"))
+        self.assertFalse(ok("Teknologi AI membantu layanan publik digital.", "AI"))
+        self.assertFalse(ok("Kebakaran Mal Nipah Makassar, pengunjung berhamburan.", "Nipah"))
+        self.assertTrue(ok("Virus Nipah ditularkan kelelawar, kasus baru dilaporkan.", "Nipah"))

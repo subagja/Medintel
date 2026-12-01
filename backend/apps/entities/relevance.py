@@ -36,7 +36,8 @@ HEALTH_CONTEXT_PATTERN = re.compile(
     r"cases?|patients?|disease|infect\w*|transmission|deaths?|died|"
     r"vaccin\w*|health|hospitali[sz]\w*|epidemic|pandemic|fever|"
     r"symptoms?|confirmed|suspected|\w*virus\w*|pathogen\w*|surveillance|"
-    r"varian|variants?|"
+    r"varian|variants?|influenza|unggas|avian|lumpuh\w*|paralysis|flaccid|"
+    r"polio\w*|ensefalitis|encephalitis|tuberkulosis|tbc|"
     r"cas|maladie|épidémie|santé|décès"
     r")(?!\w)",
     flags=re.IGNORECASE,
@@ -50,6 +51,32 @@ TITLE_HEALTH_TOPIC_PATTERN = re.compile(
     r"varian|variants?|emergence)(?!\w)",
     flags=re.IGNORECASE,
 )
+
+# Alias penyakit yang juga kata/singkatan umum: "AI" (kecerdasan buatan),
+# "AFP" (kantor berita), "nipah" (pohon/lidi nipah, Mal Nipah), "TB", dll.
+AMBIGUOUS_DISEASE_TERMS = frozenset({
+    "ai", "afp", "tb", "je", "ims", "sti", "nipah", "mr", "hfmd", "ili",
+})
+
+
+AMBIGUOUS_ACRONYMS = AMBIGUOUS_DISEASE_TERMS - {"nipah"}
+
+
+def is_ambiguous_disease_term(term: str) -> bool:
+    return (term or "").strip().casefold() in AMBIGUOUS_DISEASE_TERMS
+
+
+def ambiguous_disease_match_ok(text: str, start: int, end: int) -> bool:
+    """Alias ambigu hanya diterima bila ada konteks kesehatan di dekatnya.
+
+    Singkatan juga harus ditulis kapital (mis. "AFP", bukan "Afp"/"ai").
+    """
+    matched = text[start:end].strip()
+    if matched.casefold() in AMBIGUOUS_ACRONYMS and not matched.isupper():
+        return False
+    window = text[max(0, start - CONTEXT_RADIUS):start] + " " + text[end:end + CONTEXT_RADIUS]
+    return bool(HEALTH_CONTEXT_PATTERN.search(window))
+
 
 PREVIEW_CHARS = 5000
 CONTEXT_RADIUS = 160
