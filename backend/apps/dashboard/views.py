@@ -3109,6 +3109,20 @@ def bulk_article_validation_status(
     )
 
 
+def _safe_next_url(request: HttpRequest) -> str | None:
+    """URL "next" dari POST hanya bila mengarah ke host MEDINTEL sendiri."""
+    from django.utils.http import url_has_allowed_host_and_scheme
+
+    next_url = request.POST.get("next")
+    if next_url and url_has_allowed_host_and_scheme(
+        next_url,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return next_url
+    return None
+
+
 @require_role(*Roles.CONTRIBUTORS)
 @require_POST
 def article_relevance_restore(
@@ -3169,7 +3183,7 @@ def article_delete(
                 "dihapus lewat halaman ini."
             ),
         )
-        return redirect(request.POST.get("next") or "dashboard:article-list")
+        return redirect(_safe_next_url(request) or "dashboard:article-list")
 
     article_title = article.title
 
@@ -3185,14 +3199,14 @@ def article_delete(
                 "dulu kalau memang perlu dihapus."
             ),
         )
-        return redirect(request.POST.get("next") or "dashboard:article-list")
+        return redirect(_safe_next_url(request) or "dashboard:article-list")
 
     messages.success(
         request,
         f'Artikel "{article_title}" berhasil dihapus.',
     )
 
-    return redirect(request.POST.get("next") or "dashboard:article-list")
+    return redirect(_safe_next_url(request) or "dashboard:article-list")
 
 
 @require_role(*Roles.ALL)

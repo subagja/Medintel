@@ -70,9 +70,10 @@ class IntelligenceRequirementForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["diseases"].queryset = Disease.objects.order_by("name")
+        # select_related: label pilihan memakai nama induk (Location.__str__).
         self.fields["locations"].queryset = Location.objects.filter(
             is_active=True
-        ).order_by("administrative_level", "name")
+        ).select_related("parent").order_by("administrative_level", "name")
         self.fields["assigned_to"].queryset = User.objects.filter(
             Q(is_superuser=True)
             | Q(groups__name__in=("Admin", "Analyst", "Reviewer")),

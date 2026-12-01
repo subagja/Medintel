@@ -502,6 +502,39 @@ def check_source_crawl_readiness(
     )
 
 
+def _prefetched(source: Source, relation: str):
+    """Objek relasi yang sudah di-prefetch, atau None bila belum."""
+    cache = getattr(source, "_prefetched_objects_cache", {}) or {}
+    return cache.get(relation)
+
+
+def _has_active_allow_pattern(source: Source) -> bool:
+    patterns = _prefetched(source, "url_patterns")
+    if patterns is not None:
+        return any(
+            pattern.is_active
+            and pattern.pattern_type == SourceUrlPattern.PatternType.ALLOW
+            for pattern in patterns
+        )
+    return source.url_patterns.filter(
+        is_active=True,
+        pattern_type=SourceUrlPattern.PatternType.ALLOW,
+    ).exists()
+
+
+def _has_active_seed(source: Source, seed_types) -> bool:
+    seeds = _prefetched(source, "seed_urls")
+    if seeds is not None:
+        return any(
+            seed.is_active and seed.seed_type in seed_types
+            for seed in seeds
+        )
+    return source.seed_urls.filter(
+        is_active=True,
+        seed_type__in=seed_types,
+    ).exists()
+
+
 def check_source_seed_readiness(
     source: Source,
     *,
@@ -540,10 +573,10 @@ def check_source_seed_readiness(
     if not source.crawl_enabled:
         errors.append("Crawling belum diaktifkan.")
 
-    if requested_seed_types and not source.seed_urls.filter(
-        is_active=True,
-        seed_type__in=requested_seed_types,
-    ).exists():
+    if requested_seed_types and not _has_active_seed(
+        source,
+        requested_seed_types,
+    ):
         labels = dict(SourceSeedUrl.SeedType.choices)
         requested_labels = ", ".join(
             labels[value]
@@ -554,10 +587,7 @@ def check_source_seed_readiness(
             f"{requested_labels}."
         )
 
-    if not source.url_patterns.filter(
-        is_active=True,
-        pattern_type=SourceUrlPattern.PatternType.ALLOW,
-    ).exists():
+    if not _has_active_allow_pattern(source):
         errors.append("Sumber belum memiliki aturan URL allow.")
 
     if source.max_articles_per_run < 1:
@@ -611,10 +641,7 @@ def check_source_discovery_readiness(
             f"{labels[provider]}."
         )
 
-    if not source.url_patterns.filter(
-        is_active=True,
-        pattern_type=SourceUrlPattern.PatternType.ALLOW,
-    ).exists():
+    if not _has_active_allow_pattern(source):
         errors.append("Sumber belum memiliki aturan URL allow.")
 
     if source.max_articles_per_run < 1:

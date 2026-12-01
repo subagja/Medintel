@@ -36,7 +36,16 @@ def user_roles(user) -> set[str]:
         return set()
     if user.is_superuser:
         return set(Roles.ALL)
-    return set(user.groups.values_list("name", flat=True))
+    # Cache per objek user (= per request) supaya template yang memanggil
+    # has_role berkali-kali tidak memicu satu query per pemanggilan.
+    cached = getattr(user, "_medintel_role_cache", None)
+    if cached is None:
+        cached = frozenset(user.groups.values_list("name", flat=True))
+        try:
+            user._medintel_role_cache = cached
+        except AttributeError:
+            pass
+    return set(cached)
 
 
 def has_role(user, *roles: str) -> bool:
