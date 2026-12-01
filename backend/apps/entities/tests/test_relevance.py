@@ -1,3 +1,4 @@
+from io import StringIO
 import hashlib
 
 from django.contrib.auth import get_user_model
@@ -211,3 +212,54 @@ class ExtractionGateTests(RelevanceFixtureMixin, TestCase):
         self.assertNotIn(failed, finished)
         self.assertNotIn(running, finished)
         self.assertNotIn(new, finished)
+
+
+class DeleteEmptyFactsCommandTests(TestCase):
+    def setUp(self):
+        from apps.entities.models import ArticleFact, Disease
+
+        source = Source.objects.create(
+            name="Fakta kosong",
+            code="fakta-kosong",
+            domain="fakta.test",
+            base_url="https://fakta.test",
+            source_type=Source.SourceType.NATIONAL_MEDIA,
+            is_verified=True,
+            is_active=True,
+        )
+        article = Article.objects.create(
+            source=source,
+            original_url="https://fakta.test/a",
+            normalized_url="https://fakta.test/a",
+            title="a",
+            content_text="isi",
+            content_hash=hashlib.sha256(b"fakta-kosong").hexdigest(),
+            processing_status=Article.ProcessingStatus.PROCESSED,
+        )
+        disease, _ = Disease.objects.get_or_create(
+            name="Penyakit Uji Fakta", defaults={"code": "uji-fakta", "is_active": True}
+        )
+        self.empty = ArticleFact.objects.create(article=article, disease=disease, fact_text="judul", extraction_method="rule_based")
+        self.empty_manual = ArticleFact.objects.create(article=article, disease=disease, fact_text="manual")
+        self.with_count = ArticleFact.objects.create(
+            article=article, disease=disease, case_count=5, fact_text="5 kasus"
+        )
+        self.with_trend = ArticleFact.objects.create(
+            article=article,
+            disease=disease,
+            trend=ArticleFact.Trend.INCREASING,
+            fact_text="meningkat",
+        )
+
+    def test_dry_run_keeps_and_apply_deletes_only_empty_facts(self):
+        from django.core.management import call_command
+        from apps.entities.models import ArticleFact
+
+        call_command("delete_empty_facts", stdout=StringIO())
+        self.assertTrue(ArticleFact.objects.filter(pk=self.empty.pk).exists())
+
+        call_command("delete_empty_facts", "--apply", stdout=StringIO())
+        self.assertFalse(ArticleFact.objects.filter(pk=self.empty.pk).exists())
+        self.assertTrue(ArticleFact.objects.filter(pk=self.with_count.pk).exists())
+        self.assertTrue(ArticleFact.objects.filter(pk=self.with_trend.pk).exists())
+        self.assertTrue(ArticleFact.objects.filter(pk=self.empty_manual.pk).exists())
