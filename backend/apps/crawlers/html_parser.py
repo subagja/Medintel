@@ -386,8 +386,13 @@ def remove_noise(
         "form",
         "button",
         "nav",
+        "header",
         "footer",
         "aside",
+        "[role='navigation']",
+        "[class*='navbar']",
+        "[class*='megamenu']",
+        "[class*='breadcrumb']",
         ".advertisement",
         ".ads",
         ".social-share",
@@ -415,9 +420,11 @@ def extract_content(
         if len(cleaned_body) >= 200:
             return cleaned_body
 
-    selectors = [
-        "article",
+    # Kontainer isi berita yang spesifik lebih dipercaya daripada
+    # <article>/<main> generik yang sering ikut memuat menu & berita terkait.
+    specific_selectors = [
         "[itemprop='articleBody']",
+        ".article-content-body",
         ".article-body",
         ".article-content",
         ".detail-content",
@@ -425,9 +432,30 @@ def extract_content(
         ".post-content",
         ".entry-content",
         ".content-detail",
+    ]
+    generic_selectors = [
+        "article",
         "main",
     ]
 
+    specific_text = _longest_text_for_selectors(soup, specific_selectors)
+    if len(specific_text) >= 400:
+        return specific_text
+
+    generic_text = _longest_text_for_selectors(soup, generic_selectors)
+    best_text = (
+        generic_text
+        if len(generic_text) > len(specific_text)
+        else specific_text
+    )
+
+    return best_text.strip()
+
+
+def _longest_text_for_selectors(
+    soup: BeautifulSoup,
+    selectors: list[str],
+) -> str:
     best_text = ""
 
     for selector in selectors:

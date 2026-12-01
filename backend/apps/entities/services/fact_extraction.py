@@ -608,16 +608,15 @@ def build_fact_candidate(
     disease = get_primary_disease(article)
     location = get_primary_location(article)
 
+    # Fakta harus memuat klaim: angka kejadian atau tren. Penyakit + lokasi
+    # saja (mis. hanya dari judul) bukan fakta dan hanya menjadi noise.
     if not any(
         [
-            disease,
-            location,
             case_mention,
             death_mention,
             recovery_mention,
             hospitalized_mention,
             trend_mention,
-            event_date,
         ]
     ):
         return None

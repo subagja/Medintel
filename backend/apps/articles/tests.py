@@ -98,3 +98,44 @@ class ValidationFailureReasonTests(ArticleTestMixin, TestCase):
             raw_metadata={"validation_process_state": "failed"},
         )
         self.assertEqual(validation_failure_reason(article), UNKNOWN_FAILURE_REASON)
+
+
+class BoilerplateAndParserTests(TestCase):
+    def test_cdc_disclaimer_and_liputan6_menu_are_removed(self):
+        from apps.ingestion.services import strip_article_boilerplate
+
+        cdc = (
+            "Disclaimer: Early release articles are not considered as final "
+            "versions. Any changes will be reflected in the online version in "
+            "the month the article is officially released. Oropouche Virus "
+            "Disease Cite This Article Citation for Media In response to the outbreak"
+        )
+        self.assertEqual(
+            strip_article_boilerplate(cdc),
+            "Oropouche Virus Disease In response to the outbreak",
+        )
+        liputan6 = "LAINNYA Saham Berita Saham Crypto TV Liputan6.com, Jakarta - BNPB meminta"
+        self.assertEqual(
+            strip_article_boilerplate(liputan6),
+            "Liputan6.com, Jakarta - BNPB meminta",
+        )
+
+    def test_parser_prefers_article_body_over_menu_heavy_main(self):
+        from apps.crawlers.html_parser import parse_article_html
+
+        menu = "".join(
+            f"<li>Menu kategori berita nomor {i} yang panjang</li>" for i in range(40)
+        )
+        body = "".join(
+            f"<p>Paragraf isi berita ke-{i} tentang kasus penyakit di daerah.</p>"
+            for i in range(10)
+        )
+        html = (
+            f"<html><head><title>Judul</title></head><body><main>"
+            f"<header><ul class='navbar--list'>{menu}</ul></header>"
+            f"<div class='article-content-body'>{body}</div>"
+            f"<ul class='related'>{menu}</ul></main></body></html>"
+        )
+        parsed = parse_article_html(html=html, page_url="https://contoh.test/a")
+        self.assertIn("Paragraf isi berita ke-0", parsed.content)
+        self.assertNotIn("Menu kategori", parsed.content)

@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
@@ -114,8 +114,8 @@ class IntelligenceRequirementWorkspaceTests(TestCase):
                     IntelligenceRequirement.RequirementType.DISEASE_EVENT
                 ),
                 "priority": IntelligenceRequirement.Priority.HIGH,
-                "valid_from": "2026-08-01",
-                "valid_until": "2026-08-31",
+                "valid_from": (timezone.localdate() - timedelta(days=10)).isoformat(),
+                "valid_until": (timezone.localdate() + timedelta(days=20)).isoformat(),
                 "assigned_to": (assigned_to or self.analyst).pk,
                 "diseases": [self.disease.pk],
                 "locations": [self.location.pk],
@@ -210,7 +210,7 @@ class IntelligenceRequirementWorkspaceTests(TestCase):
 
     def test_draft_does_not_match_until_reviewer_activates_it(self):
         requirement = self._draft()
-        self.assertFalse(requirement_is_active_on_date(requirement, date(2026, 8, 9)))
+        self.assertFalse(requirement_is_active_on_date(requirement, timezone.localdate()))
 
         requirement = activate_requirement(
             requirement=requirement,
@@ -218,7 +218,7 @@ class IntelligenceRequirementWorkspaceTests(TestCase):
             notes="Disetujui untuk pengumpulan.",
         )
 
-        self.assertTrue(requirement_is_active_on_date(requirement, date(2026, 8, 9)))
+        self.assertTrue(requirement_is_active_on_date(requirement, timezone.localdate()))
         self.assertEqual(requirement.activated_by, self.reviewer)
 
     def test_activation_requires_targets_and_assignee(self):

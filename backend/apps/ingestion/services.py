@@ -36,6 +36,35 @@ def clean_text(value: str) -> str:
     return value.strip()
 
 
+# Teks pembuka/menu situs yang ikut terambil dan bukan isi berita.
+BOILERPLATE_PATTERNS = (
+    # US CDC Emerging Infectious Diseases (early release)
+    re.compile(
+        r"^\s*Disclaimer:\s*Early release articles are not considered as final "
+        r"versions\..*?officially released\.\s*",
+        flags=re.IGNORECASE | re.DOTALL,
+    ),
+    re.compile(r"\bCite This Article\s+Citation for Media\s*", flags=re.IGNORECASE),
+    re.compile(r"\bSuggested citation for this article\s*", flags=re.IGNORECASE),
+)
+
+# Menu navigasi Liputan6 ("LAINNYA Saham ... ") sebelum "Liputan6.com, <Kota> -".
+LIPUTAN6_MENU_PATTERN = re.compile(
+    r"^\s*LAINNYA\b.*?(?=Liputan6\.com,\s)",
+    flags=re.DOTALL,
+)
+
+
+def strip_article_boilerplate(content: str) -> str:
+    if not content:
+        return content or ""
+    cleaned = content
+    for pattern in BOILERPLATE_PATTERNS:
+        cleaned = pattern.sub("", cleaned)
+    cleaned = LIPUTAN6_MENU_PATTERN.sub("", cleaned, count=1)
+    return cleaned.strip()
+
+
 def _with_relevance_check(metadata, *, title: str, content: str) -> dict:
     """Tambahkan penilaian relevansi tanpa pernah menggagalkan ingest."""
     metadata = dict(metadata or {})
@@ -126,8 +155,8 @@ def ingest_article(
         )
 
     title = clean_text(payload.title)
-    content = clean_text(payload.content)
-    excerpt = clean_text(payload.excerpt)
+    content = strip_article_boilerplate(clean_text(payload.content))
+    excerpt = strip_article_boilerplate(clean_text(payload.excerpt))
     author = clean_text(payload.author)
 
     content_hash = create_content_hash(
