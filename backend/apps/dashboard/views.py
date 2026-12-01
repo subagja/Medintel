@@ -9,7 +9,7 @@ from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from urllib.parse import urlencode
-from django.db.models import Count, Exists, OuterRef, Q, Sum
+from django.db.models import Count, Exists, F, OuterRef, Q, Sum
 from django.utils import timezone
 from django.utils.text import slugify
 from django.utils.dateparse import parse_datetime
@@ -1558,7 +1558,7 @@ def _validation_queryset():
             ),
         )
         .order_by(
-            "-published_at",
+            F("published_at").desc(nulls_last=True),
             "-crawled_at",
         )
     )
@@ -1721,7 +1721,7 @@ def article_validation(request: HttpRequest) -> HttpResponse:
             )
         articles = articles.order_by(
             "-validation_assessment__updated_at",
-            "-published_at",
+            F("published_at").desc(nulls_last=True),
             "-crawled_at",
         )
     else:
@@ -2947,9 +2947,19 @@ def article_validation(request: HttpRequest) -> HttpResponse:
         from apps.assessments.services.process_flags import validation_counts
         validation_process_counts = validation_counts()
 
-    from apps.assessments.services.process_flags import validation_state, LABELS
+    from apps.assessments.services.process_flags import (
+        LABELS,
+        validation_failure_reason,
+        validation_state,
+    )
     for article in page_articles:
-        article.validation_process_label = LABELS[validation_state(article)]
+        process_state = validation_state(article)
+        article.validation_process_label = LABELS[process_state]
+        article.validation_failure_reason = (
+            validation_failure_reason(article)
+            if process_state == "failed"
+            else ""
+        )
     context = {
         "page_title": "Validasi Artikel",
         "active_menu": "article_validation",
@@ -3145,7 +3155,7 @@ def article_list(request: HttpRequest) -> HttpResponse:
             "locations",
         )
         .order_by(
-            "-published_at",
+            F("published_at").desc(nulls_last=True),
             "-crawled_at",
         )
     )

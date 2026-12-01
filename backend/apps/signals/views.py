@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import F
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -62,7 +63,7 @@ def _candidate_articles():
             "facts__location",
         )
         .distinct()
-        .order_by("-published_at", "-crawled_at")
+        .order_by(F("published_at").desc(nulls_last=True), "-crawled_at")
     )
 
 
@@ -396,7 +397,7 @@ def signal_workspace(request: HttpRequest) -> HttpResponse:
             )
             .exclude(id__in=linked_article_ids)
             .select_related("source")
-            .order_by("-published_at")[:30]
+            .order_by(F("published_at").desc(nulls_last=True))[:30]
         )
         merge_candidates = list(
             Signal.objects.filter(

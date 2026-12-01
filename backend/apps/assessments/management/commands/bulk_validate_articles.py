@@ -179,7 +179,12 @@ class Command(BaseCommand):
                 )
                 if claimed: mark_validation(candidate.article.pk, "done")
             except Exception as exc:  # noqa: BLE001
-                if claimed: mark_validation(candidate.article.pk, "failed")
+                if claimed:
+                    mark_validation(
+                        candidate.article.pk,
+                        "failed",
+                        error=f"{type(exc).__name__}: {exc}",
+                    )
                 stats["errors"] += 1
                 self.stderr.write(
                     self.style.ERROR(

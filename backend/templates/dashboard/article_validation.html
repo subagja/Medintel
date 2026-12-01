@@ -403,7 +403,7 @@ Validasi Artikel | MEDINTEL OSINT
                             <div class="d-flex align-items-start gap-2">
                                 <div class="flex-fill">
                                     <div class="fw-semibold mb-1">
-                                        {{ article.title }}<span class="d-block small text-secondary mt-1">Proses validasi: {{ article.validation_process_label }}</span>
+                                        {{ article.title|striptags }}<span class="d-block small text-secondary mt-1">Proses validasi: {{ article.validation_process_label }}</span>{% if article.validation_failure_reason %}<span class="d-block small text-danger mt-1" title="{{ article.validation_failure_reason }}">Alasan: {{ article.validation_failure_reason|truncatechars:140 }}</span>{% endif %}
                                     </div>
 
                                     <div class="small opacity-75">
@@ -562,7 +562,7 @@ Validasi Artikel | MEDINTEL OSINT
 
     <div class="col-lg-7 medintel-detail-panel">
         {% if selected_article and assessment_form %}
-            <form method="post" novalidate id="article-validation-form">
+            <form method="post" novalidate id="article-validation-form"{% if not request.user|has_role:"contributors" %} data-medintel-readonly="true"{% endif %}>
                 {% csrf_token %}
 
                 <input
@@ -2117,6 +2117,73 @@ document.addEventListener("DOMContentLoaded", function () {
     });
     syncContextualFooterAction();
 
+    // Peran Viewer: semua isian hanya-baca dan tombol simpan disembunyikan,
+    // supaya tidak berakhir di halaman 403 setelah mengisi form.
+    if (validationForm?.dataset.medintelReadonly === "true") {
+        document.querySelectorAll(
+            '.medintel-detail-panel form[method="post"]'
+        ).forEach(function (form) {
+            form.querySelectorAll("input, select, textarea, button").forEach(
+                function (field) {
+                    if (field.type === "hidden") return;
+                    if (field.type === "submit" || field.matches("[data-medintel-action-submit]")) {
+                        field.classList.add("d-none");
+                    }
+                    field.disabled = true;
+                }
+            );
+        });
+    }
+
+    // Setiap tab disimpan dengan tombolnya sendiri. Catat isian awal per tab
+    // agar perubahan di tab lain tidak hilang diam-diam saat menyimpan.
+    const TAB_PANES = {
+        validation: "#tab-validation",
+        disease: "#tab-primary-disease",
+        location: "#tab-primary-location",
+        information: "#tab-information-assessment"
+    };
+    const TAB_LABELS = {
+        validation: "Status Validasi",
+        disease: "Penyakit Utama",
+        location: "Lokasi Utama",
+        information: "Neraca Informasi"
+    };
+    const ACTION_TABS = {
+        save_validation_status: "validation",
+        correct_primary_disease: "disease",
+        submit_disease_candidate: "disease",
+        reject_disease_candidate: "disease",
+        correct_primary_location: "location",
+        create_primary_country: "location",
+        save_assessment: "information"
+    };
+    function snapshotPane(selector) {
+        const pane = validationForm?.querySelector(selector);
+        if (!pane) return "";
+        return Array.from(pane.querySelectorAll("input, select, textarea"))
+            .filter(function (field) {
+                return field.name && field.type !== "hidden" && field.type !== "submit";
+            })
+            .map(function (field) {
+                const value = (field.type === "checkbox" || field.type === "radio")
+                    ? String(field.checked)
+                    : field.value;
+                return field.name + "=" + value;
+            })
+            .join("&");
+    }
+    const initialPaneState = {};
+    Object.keys(TAB_PANES).forEach(function (tab) {
+        initialPaneState[tab] = snapshotPane(TAB_PANES[tab]);
+    });
+    function dirtyTabsExcept(currentTab) {
+        return Object.keys(TAB_PANES).filter(function (tab) {
+            return tab !== currentTab
+                && snapshotPane(TAB_PANES[tab]) !== initialPaneState[tab];
+        });
+    }
+
     if (validationForm) {
         let clickedActionButton = null;
 
@@ -2135,6 +2202,15 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
             const action = submitter.value || "save_assessment";
+            const otherDirtyTabs = dirtyTabsExcept(ACTION_TABS[action]);
+            if (otherDirtyTabs.length && !window.confirm(
+                "Perubahan di tab "
+                + otherDirtyTabs.map(function (tab) { return TAB_LABELS[tab]; }).join(", ")
+                + " belum disimpan dan akan hilang. Lanjut simpan bagian ini saja?"
+            )) {
+                event.preventDefault();
+                return;
+            }
             if (action === "correct_primary_disease") {
                 const notesField = validationForm.querySelector(
                     '[name="disease_correction_notes"]'

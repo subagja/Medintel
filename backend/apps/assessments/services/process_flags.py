@@ -56,12 +56,31 @@ def validation_candidates(mode="new"):
 def validation_counts():
     return {mode: len(validation_candidates(mode)) for mode in ("new", "updated", "done", "failed", "running")}
 
-def mark_validation(article_id, state):
+STALE_RUNNING_REASON = "Proses terhenti di tengah jalan (lebih dari 2 jam tanpa selesai). Jalankan ulang validasi otomatis."
+UNKNOWN_FAILURE_REASON = "Alasan kegagalan tidak tercatat (proses lama). Jalankan ulang validasi otomatis."
+
+
+def validation_failure_reason(article):
+    """Alasan yang bisa dibaca analis untuk artikel berstatus gagal."""
+    metadata = article.raw_metadata or {}
+    error = (metadata.get("validation_process_error") or "").strip()
+    if error:
+        return error
+    if metadata.get("validation_process_state") == "running":
+        return STALE_RUNNING_REASON
+    return UNKNOWN_FAILURE_REASON
+
+
+def mark_validation(article_id, state, error=None):
     with transaction.atomic():
         article = Article.objects.select_for_update().get(pk=article_id)
         metadata = dict(article.raw_metadata or {})
         metadata["validation_process_state"] = state
         metadata["validation_process_" + ("started_at" if state == "running" else "finished_at")] = timezone.now().isoformat()
+        if state == "failed" and error:
+            metadata["validation_process_error"] = str(error)[:500]
+        else:
+            metadata.pop("validation_process_error", None)
         article.raw_metadata = metadata
         article.save(update_fields=["raw_metadata", "updated_at"])
 

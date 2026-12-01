@@ -1,6 +1,8 @@
+import html
 import uuid
 
 from django.db import models
+from django.utils.html import strip_tags
 
 from apps.sources.models import Source
 
@@ -105,7 +107,12 @@ class Article(models.Model):
     )
 
     class Meta:
-        ordering = ["-published_at", "-crawled_at"]
+        # Postgres menaruh NULL paling atas untuk DESC; artikel tanpa
+        # tanggal terbit harus turun ke bawah supaya berita terbaru di atas.
+        ordering = [
+            models.F("published_at").desc(nulls_last=True),
+            "-crawled_at",
+        ]
         indexes = [
             models.Index(
                 fields=["source", "published_at"],
@@ -127,5 +134,17 @@ class Article(models.Model):
             ),
         ]
 
+    def save(self, *args, **kwargs):
+        # Beberapa feed (mis. US CDC EID) mengirim judul berisi tag HTML
+        # seperti <em>...</em>; simpan sebagai teks polos.
+        if self.title:
+            self.title = clean_article_title(self.title)
+        super().save(*args, **kwargs)
+
     def __str__(self) -> str:
         return self.title
+
+
+def clean_article_title(title: str) -> str:
+    cleaned = html.unescape(strip_tags(title))
+    return " ".join(cleaned.split())

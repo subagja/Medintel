@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import F
 from django.utils import timezone
 
 from apps.articles.models import Article
@@ -544,7 +545,7 @@ def requirement_evidence_articles(requirement):
     article_ids = set(direct_ids) | set(session_ids) | set(indicator_ids) | set(signal_ids)
     return _validated_article_queryset(
         Article.objects.filter(pk__in=article_ids).select_related("source")
-    ).order_by("-published_at", "-crawled_at")
+    ).order_by(F("published_at").desc(nulls_last=True), "-crawled_at")
 
 
 def build_requirement_coverage(requirement) -> RequirementCoverage:

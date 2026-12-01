@@ -1,6 +1,6 @@
 from django import forms
 from django.contrib.auth import get_user_model
-from django.db.models import Q
+from django.db.models import F, Q
 
 from apps.articles.models import Article
 from apps.assessments.models import ArticleValidationAssessment
@@ -218,7 +218,7 @@ class RequirementArticleLinkForm(forms.Form):
             validation_assessment__validation_status=(
                 ArticleValidationAssessment.ValidationStatus.VALIDATED
             )
-        ).select_related("source").order_by("-published_at", "-crawled_at")
+        ).select_related("source").order_by(F("published_at").desc(nulls_last=True), "-crawled_at")
         if requirement and requirement.pk:
             queryset = queryset.exclude(
                 requirement_links__requirement=requirement

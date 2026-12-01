@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.db.models import F
 
 from .models import Article
 from apps.entities.models import (
@@ -65,7 +66,7 @@ class ArticleAdmin(admin.ModelAdmin):
     date_hierarchy = "published_at"
 
     ordering = (
-        "-published_at",
+        F("published_at").desc(nulls_last=True),
         "-crawled_at",
     )
 
