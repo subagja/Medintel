@@ -1,4 +1,4 @@
-"""Uji worker rekomendasi otomatis tanpa memanggil layanan OpenAI."""
+"""Uji worker rekomendasi otomatis tanpa memanggil layanan AI."""
 import hashlib
 from unittest.mock import patch
 

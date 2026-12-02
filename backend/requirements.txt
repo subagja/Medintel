@@ -1,5 +1,6 @@
 asgiref==3.12.1
-openai
+anthropic==2.15.0
+pydantic>=2
 beautifulsoup4==4.15.0
 branca==0.8.2
 certifi==2026.7.22

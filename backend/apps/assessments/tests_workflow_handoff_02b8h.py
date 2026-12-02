@@ -1,6 +1,6 @@
 """Regression: Article Validation -> Classification -> Extraction -> Intelligence gate.
 
-No network or OpenAI calls. Read-only routing; test DB is isolated from live records.
+No network or AI calls. Read-only routing; test DB is isolated from live records.
 """
 import hashlib
 from datetime import date
