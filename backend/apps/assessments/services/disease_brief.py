@@ -15,6 +15,7 @@ from django.utils import timezone
 from apps.articles.models import Article
 from apps.assessments.models import ArticleValidationAssessment
 from apps.entities.models import ArticleFact, ValidationStatus
+from apps.locations.models import Location
 
 WEEKS = 8
 WINDOW_DAYS = 30
@@ -27,6 +28,21 @@ def _number(value: int) -> str:
 def _article_date(article):
     value = article.published_at or article.crawled_at or article.created_at
     return timezone.localtime(value).date() if value else None
+
+
+def _province_of(location, cache):
+    """Naik ke induk sampai level provinsi; lokasi tanpa provinsi tetap dirinya."""
+    if location.pk in cache:
+        return cache[location.pk]
+    current, seen = location, set()
+    while current is not None and current.pk not in seen:
+        seen.add(current.pk)
+        if current.administrative_level == Location.AdministrativeLevel.PROVINCE:
+            break
+        current = current.parent
+    result = current if current is not None and current.administrative_level == Location.AdministrativeLevel.PROVINCE else location
+    cache[location.pk] = result
+    return result
 
 
 def build_disease_brief(disease, *, as_of=None) -> dict:
@@ -60,7 +76,7 @@ def build_disease_brief(disease, *, as_of=None) -> dict:
         )
         .exclude(validation_status=ValidationStatus.REJECTED)
         .filter(Q(case_count__isnull=False) | Q(death_count__isnull=False))
-        .select_related("location")
+        .select_related("location", "location__parent", "location__parent__parent")
     )
 
     # Mingguan: artikel tervalidasi & kasus terlapor (angka terbesar per artikel).
@@ -167,9 +183,16 @@ def build_disease_brief(disease, *, as_of=None) -> dict:
         if previous_count
         else None
     )
+    # Top wilayah dijumlahkan per provinsi (kab/kota digabung ke provinsinya).
+    province_cache = {}
+    cases_by_province = defaultdict(int)
+    for location, (_, value) in latest_by_location.items():
+        cases_by_province[_province_of(location, province_cache)] += value
     top_regions = [
-        {"name": str(location), "cases": value}
-        for location, value in top_locations
+        {"name": province.name, "cases": value, "cases_label": _number(value)}
+        for province, value in sorted(
+            cases_by_province.items(), key=lambda item: (-item[1], item[0].name)
+        )[:5]
     ]
 
     return {
@@ -200,5 +223,13 @@ def build_disease_brief(disease, *, as_of=None) -> dict:
             "daily_labels": daily_labels,
             "daily_articles": daily_articles,
             "daily_signals": daily_signals,
+            "change_pct": change_pct,
+            # Label penanda di grafik: persen perubahan, atau "Baru" bila
+            # 30 hari sebelumnya belum ada laporan.
+            "change_label": (
+                f"{'+' if change_pct >= 0 else ''}{change_pct}%"
+                if change_pct is not None
+                else ("Baru" if current_count else None)
+            ),
         },
     }

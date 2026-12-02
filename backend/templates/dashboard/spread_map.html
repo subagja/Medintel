@@ -803,6 +803,13 @@
             loadAndRender();
         });
     });
+
+    // Penyakit bisa dipilih lewat ?disease=KODE (mis. dari detail Penyakit Prioritas).
+    var presetDisease = new URLSearchParams(window.location.search).get("disease");
+    if (presetDisease && Array.prototype.some.call(diseaseSelect.options, function (option) { return option.value === presetDisease; })) {
+        diseaseSelect.value = presetDisease;
+        loadAndRender();
+    }
 })();
 </script>
 {% endblock %}
