@@ -370,7 +370,8 @@ class IntelligenceRequirementWorkspaceTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Kebutuhan Intelijen")
         self.assertContains(response, requirement.code)
-        self.assertContains(response, "Sinyal dan Produk yang Menjawab")
+        self.assertContains(response, "id=\"req-signals\"")
+        self.assertContains(response, "Langkah berikutnya")
         self.assertContains(response, "href=\"/kebutuhan-intelijen/\"")
 
     def test_viewer_can_read_but_cannot_post(self):
