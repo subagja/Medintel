@@ -3076,7 +3076,10 @@ def article_validation(request: HttpRequest) -> HttpResponse:
         "selected_locations": selected_locations,
         "selected_facts": selected_facts,
         "selected_eligibility": selected_eligibility,
-        "signal_blockers": _signal_blockers_for(selected_article),
+        "signal_blockers": (signal_blockers := _signal_blockers_for(selected_article)),
+        "signal_ready": (
+            not signal_blockers and _is_validated_without_signal(selected_article)
+        ),
         "validation_package_preview": _validation_package_preview(
             selected_article, assessment
         ),
@@ -3192,6 +3195,20 @@ def _validation_package_preview(article, assessment) -> list[str]:
     )
 
     return pending_validation_package(article, assessment)
+
+
+def _is_validated_without_signal(article) -> bool:
+    if article is None:
+        return False
+    try:
+        assessment = article.validation_assessment
+    except ArticleValidationAssessment.DoesNotExist:
+        return False
+    return (
+        assessment.validation_status
+        == ArticleValidationAssessment.ValidationStatus.VALIDATED
+        and not article.signal_links.exists()
+    )
 
 
 def _signal_blockers_for(article) -> tuple[str, ...]:

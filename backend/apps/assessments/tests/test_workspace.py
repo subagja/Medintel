@@ -188,6 +188,18 @@ class ThreatAssessmentWorkspaceTests(TestCase):
             0.80,
         )
 
+    def test_can_create_and_apply_recommendation_in_one_step(self):
+        payload = self.assessment_payload()
+        payload["apply_recommendation_now"] = "on"
+
+        response = self.client.post(self.url, payload)
+
+        self.assertEqual(response.status_code, 302)
+        assessment = SignalAssessment.objects.get(signal=self.signal)
+        self.signal.refresh_from_db()
+        self.assertEqual(self.signal.priority_level, assessment.recommended_priority)
+        self.assertEqual(self.signal.confidence_level, assessment.recommended_confidence)
+
     def test_applies_current_recommendation_after_analyst_notes(self):
         self.client.post(self.url, self.assessment_payload())
         assessment = SignalAssessment.objects.get(signal=self.signal)

@@ -838,6 +838,17 @@ class SignalThreatAssessmentForm(forms.Form):
             attrs={"class": "form-control", "rows": 2}
         ),
     )
+    apply_recommendation_now = forms.BooleanField(
+        label="Langsung terima rekomendasi prioritas & keyakinan",
+        help_text=(
+            "Memakai judgement analitis di atas sebagai dasar keputusan, "
+            "sehingga tidak perlu konfirmasi terpisah. Kosongkan bila ingin "
+            "meninjau hasil skor dulu."
+        ),
+        required=False,
+        initial=True,
+        widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
+    )
 
 
 class ApplyAssessmentRecommendationForm(forms.Form):

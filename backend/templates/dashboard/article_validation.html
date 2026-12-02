@@ -602,6 +602,12 @@ Validasi Artikel | MEDINTEL OSINT
                             {% endif %}
                         </div>
 
+                        {% if signal_ready %}
+                            <div class="alert alert-success d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                <div><div class="fw-semibold">Siap dibentuk menjadi sinyal</div><div class="small">Langkah berikutnya: Sinyal Intelijen.</div></div>
+                                <a class="btn btn-sm btn-success" href="{% url 'dashboard:signal-workspace' %}?mode=candidates&amp;article={{ selected_article.id }}">Bentuk Sinyal →</a>
+                            </div>
+                        {% endif %}
                         {% if signal_blockers %}
                             <div class="alert alert-warning">
                                 <div class="fw-semibold">Sudah Valid, tetapi belum bisa dibentuk menjadi sinyal</div>

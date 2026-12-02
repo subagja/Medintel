@@ -183,6 +183,34 @@ def threat_assessment_workspace(
                                 f"{selected_signal.code} berhasil dibuat."
                             ),
                         )
+                        if assessment_form.cleaned_data.get(
+                            "apply_recommendation_now"
+                        ):
+                            # Satu langkah: buat assessment sekaligus terima
+                            # rekomendasinya atas nama analis yang sama.
+                            try:
+                                apply_assessment_recommendation(
+                                    assessment=assessment,
+                                    analyst=_actor(request),
+                                    notes=(
+                                        assessment_form.cleaned_data[
+                                            "analytical_judgement"
+                                        ]
+                                    ),
+                                )
+                            except ValidationError as exc:
+                                messages.warning(
+                                    request,
+                                    "Rekomendasi belum diterapkan: "
+                                    + "; ".join(exc.messages),
+                                )
+                            else:
+                                messages.info(
+                                    request,
+                                    "Rekomendasi prioritas dan keyakinan "
+                                    "langsung diterapkan. Langkah berikutnya: "
+                                    "Peringatan Dini.",
+                                )
                         return redirect(
                             _workspace_url(selected_signal.pk)
                         )
