@@ -243,3 +243,69 @@ def disease_illustrations(disease) -> list[dict]:
         {"file": f"img/diseases/{name}.svg", "caption": caption}
         for name, caption in DISEASE_ILLUSTRATIONS.get(code, [])
     ]
+
+
+def _split_points(text: str) -> list[str]:
+    """Pecah kalimat referensi menjadi butir (pemisah ';' lalu ',' tingkat atas)."""
+    import re
+
+    text = (text or "").strip().rstrip(".")
+    if not text:
+        return []
+    points = []
+    for part in re.split(r";\s*", text):
+        commas = [item.strip() for item in re.split(r",\s*(?![^()]*\))", part) if item.strip()]
+        if 2 <= len(commas) <= 6 and all(len(item) <= 70 for item in commas):
+            points.extend(commas)
+        elif part.strip():
+            points.append(part.strip())
+    cleaned = []
+    for point in points:
+        point = re.sub(r"^(dan|serta|atau)\s+", "", point, flags=re.IGNORECASE)
+        if point:
+            cleaned.append(point[:1].upper() + point[1:])
+    return cleaned
+
+
+def disease_explainer(disease) -> dict:
+    """Data penjelasan penyakit untuk layout editorial (tanpa kartu)."""
+    code = getattr(disease, "code", "") or ""
+    data = {**DISEASE_PROFILES.get(code, {}), **DISEASE_PROFILE_EXTRAS.get(code, {})}
+    description = (getattr(disease, "description", "") or "").strip()
+    if description:
+        data["gambaran"] = description
+    if not data:
+        return {}
+    source = (DISEASE_ILLUSTRATIONS.get(code) or [("", "")])[0]
+    symptom = (DISEASE_ILLUSTRATIONS.get(code) or [("", ""), ("", "")])[-1]
+    return {
+        "gambaran": data.get("gambaran", ""),
+        "penyebab": data.get("penyebab", ""),
+        "inkubasi": data.get("inkubasi", ""),
+        "penularan": data.get("penularan", ""),
+        "risiko": data.get("risiko", ""),
+        "gejala": _split_points(data.get("gejala", "")),
+        "komplikasi": _split_points(data.get("komplikasi", "")),
+        "pengobatan": data.get("pengobatan", ""),
+        "pencegahan": _split_points(data.get("pencegahan", "")),
+        "source_icon": f"img/diseases/{source[0]}.svg" if source[0] else "",
+        "source_label": source[1],
+        "symptom_icon": f"img/diseases/{symptom[0]}.svg" if symptom[0] else "",
+        "symptom_label": symptom[1],
+    }
+
+
+# Foto asli berlisensi bebas (Wikimedia Commons; mayoritas domain publik CDC/NIAID).
+# Disimpan di static/img/diseases/photos/<code>.jpg setelah diunduh.
+DISEASE_PHOTO_CREDITS = {}
+
+
+def disease_photo(disease) -> dict | None:
+    from django.contrib.staticfiles import finders
+
+    code = getattr(disease, "code", "") or ""
+    credit = DISEASE_PHOTO_CREDITS.get(code)
+    path = f"img/diseases/photos/{code}.jpg"
+    if not credit or not finders.find(path):
+        return None
+    return {"file": path, **credit}
