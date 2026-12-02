@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Batuk"><circle cx="80" cy="80" r="76" fill="#e7f5ff"/>
+<rect x="46" y="96" width="68" height="52" rx="26" fill="#4c6ef5"/>
+<rect x="72" y="84" width="16" height="16" fill="#f2c9a0"/>
+<circle cx="80" cy="62" r="28" fill="#f2c9a0"/>
+<path d="M52 58c0-18 12-30 28-30s28 12 28 30c-6-8-16-12-28-12s-22 4-28 12z" fill="#5c3d2e"/>
+<path d="M66 64q4-4 8 0M86 64q4-4 8 0" stroke="#333" stroke-width="3" fill="none"/><ellipse cx="76" cy="78" rx="6" ry="5" fill="#c92a2a"/>
+<path d="M60 74q-6 6 4 10" stroke="#333" stroke-width="3" fill="none"/><g fill="#a5d8ff"><circle cx="40" cy="74" r="6"/><circle cx="28" cy="66" r="4"/><circle cx="26" cy="84" r="5"/><circle cx="14" cy="76" r="3"/></g></svg>

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Penyakit Prioritas | MEDINTEL{% endblock %}
 
@@ -66,6 +67,8 @@
     #disease-priority-workspace .priority-table-wrap thead th { position: sticky; top: 0; background: var(--tblr-bg-surface, #fff); z-index: 1; }
     #disease-priority-workspace .disease-info-tile { border-radius: 10px; padding: 14px 16px; border-left: 4px solid var(--tile-color); background: color-mix(in srgb, var(--tile-color) 8%, var(--tblr-bg-surface, #fff)); }
     #disease-priority-workspace .disease-info-icon { display:inline-flex; width:36px; height:36px; border-radius:50%; align-items:center; justify-content:center; color: var(--tile-color); background: color-mix(in srgb, var(--tile-color) 16%, transparent); }
+    #disease-priority-workspace .disease-illustration { width: 120px; }
+    #disease-priority-workspace .disease-illustration img { filter: drop-shadow(0 2px 4px rgba(0,0,0,.08)); }
     #disease-priority-workspace .tile-blue { --tile-color: #206bc4; }
     #disease-priority-workspace .tile-red { --tile-color: #d63939; }
     #disease-priority-workspace .tile-orange { --tile-color: #f76707; }
@@ -336,7 +339,21 @@
                                             <span class="disease-info-icon">{% include "includes/disease_info_icon.html" with icon=section.icon %}</span>
                                             <div class="fw-semibold">{{ section.title }}</div>
                                         </div>
-                                        <div class="{% if section.key == 'gambaran' %}fs-4{% else %}small{% endif %}">{{ section.text }}</div>
+                                        {% if section.key == 'gambaran' and disease_images %}
+                                            <div class="d-flex flex-wrap align-items-center gap-3">
+                                                <div class="fs-4 flex-fill" style="min-width:240px">{{ section.text }}</div>
+                                                <div class="d-flex gap-3">
+                                                    {% for image in disease_images %}
+                                                        <figure class="text-center mb-0 disease-illustration">
+                                                            <img src="{% static image.file %}" alt="{{ image.caption }}" width="104" height="104" loading="lazy">
+                                                            <figcaption class="small text-secondary mt-1">{{ image.caption }}</figcaption>
+                                                        </figure>
+                                                    {% endfor %}
+                                                </div>
+                                            </div>
+                                        {% else %}
+                                            <div class="{% if section.key == 'gambaran' %}fs-4{% else %}small{% endif %}">{{ section.text }}</div>
+                                        {% endif %}
                                     </div>
                                 </div>
                             {% endfor %}

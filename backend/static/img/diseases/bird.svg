@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Unggas"><circle cx="80" cy="80" r="76" fill="#fff9db"/>
+<ellipse cx="86" cy="96" rx="40" ry="32" fill="#f8f9fa" stroke="#dee2e6" stroke-width="2"/>
+<path d="M96 92q24-6 30 14q-18 4-30-14z" fill="#e9ecef"/>
+<circle cx="58" cy="66" r="20" fill="#f8f9fa" stroke="#dee2e6" stroke-width="2"/>
+<path d="M50 46q4-12 10-4q4-10 10 2q-10 2-20 2z" fill="#fa5252"/>
+<path d="M38 66l-12 4 12 4z" fill="#fab005"/>
+<path d="M44 76q4 8 8 0" fill="#fa5252"/>
+<circle cx="52" cy="62" r="3.5" fill="#333"/>
+<path d="M76 126v14M96 126v14" stroke="#fab005" stroke-width="4" stroke-linecap="round"/></svg>

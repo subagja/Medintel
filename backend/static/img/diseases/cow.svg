@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Ternak"><circle cx="80" cy="80" r="76" fill="#ebfbee"/>
+<rect x="52" y="76" width="76" height="44" rx="20" fill="#f8f9fa" stroke="#adb5bd" stroke-width="2"/>
+<path d="M70 80q10 14 24 4q-4 18 12 20" fill="#343a40" opacity=".85"/>
+<rect x="60" y="112" width="10" height="26" rx="4" fill="#495057"/><rect x="110" y="112" width="10" height="26" rx="4" fill="#495057"/>
+<ellipse cx="42" cy="82" rx="20" ry="18" fill="#f8f9fa" stroke="#adb5bd" stroke-width="2"/>
+<path d="M28 66q-8-10 2-14M56 66q8-10-2-14" stroke="#ced4da" stroke-width="5" fill="none" stroke-linecap="round"/>
+<ellipse cx="38" cy="92" rx="12" ry="8" fill="#ffc9c9"/>
+<circle cx="34" cy="78" r="3" fill="#333"/><circle cx="48" cy="78" r="3" fill="#333"/></svg>

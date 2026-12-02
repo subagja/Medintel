@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Tikus"><circle cx="80" cy="80" r="76" fill="#f1f3f5"/>
+<ellipse cx="84" cy="98" rx="38" ry="24" fill="#868e96"/>
+<path d="M120 104q30 10 20 30" stroke="#ffa8a8" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path d="M50 92q-24 -4 -26 8q12 10 34 6z" fill="#868e96"/>
+<circle cx="56" cy="78" r="12" fill="#adb5bd"/><circle cx="56" cy="78" r="6" fill="#ffc9c9"/>
+<circle cx="38" cy="96" r="3" fill="#333"/><circle cx="26" cy="102" r="3" fill="#ff8787"/>
+<path d="M74 120v12M98 120v12" stroke="#ffa8a8" stroke-width="4" stroke-linecap="round"/>
+<path d="M20 120q30 10 60 0q30-10 60 0" stroke="#74c0fc" stroke-width="4" fill="none"/></svg>

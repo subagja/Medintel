@@ -202,3 +202,44 @@ def disease_infographic(disease) -> list[dict]:
         for key, title, icon, color in INFOGRAPHIC_SECTIONS
         if data.get(key)
     ]
+
+
+# Ilustrasi orisinal (static/img/diseases/*.svg): sumber/vektor + gejala khas.
+DISEASE_ILLUSTRATIONS = {
+    "antraks": [("cow", "Sumber: ternak sakit"), ("person-rash", "Gejala: borok kulit")],
+    "campak-rubella": [("virus", "Penyebab: virus"), ("person-rash", "Gejala: ruam")],
+    "chikungunya": [("mosquito", "Vektor: nyamuk Aedes"), ("person-fever", "Gejala: demam & nyeri sendi")],
+    "covid-19": [("virus", "Penyebab: SARS-CoV-2"), ("person-cough", "Gejala: batuk")],
+    "demam-berdarah-dengue": [("mosquito", "Vektor: nyamuk Aedes"), ("person-fever", "Gejala: demam tinggi")],
+    "diare-akut-kolera": [("water", "Sumber: air/makanan tercemar"), ("person-stomach", "Gejala: diare")],
+    "difteri": [("bacteria", "Penyebab: bakteri"), ("person-cough", "Gejala: nyeri menelan")],
+    "ebola-marburg": [("bat", "Reservoir: kelelawar buah"), ("person-fever", "Gejala: demam mendadak")],
+    "filariasis": [("mosquito", "Vektor: nyamuk"), ("person-fever", "Gejala: demam & bengkak")],
+    "flu-burung": [("bird", "Sumber: unggas sakit"), ("person-cough", "Gejala: batuk & sesak")],
+    "hepatitis-b": [("blood", "Penularan: darah & cairan tubuh"), ("person-fever", "Gejala: lemas, kuning")],
+    "hepatitis-c": [("blood", "Penularan: darah"), ("person-fever", "Gejala: sering tanpa gejala")],
+    "hiv-aids-ims": [("blood", "Penularan: darah & seksual"), ("person-fever", "Gejala awal mirip flu")],
+    "rotavirus": [("water", "Penularan: fekal-oral"), ("person-stomach", "Gejala: diare & muntah")],
+    "influenza-musiman": [("virus", "Penyebab: virus influenza"), ("person-cough", "Gejala: batuk & demam")],
+    "japanese-encephalitis": [("mosquito", "Vektor: nyamuk Culex"), ("person-fever", "Gejala: demam & kejang")],
+    "kusta": [("bacteria", "Penyebab: bakteri"), ("person-rash", "Gejala: bercak mati rasa")],
+    "leptospirosis": [("rat", "Sumber: urine tikus"), ("person-fever", "Gejala: demam & nyeri betis")],
+    "malaria": [("mosquito", "Vektor: nyamuk Anopheles"), ("person-fever", "Gejala: demam menggigil")],
+    "mpox": [("virus", "Penyebab: virus Mpox"), ("person-rash", "Gejala: lesi kulit")],
+    "virus-nipah": [("bat", "Reservoir: kelelawar buah"), ("person-fever", "Gejala: demam & radang otak")],
+    "virus-zika": [("mosquito", "Vektor: nyamuk Aedes"), ("person-rash", "Gejala: ruam ringan")],
+    "pertusis": [("bacteria", "Penyebab: bakteri"), ("person-cough", "Gejala: batuk rejan")],
+    "polio-afp": [("water", "Penularan: fekal-oral"), ("person-child", "Risiko: lumpuh layuh pada anak")],
+    "rabies": [("dog", "Sumber: gigitan anjing"), ("person-fever", "Gejala: demam & takut air")],
+    "sars-mers": [("virus", "Penyebab: coronavirus"), ("person-cough", "Gejala: batuk & sesak")],
+    "schistosomiasis": [("snail", "Inang perantara: keong"), ("person-stomach", "Gejala: diare & perut membesar")],
+    "tuberkulosis": [("bacteria", "Penyebab: bakteri TBC"), ("person-cough", "Gejala: batuk > 2 minggu")],
+}
+
+
+def disease_illustrations(disease) -> list[dict]:
+    code = getattr(disease, "code", "") or ""
+    return [
+        {"file": f"img/diseases/{name}.svg", "caption": caption}
+        for name, caption in DISEASE_ILLUSTRATIONS.get(code, [])
+    ]
