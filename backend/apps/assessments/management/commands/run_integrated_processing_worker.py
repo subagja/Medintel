@@ -14,12 +14,28 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         if options['interval'] < 2:
             raise CommandError('Interval minimal 2 detik')
-        missing = ready_for_ai()
-        if missing:
-            raise CommandError('AI belum siap di terminal worker: ' + ', '.join(missing))
         self.stdout.write('Worker pengolahan terpadu aktif. Tekan Ctrl+C untuk menghentikan.')
+        warned_missing = None
         try:
             while True:
+                # AI yang belum dikonfigurasi tidak boleh mematikan worker
+                # (di Railway itu ikut merestart worker koleksi). Tunggu saja
+                # sampai variabelnya diisi; job tetap di antrean.
+                missing = ready_for_ai()
+                if missing:
+                    if missing != warned_missing:
+                        self.stderr.write(
+                            'AI belum siap di worker: ' + ', '.join(missing)
+                            + '. Batch terpadu ditunda sampai variabel diisi.'
+                        )
+                        warned_missing = missing
+                    if options['once']:
+                        raise CommandError('AI belum siap di terminal worker: ' + ', '.join(missing))
+                    time.sleep(max(options['interval'], 30))
+                    continue
+                if warned_missing:
+                    self.stdout.write('AI siap; worker terpadu melanjutkan antrean.')
+                    warned_missing = None
                 job = run_next_job(recover_stale=options['recover_stale'])
                 if job:
                     self.stdout.write('Job %s: %s %s/%s; %s' % (
