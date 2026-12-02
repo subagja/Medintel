@@ -296,6 +296,7 @@ def close_early_warning(
     warning: EarlyWarning,
     analyst,
     notes: str,
+    close_signal: bool = False,
 ) -> EarlyWarning:
     locked_warning = (
         EarlyWarning.objects.select_for_update()
@@ -345,5 +346,19 @@ def close_early_warning(
             "warning_code": locked_warning.code,
         },
     )
+
+    if close_signal:
+        # Tanpa ini sinyal tetap "Dieskalasi" sehingga assessment-nya terus
+        # dihitung aktif (mis. level ancaman dashboard) setelah peringatan
+        # ditutup.
+        from apps.signals.services.lifecycle import close_signal as close_signal_service
+
+        signal = Signal.objects.select_for_update().get(pk=locked_warning.signal_id)
+        if signal.status != Signal.Status.CLOSED:
+            close_signal_service(
+                signal=signal,
+                reviewer=analyst,
+                notes=f"Ditutup bersama {locked_warning.code}: {closure_notes}",
+            )
 
     return locked_warning

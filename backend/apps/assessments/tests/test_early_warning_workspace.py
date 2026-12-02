@@ -255,6 +255,61 @@ class EarlyWarningWorkspaceTests(TestCase):
             ).exists()
         )
 
+    def test_closing_warning_can_also_close_signal(self):
+        from apps.signals.models import Signal
+
+        self._apply_assessment()
+        self._issue()
+        warning = EarlyWarning.objects.get()
+
+        response = self.client.post(
+            self.url,
+            {
+                "action": "close_warning",
+                "assessment_id": str(self.assessment.pk),
+                "warning_id": str(warning.pk),
+                "closure_notes": "Peringatan uji coba, kejadian tidak nyata.",
+                "close_signal": "on",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        warning.refresh_from_db()
+        self.assertEqual(warning.status, EarlyWarning.Status.CLOSED)
+        self.assertEqual(warning.signal.status, Signal.Status.CLOSED)
+
+    def test_signal_of_previously_closed_warning_can_be_closed(self):
+        from apps.signals.models import Signal
+
+        self._apply_assessment()
+        self._issue()
+        warning = EarlyWarning.objects.get()
+        self.client.post(
+            self.url,
+            {
+                "action": "close_warning",
+                "assessment_id": str(self.assessment.pk),
+                "warning_id": str(warning.pk),
+                "closure_notes": "Situasi terkendali.",
+            },
+        )
+        warning.refresh_from_db()
+        self.assertNotEqual(warning.signal.status, Signal.Status.CLOSED)
+
+        response = self.client.post(
+            self.url,
+            {
+                "action": "close_signal",
+                "assessment_id": str(self.assessment.pk),
+                "warning_id": str(warning.pk),
+                "closure_notes": "Data uji coba.",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        warning.signal.refresh_from_db()
+        self.assertEqual(warning.signal.status, Signal.Status.CLOSED)
+
     def test_new_assessment_supersedes_current_warning(self):
         self._apply_assessment()
         self._issue()

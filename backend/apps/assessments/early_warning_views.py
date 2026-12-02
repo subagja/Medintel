@@ -172,6 +172,9 @@ def early_warning_workspace(request: HttpRequest) -> HttpResponse:
                             notes=close_form.cleaned_data[
                                 "closure_notes"
                             ],
+                            close_signal=close_form.cleaned_data.get(
+                                "close_signal", False
+                            ),
                         )
                     except ValidationError as exc:
                         close_form.add_error(None, exc)
@@ -183,6 +186,39 @@ def early_warning_workspace(request: HttpRequest) -> HttpResponse:
                         return redirect(
                             _workspace_url(selected_assessment.pk)
                         )
+
+            elif action == "close_signal":
+                warning = get_object_or_404(
+                    EarlyWarning.objects.select_related("signal"),
+                    pk=request.POST.get("warning_id"),
+                    assessment=selected_assessment,
+                    status=EarlyWarning.Status.CLOSED,
+                )
+                notes = (request.POST.get("closure_notes") or "").strip()
+                if not has_role(request.user, *Roles.APPROVERS):
+                    messages.error(
+                        request,
+                        "Penutupan sinyal memerlukan peran Reviewer atau Admin.",
+                    )
+                elif not notes:
+                    messages.error(request, "Alasan penutupan sinyal wajib diisi.")
+                else:
+                    from apps.signals.services.lifecycle import close_signal
+
+                    try:
+                        close_signal(
+                            signal=warning.signal,
+                            reviewer=_actor(request),
+                            notes=f"Ditutup setelah {warning.code}: {notes}",
+                        )
+                    except ValidationError as exc:
+                        messages.error(request, "; ".join(exc.messages))
+                    else:
+                        messages.success(
+                            request,
+                            f"Sinyal {warning.signal.code} dan assessment-nya tidak lagi aktif.",
+                        )
+                        return redirect(_workspace_url())
 
     active_warnings = EarlyWarning.objects.filter(
         is_current=True,

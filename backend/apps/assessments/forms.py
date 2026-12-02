@@ -883,6 +883,17 @@ class EarlyWarningCloseForm(forms.Form):
             }
         ),
     )
+    close_signal = forms.BooleanField(
+        label="Tutup juga sinyal dan assessment terkait",
+        help_text=(
+            "Pilih bila kejadian sudah selesai atau peringatan ini hanya uji "
+            "coba. Assessment tidak lagi dihitung aktif dan level ancaman "
+            "dashboard ikut diperbarui."
+        ),
+        required=False,
+        initial=True,
+        widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
+    )
 
 
 class IntelligenceRecommendationDraftForm(forms.Form):
