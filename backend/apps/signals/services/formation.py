@@ -284,7 +284,11 @@ def _link_qualitative_requirements(*, signal, candidate) -> int:
         IntelligenceRequirement.objects.filter(
             Q(articles=candidate.article)
             | Q(diseases=candidate.primary_disease)
-            | Q(locations=candidate.primary_location),
+            | Q(locations=candidate.primary_location)
+            # Sasaran "semua": cukup sisi lainnya yang cocok.
+            | Q(all_diseases=True, all_locations=True)
+            | Q(all_diseases=True, locations=candidate.primary_location)
+            | Q(all_locations=True, diseases=candidate.primary_disease),
             is_active=True,
             status=IntelligenceRequirement.Status.ACTIVE,
         )

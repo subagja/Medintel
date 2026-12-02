@@ -106,7 +106,12 @@ def calculate_requirement_match(
     disease_links_exist = disease_links.exists()
     location_links_exist = location_links.exists()
 
-    if indicator.disease:
+    if indicator.disease and requirement.all_diseases:
+        score += 0.40
+        reasons.append(
+            f"Sasaran semua penyakit: {indicator.disease.name}."
+        )
+    elif indicator.disease:
         matching_disease = disease_links.filter(
             disease=indicator.disease
         ).first()
@@ -125,7 +130,12 @@ def calculate_requirement_match(
         elif disease_links_exist:
             return None
 
-    if indicator.location:
+    if indicator.location and requirement.all_locations:
+        score += 0.25
+        reasons.append(
+            f"Sasaran seluruh wilayah: {indicator.location.name}."
+        )
+    elif indicator.location:
         matched_location_link = None
 
         for location_link in location_links:

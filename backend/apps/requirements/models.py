@@ -96,6 +96,16 @@ class IntelligenceRequirement(models.Model):
         db_index=True,
     )
 
+    all_diseases = models.BooleanField(
+        default=False,
+        help_text="Sasaran mencakup semua penyakit (surveilans umum).",
+    )
+
+    all_locations = models.BooleanField(
+        default=False,
+        help_text="Sasaran mencakup seluruh wilayah.",
+    )
+
     valid_from = models.DateField(
         null=True,
         blank=True,

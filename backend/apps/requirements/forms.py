@@ -21,15 +21,15 @@ User = get_user_model()
 class IntelligenceRequirementForm(forms.ModelForm):
     diseases = forms.ModelMultipleChoiceField(
         queryset=Disease.objects.none(),
-        required=True,
+        required=False,
         label="Penyakit sasaran",
-        help_text="Pilih minimal satu penyakit; pilihan pertama menjadi sasaran utama.",
+        help_text="Pilih minimal satu penyakit, atau centang Semua penyakit.",
     )
     locations = forms.ModelMultipleChoiceField(
         queryset=Location.objects.none(),
-        required=True,
+        required=False,
         label="Wilayah sasaran",
-        help_text="Pilih minimal satu wilayah; wilayah turunannya ikut dicocokkan.",
+        help_text="Pilih minimal satu wilayah (turunannya ikut), atau centang Seluruh wilayah.",
     )
     keywords_text = forms.CharField(
         required=False,
@@ -49,8 +49,12 @@ class IntelligenceRequirementForm(forms.ModelForm):
             "valid_from",
             "valid_until",
             "assigned_to",
+            "all_diseases",
+            "all_locations",
         )
         labels = {
+            "all_diseases": "Semua penyakit",
+            "all_locations": "Seluruh wilayah",
             "title": "Judul kebutuhan",
             "question": "Pertanyaan utama",
             "description": "Latar belakang dan tujuan",
@@ -110,6 +114,21 @@ class IntelligenceRequirementForm(forms.ModelForm):
             self.add_error(
                 "valid_until",
                 "Tanggal akhir tidak boleh mendahului tanggal mulai.",
+            )
+        # Sasaran "semua" menggantikan pilihan spesifik.
+        if cleaned.get("all_diseases"):
+            cleaned["diseases"] = Disease.objects.none()
+        elif not cleaned.get("diseases"):
+            self.add_error(
+                "diseases",
+                "Pilih minimal satu penyakit atau centang Semua penyakit.",
+            )
+        if cleaned.get("all_locations"):
+            cleaned["locations"] = Location.objects.none()
+        elif not cleaned.get("locations"):
+            self.add_error(
+                "locations",
+                "Pilih minimal satu wilayah atau centang Seluruh wilayah.",
             )
         return cleaned
 

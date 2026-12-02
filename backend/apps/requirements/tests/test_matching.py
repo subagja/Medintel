@@ -279,3 +279,23 @@ class RequirementMatchingTests(TestCase):
             RequirementIndicator.objects.count(),
             1,
         )
+
+    def test_broad_requirement_matches_any_disease_and_location(self):
+        broad = IntelligenceRequirement.objects.create(
+            code="ir-test-broad",
+            title="Surveilans umum penyakit menular",
+            requirement_type=(
+                IntelligenceRequirement.RequirementType.DISEASE_EVENT
+            ),
+            priority=IntelligenceRequirement.Priority.MEDIUM,
+            is_active=True,
+            all_diseases=True,
+            all_locations=True,
+        )
+
+        match_indicator_to_requirements(self.indicator)
+
+        relation = RequirementIndicator.objects.get(requirement=broad)
+        self.assertGreaterEqual(relation.relevance_score, 0.30)
+        self.assertIn("semua penyakit", relation.relevance_reason)
+        self.assertIn("seluruh wilayah", relation.relevance_reason)

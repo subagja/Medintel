@@ -191,6 +191,8 @@ def update_requirement(*, requirement, form, actor) -> IntelligenceRequirement:
         "valid_from",
         "valid_until",
         "assigned_to",
+        "all_diseases",
+        "all_locations",
     ):
         setattr(requirement, field, getattr(updated, field))
     requirement.save()
@@ -213,10 +215,10 @@ def activation_blockers(requirement) -> list[str]:
     blockers = []
     if not requirement.question.strip():
         blockers.append("Pertanyaan utama belum diisi.")
-    if not requirement.requirement_diseases.exists():
-        blockers.append("Minimal satu penyakit sasaran wajib dipilih.")
-    if not requirement.requirement_locations.exists():
-        blockers.append("Minimal satu wilayah sasaran wajib dipilih.")
+    if not requirement.all_diseases and not requirement.requirement_diseases.exists():
+        blockers.append("Pilih minimal satu penyakit sasaran atau Semua penyakit.")
+    if not requirement.all_locations and not requirement.requirement_locations.exists():
+        blockers.append("Pilih minimal satu wilayah sasaran atau Seluruh wilayah.")
     if not requirement.assigned_to_id:
         blockers.append("Penanggung jawab belum ditetapkan.")
     if requirement.valid_until and requirement.valid_until < timezone.localdate():

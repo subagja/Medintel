@@ -33,6 +33,7 @@ from ..models import (
 from ..services.matching import requirement_is_active_on_date
 from ..services.workspace import (
     activate_requirement,
+    activation_blockers,
     answer_eligibility,
     answer_requirement,
     build_requirement_coverage,
@@ -404,6 +405,42 @@ class IntelligenceRequirementWorkspaceTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 403)
+
+    def test_broad_requirement_needs_no_specific_targets(self):
+        form = IntelligenceRequirementForm(
+            data={
+                "title": "Surveilans umum",
+                "question": "Apakah ada lonjakan penyakit menular di mana pun?",
+                "description": "Pemantauan umum tanpa batas penyakit dan wilayah.",
+                "requirement_type": (
+                    IntelligenceRequirement.RequirementType.DISEASE_EVENT
+                ),
+                "priority": IntelligenceRequirement.Priority.MEDIUM,
+                "assigned_to": self.analyst.pk,
+                "all_diseases": "on",
+                "all_locations": "on",
+            }
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+        requirement = create_requirement(form=form, actor=self.analyst)
+        self.assertTrue(requirement.all_diseases)
+        self.assertTrue(requirement.all_locations)
+        self.assertEqual(activation_blockers(requirement), [])
+
+    def test_requirement_without_targets_or_all_flag_is_invalid(self):
+        form = IntelligenceRequirementForm(
+            data={
+                "title": "Tanpa sasaran",
+                "question": "Pertanyaan?",
+                "requirement_type": (
+                    IntelligenceRequirement.RequirementType.DISEASE_EVENT
+                ),
+                "priority": IntelligenceRequirement.Priority.MEDIUM,
+            }
+        )
+        self.assertFalse(form.is_valid())
+        self.assertIn("diseases", form.errors)
+        self.assertIn("locations", form.errors)
 
     def test_admin_can_delete_requirement_without_signals(self):
         requirement = self._active()
