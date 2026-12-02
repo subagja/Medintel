@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
 
 from django.core.exceptions import ValidationError
@@ -34,6 +35,8 @@ from .matching import (
     calculate_requirement_match,
     requirement_is_active_on_date,
 )
+
+logger = logging.getLogger(__name__)
 
 
 ACTIVE_SIGNAL_STATUSES = {
@@ -599,3 +602,34 @@ def build_requirement_coverage(requirement) -> RequirementCoverage:
     if coverage.signals and not coverage.assessments:
         coverage.system_gaps.append("Sinyal tersedia, tetapi assessment aktif belum selesai.")
     return coverage
+
+
+def requirement_delete_blocker(requirement) -> str:
+    """Alasan kebutuhan tidak boleh dihapus; string kosong bila boleh.
+
+    Kebutuhan yang sudah tertaut ke sinyal adalah bagian lineage produk
+    intelijen, jadi tidak dihapus. Kebutuhan uji coba / salah input tanpa
+    sinyal boleh dihapus permanen.
+    """
+    if requirement.signal_links.exists():
+        return (
+            "Kebutuhan ini sudah tertaut ke sinyal intelijen sehingga menjadi "
+            "bagian lineage dan tidak dapat dihapus."
+        )
+    return ""
+
+
+@transaction.atomic
+def delete_requirement(*, requirement, actor) -> str:
+    requirement = IntelligenceRequirement.objects.select_for_update().get(
+        pk=requirement.pk
+    )
+    blocker = requirement_delete_blocker(requirement)
+    if blocker:
+        raise ValidationError(blocker)
+    code = requirement.code
+    logger.info(
+        "Kebutuhan intelijen %s dihapus oleh %s", code, getattr(actor, "pk", None)
+    )
+    requirement.delete()
+    return code

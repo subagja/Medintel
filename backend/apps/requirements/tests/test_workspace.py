@@ -405,6 +405,61 @@ class IntelligenceRequirementWorkspaceTests(TestCase):
 
         self.assertEqual(response.status_code, 403)
 
+    def test_admin_can_delete_requirement_without_signals(self):
+        requirement = self._active()
+        self.client.force_login(self.admin)
+
+        response = self.client.post(
+            reverse("dashboard:intelligence-requirement"),
+            {"action": "delete", "requirement_id": requirement.pk},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(
+            IntelligenceRequirement.objects.filter(pk=requirement.pk).exists()
+        )
+
+    def test_requirement_linked_to_signal_cannot_be_deleted(self):
+        requirement = self._active()
+        self._signal_and_assessment(requirement)
+        self.client.force_login(self.admin)
+
+        self.client.post(
+            reverse("dashboard:intelligence-requirement"),
+            {"action": "delete", "requirement_id": requirement.pk},
+        )
+
+        self.assertTrue(
+            IntelligenceRequirement.objects.filter(pk=requirement.pk).exists()
+        )
+
+    def test_analyst_cannot_delete_requirement(self):
+        requirement = self._draft()
+        self.client.force_login(self.analyst)
+
+        response = self.client.post(
+            reverse("dashboard:intelligence-requirement"),
+            {"action": "delete", "requirement_id": requirement.pk},
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertTrue(
+            IntelligenceRequirement.objects.filter(pk=requirement.pk).exists()
+        )
+
+    def test_invalid_update_reopens_edit_tab(self):
+        requirement = self._draft()
+        self.client.force_login(self.admin)
+
+        response = self.client.post(
+            reverse("dashboard:intelligence-requirement"),
+            {"action": "update", "requirement_id": requirement.pk, "title": ""},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'a[href="#req-edit"]')
+        self.assertContains(response, "Perubahan belum tersimpan")
+
     def test_collection_page_can_preselect_active_requirement(self):
         requirement = self._active()
         self.client.force_login(self.admin)

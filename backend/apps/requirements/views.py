@@ -42,9 +42,11 @@ from .services.workspace import (
     build_requirement_coverage,
     close_requirement,
     create_requirement,
+    delete_requirement,
     link_article,
     link_collection_session,
     open_information_gap,
+    requirement_delete_blocker,
     requirement_evidence_articles,
     resolve_information_gap,
     sync_collection_articles,
@@ -175,6 +177,7 @@ def intelligence_requirement_workspace(request: HttpRequest) -> HttpResponse:
     collection_form = RequirementCollectionLinkForm(requirement=selected)
     article_form = RequirementArticleLinkForm(requirement=selected)
 
+    active_tab = "evidence"
     if request.method == "POST":
         action = request.POST.get("action", "")
         try:
@@ -205,6 +208,20 @@ def intelligence_requirement_workspace(request: HttpRequest) -> HttpResponse:
                     )
                     messages.success(request, f"{selected.code} diperbarui.")
                     return redirect(_workspace_url(selected))
+                active_tab = "edit"
+                messages.error(
+                    request,
+                    "Perubahan belum tersimpan. Periksa isian yang ditandai di tab Ubah.",
+                )
+
+            elif action == "delete":
+                if not has_role(request.user, Roles.ADMIN):
+                    raise PermissionDenied(
+                        "Penghapusan kebutuhan memerlukan peran Admin."
+                    )
+                code = delete_requirement(requirement=selected, actor=request.user)
+                messages.success(request, f"{code} dihapus.")
+                return redirect(_workspace_url())
 
             elif action == "activate":
                 if not _is_approver(request.user):
@@ -313,6 +330,7 @@ def intelligence_requirement_workspace(request: HttpRequest) -> HttpResponse:
                     )
                     messages.success(request, "Kesenjangan informasi dicatat.")
                     return redirect(_workspace_url(selected))
+                active_tab = "gaps"
 
             elif action == "resolve_gap":
                 gap = get_object_or_404(
@@ -378,6 +396,8 @@ def intelligence_requirement_workspace(request: HttpRequest) -> HttpResponse:
         "requirements": requirements,
         "selected": selected,
         "is_new": is_new,
+        "active_tab": active_tab,
+        "delete_blocker": requirement_delete_blocker(selected) if selected else "",
         "summary": summary,
         "requirement_form": requirement_form,
         "decision_form": decision_form,

@@ -171,6 +171,16 @@
                             {% if can_approve %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="close"><input type="hidden" name="requirement_id" value="{{ selected.id }}"><label class="form-label">{{ close_form.closure_notes.label }}</label>{{ close_form.closure_notes }}<button class="btn btn-secondary mt-2" type="submit">Tutup Kebutuhan</button></form>{% else %}<div class="text-secondary">Penutupan menunggu Reviewer/Admin.</div>{% endif %}
                         {% else %}<div class="text-secondary">Kebutuhan telah ditutup. Isi dan bukti tetap tersedia sebagai arsip.</div>{% endif %}
                     </div>
+                    {% if request.user|has_role:"Admin" %}
+                    <div class="card-footer d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                        {% if delete_blocker %}
+                            <span class="small text-secondary">{{ delete_blocker }}{% if selected.status == 'active' %} Gunakan Tetapkan sebagai Terjawab lalu Tutup.{% endif %}</span>
+                        {% else %}
+                            <span class="small text-secondary">Belum tertaut ke sinyal, jadi masih bisa dihapus (mis. data uji coba).</span>
+                            <form method="post" onsubmit="return confirm('Hapus {{ selected.code }} secara permanen? Tautan artikel, sesi koleksi, kesenjangan, dan riwayatnya ikut terhapus.');">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="requirement_id" value="{{ selected.id }}"><button class="btn btn-outline-danger btn-sm" type="submit">Hapus kebutuhan ini</button></form>
+                        {% endif %}
+                    </div>
+                    {% endif %}
                 </div>
 
                 <div class="card">
@@ -228,4 +238,12 @@
         </div>
     </div>
 </div>
+{% if selected and active_tab and active_tab != 'evidence' %}
+<script>
+window.addEventListener("load", function () {
+    var tab = document.querySelector('a[href="#req-{{ active_tab }}"]');
+    if (tab) { tab.click(); tab.scrollIntoView({ block: 'center' }); }
+});
+</script>
+{% endif %}
 {% endblock %}
