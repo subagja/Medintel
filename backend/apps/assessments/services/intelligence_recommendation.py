@@ -482,6 +482,10 @@ def complete_intelligence_recommendation(
         notes=completion_notes,
         analyst=analyst,
     )
+    # Siapkan draf laporan intelijen; finalisasi tetap manual.
+    from .auto_products import create_report_draft_for_signal
+
+    create_report_draft_for_signal(locked.signal, analyst)
     return locked
 
 

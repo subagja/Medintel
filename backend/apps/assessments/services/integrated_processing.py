@@ -316,3 +316,35 @@ def run_next_job(*, recover_stale=False):
     if job_id is None:
         return None
     return run_job(job_id, recover_stale=recover_stale)
+
+
+def auto_enqueue_after_collection(session):
+    """Antrekan Klasifikasi & Ekstraksi otomatis setelah sesi koleksi selesai.
+
+    Dijalankan atas nama pemicu sesi bila ia Master Admin, atau Master Admin
+    aktif pertama. Kategori AI disimpan otomatis seperti panel Master Admin;
+    keputusan validasi artikel tetap di tangan analis. Tidak pernah
+    menggagalkan worker koleksi: bila AI belum siap, masih ada batch aktif,
+    atau tidak ada artikel baru, fungsi ini hanya mengembalikan None.
+    """
+    from django.conf import settings
+    from django.contrib.auth import get_user_model
+
+    if not getattr(settings, 'AUTO_INTEGRATED_PROCESSING', True):
+        return None
+    limit = max(1, min(int(getattr(settings, 'AUTO_INTEGRATED_PROCESSING_LIMIT', 50)), 50))
+    user = getattr(session, 'triggered_by', None)
+    if user is None or not user.is_superuser or not user.is_active:
+        user = get_user_model().objects.filter(is_superuser=True, is_active=True).order_by('pk').first()
+    if user is None:
+        return None
+    try:
+        job = enqueue_job(user, limit=limit, mode='new', auto_approve=True)
+    except (ValueError, PermissionError) as exc:
+        logger.info('Batch terpadu otomatis dilewati: %s', exc)
+        return None
+    except Exception:  # noqa: BLE001
+        logger.exception('Batch terpadu otomatis gagal diantrekan')
+        return None
+    logger.info('Batch terpadu otomatis %s diantrekan (%s artikel)', job.pk, job.total_items)
+    return job

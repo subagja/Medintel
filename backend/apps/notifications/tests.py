@@ -47,3 +47,30 @@ class NotifyUserTests(TestCase):
         self.assertFalse(
             notify_user(None, notification_type="batch_finished", title="x")
         )
+
+
+class AutoIntegratedProcessingTests(TestCase):
+    def test_auto_enqueue_is_skipped_safely_when_ai_not_ready(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        from apps.assessments.services import integrated_processing
+
+        admin = get_user_model().objects.create_user(
+            username="master", password="x", is_superuser=True
+        )
+        session = SimpleNamespace(triggered_by=admin)
+        with patch.object(integrated_processing, "ready_for_ai", return_value=["OPENAI_API_KEY"]):
+            self.assertIsNone(integrated_processing.auto_enqueue_after_collection(session))
+
+    def test_auto_enqueue_can_be_disabled(self):
+        from types import SimpleNamespace
+
+        from django.test import override_settings
+
+        from apps.assessments.services import integrated_processing
+
+        with override_settings(AUTO_INTEGRATED_PROCESSING=False):
+            self.assertIsNone(
+                integrated_processing.auto_enqueue_after_collection(SimpleNamespace(triggered_by=None))
+            )

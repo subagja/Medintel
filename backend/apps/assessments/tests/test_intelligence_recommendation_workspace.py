@@ -351,6 +351,18 @@ class IntelligenceRecommendationWorkspaceTests(TestCase):
         self.assertEqual(recommendation.completed_by, self.analyst)
         self.assertIsNotNone(recommendation.completed_at)
 
+        # Draf laporan intelijen disiapkan otomatis bila sinyal memenuhi syarat.
+        from apps.assessments.models import IntelligenceReport
+        from apps.assessments.services.intelligence_report import evaluate_report_signal
+
+        if evaluate_report_signal(recommendation.signal).is_eligible:
+            self.assertTrue(
+                IntelligenceReport.objects.filter(
+                    status=IntelligenceReport.Status.DRAFT,
+                    sections__signal=recommendation.signal,
+                ).exists()
+            )
+
     def test_cancel_requires_reason_and_keeps_audit_trail(self):
         self._apply()
         self._create()

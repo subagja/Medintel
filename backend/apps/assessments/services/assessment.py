@@ -347,6 +347,12 @@ def apply_assessment_recommendation(
         },
     )
 
+    # Prioritas Tinggi/Kritis: beri tahu Reviewer/Admin bahwa draf Peringatan
+    # Dini sudah siap diterbitkan (penerbitan tetap manual).
+    from .auto_products import notify_early_warning_draft_ready
+
+    notify_early_warning_draft_ready(assessment, analyst)
+
     return signal
 
 

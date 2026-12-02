@@ -119,6 +119,12 @@ def notify_session_if_finished(job: CollectionJob) -> bool:
             session.save(update_fields=["metadata"])
         totals = session.totals
         failed = status == CollectionJob.Status.FAILED
+        if not failed and totals.get("total_created"):
+            from apps.assessments.services.integrated_processing import (
+                auto_enqueue_after_collection,
+            )
+
+            auto_enqueue_after_collection(session)
         return notify_user(
             session.triggered_by,
             notification_type=(

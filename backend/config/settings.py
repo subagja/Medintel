@@ -135,6 +135,18 @@ SITE_BASE_URL = os.getenv(
     "http://127.0.0.1:8000",
 )
 
+# Otomasi alur: Klasifikasi & Ekstraksi diantrekan setelah koleksi selesai,
+# draf Peringatan Dini & laporan disiapkan otomatis (penerbitan tetap manual).
+AUTO_INTEGRATED_PROCESSING = os.getenv(
+    "AUTO_INTEGRATED_PROCESSING", "true"
+).strip().lower() in {"1", "true", "yes", "on"}
+AUTO_INTEGRATED_PROCESSING_LIMIT = int(
+    os.getenv("AUTO_INTEGRATED_PROCESSING_LIMIT", "50")
+)
+AUTO_DRAFT_PRODUCTS = os.getenv(
+    "AUTO_DRAFT_PRODUCTS", "true"
+).strip().lower() in {"1", "true", "yes", "on"}
+
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
