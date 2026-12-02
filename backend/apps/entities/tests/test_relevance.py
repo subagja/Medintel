@@ -278,3 +278,65 @@ class AmbiguousDiseaseTermTests(TestCase):
         self.assertFalse(ok("Teknologi AI membantu layanan publik digital.", "AI"))
         self.assertFalse(ok("Kebakaran Mal Nipah Makassar, pengunjung berhamburan.", "Nipah"))
         self.assertTrue(ok("Virus Nipah ditularkan kelelawar, kasus baru dilaporkan.", "Nipah"))
+
+
+class ValidationPackageTests(RelevanceFixtureMixin, TestCase):
+    def test_validation_confirms_primary_entities_balance_and_category(self):
+        from django.contrib.auth import get_user_model
+
+        from apps.assessments.models import ArticleValidationAssessment
+        from apps.assessments.services.information_type_review import confirmed_information_type
+        from apps.assessments.services.validation_package import apply_validation_package
+        from apps.entities.models import ArticleDisease, ArticleLocation, Disease
+        from apps.locations.models import Location
+
+        source = Source.objects.create(
+            name="Paket",
+            code="paket-uji",
+            domain="paket.test",
+            base_url="https://paket.test",
+            source_type=Source.SourceType.NATIONAL_MEDIA,
+            is_verified=True,
+            is_active=True,
+        )
+        article = Article.objects.create(
+            source=source,
+            original_url="https://paket.test/a",
+            normalized_url="https://paket.test/a",
+            title="Kasus DBD di Bandung Meningkat",
+            content_text="Dinas kesehatan mencatat 20 kasus DBD di Bandung.",
+            content_hash=hashlib.sha256(b"paket").hexdigest(),
+            processing_status=Article.ProcessingStatus.PROCESSED,
+        )
+        dbd = Disease.objects.get(name="Demam Berdarah Dengue")
+        rabies = Disease.objects.get(name="Rabies")
+        bandung = Location.objects.create(
+            name="Bandung",
+            administrative_level=Location.AdministrativeLevel.CITY,
+            country_code="ID",
+        )
+        ArticleDisease.objects.create(article=article, disease=dbd, mention_text="DBD", confidence_score=0.8)
+        ArticleDisease.objects.create(article=article, disease=rabies, mention_text="rabies", confidence_score=0.4)
+        ArticleLocation.objects.create(article=article, location=bandung, mention_text="Bandung", confidence_score=0.8)
+        assessment = ArticleValidationAssessment.objects.create(
+            article=article,
+            validation_status=ArticleValidationAssessment.ValidationStatus.VALIDATED,
+        )
+        user = get_user_model().objects.create_user(username="paket-analis", password="x")
+
+        applied = apply_validation_package(
+            article=article,
+            assessment=assessment,
+            user=user,
+            information_type="case_event",
+        )
+
+        self.assertTrue(
+            ArticleDisease.objects.filter(article=article, disease=dbd, is_primary=True).exists()
+        )
+        self.assertTrue(
+            ArticleLocation.objects.filter(article=article, location=bandung, is_primary=True).exists()
+        )
+        article.refresh_from_db()
+        self.assertEqual(confirmed_information_type(article), "case_event")
+        self.assertTrue(any(item.startswith("kategori") for item in applied))

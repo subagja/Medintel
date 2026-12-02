@@ -1053,6 +1053,18 @@ Validasi Artikel | MEDINTEL OSINT
                                                 {{ error }}
                                             </div>
                                         {% endfor %}
+                                        {% if not validation_status_form.category_confirmed %}
+                                            <label class="form-label mt-3" for="{{ validation_status_form.information_type.id_for_label }}">{{ validation_status_form.information_type.label }}</label>
+                                            {{ validation_status_form.information_type }}
+                                            <div class="form-hint">{{ validation_status_form.information_type.help_text }}</div>
+                                        {% endif %}
+                                        {% if validation_package_preview %}
+                                            <div class="small text-secondary mt-1" data-validation-package>
+                                                Jika disimpan <strong>Tervalidasi</strong>, ikut dikonfirmasi:
+                                                {{ validation_package_preview|join:" · " }}.
+                                                Ubah di tab terkait bila tidak sesuai.
+                                            </div>
+                                        {% endif %}
                                     </div>
 
                                     <div class="col-md-6">

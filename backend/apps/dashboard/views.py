@@ -2628,6 +2628,26 @@ def article_validation(request: HttpRequest) -> HttpResponse:
 
                         saved_assessment.save()
 
+                        package_applied = []
+                        if (
+                            post_action == "save_validation_status"
+                            and saved_assessment.validation_status
+                            == ArticleValidationAssessment.ValidationStatus.VALIDATED
+                            and request.user.is_authenticated
+                        ):
+                            from apps.assessments.services.validation_package import (
+                                apply_validation_package,
+                            )
+
+                            package_applied = apply_validation_package(
+                                article=selected_article,
+                                assessment=saved_assessment,
+                                user=request.user,
+                                information_type=processing_form.cleaned_data.get(
+                                    "information_type", ""
+                                ),
+                            )
+
                         has_changed = _assessment_has_changed(
                             previous_values=previous_values,
                             assessment=saved_assessment,
@@ -2705,7 +2725,14 @@ def article_validation(request: HttpRequest) -> HttpResponse:
                     if post_action == "save_validation_status":
                         messages.success(
                             request,
-                            "Status validasi artikel berhasil disimpan.",
+                            "Status validasi artikel berhasil disimpan."
+                            + (
+                                " Ikut dikonfirmasi: "
+                                + ", ".join(package_applied)
+                                + "."
+                                if package_applied
+                                else ""
+                            ),
                         )
                     else:
                         messages.success(
@@ -3050,6 +3077,9 @@ def article_validation(request: HttpRequest) -> HttpResponse:
         "selected_facts": selected_facts,
         "selected_eligibility": selected_eligibility,
         "signal_blockers": _signal_blockers_for(selected_article),
+        "validation_package_preview": _validation_package_preview(
+            selected_article, assessment
+        ),
         "workspace_mode": workspace_mode,
         "eligibility_filter": eligibility_filter,
         "history_status_filter": history_status_filter,
@@ -3148,6 +3178,20 @@ def bulk_article_validation_status(
             "updated_at": job.updated_at.isoformat(),
         }
     )
+
+
+def _validation_package_preview(article, assessment) -> list[str]:
+    if article is None or assessment is None:
+        return []
+    if assessment.validation_status != (
+        ArticleValidationAssessment.ValidationStatus.PENDING
+    ):
+        return []
+    from apps.assessments.services.validation_package import (
+        pending_validation_package,
+    )
+
+    return pending_validation_package(article, assessment)
 
 
 def _signal_blockers_for(article) -> tuple[str, ...]:

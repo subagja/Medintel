@@ -166,6 +166,50 @@ class ArticleValidationStatusForm(forms.ModelForm):
             "relevance_notes": "Catatan validasi",
         }
 
+    information_type = forms.ChoiceField(
+        label="Kategori informasi",
+        required=False,
+        choices=[
+            ("", "Pilih kategori"),
+            ("case_event", "Kejadian penyakit"),
+            ("risk_indicator", "Faktor risiko"),
+            ("prevention_response", "Pencegahan / respons"),
+        ],
+        widget=forms.Select(attrs={"class": "form-select"}),
+        help_text=(
+            "Kategori dikonfirmasi bersama status Tervalidasi; tidak perlu "
+            "membuka halaman Ekstraksi."
+        ),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Kategori hanya ditampilkan bila belum dikonfirmasi.
+        self.category_confirmed = True
+        article = getattr(self.instance, "article", None) if self.instance.pk else None
+        if article is None:
+            try:
+                article = self.instance.article
+            except Exception:  # noqa: BLE001
+                article = None
+        if article is None:
+            return
+        from apps.assessments.services.ai_information_type import suggestion_for
+        from apps.assessments.services.information_type_review import (
+            confirmed_information_type,
+        )
+
+        confirmed = confirmed_information_type(article)
+        self.category_confirmed = bool(confirmed)
+        if confirmed:
+            self.initial.setdefault("information_type", confirmed)
+        else:
+            suggestion = suggestion_for(article)
+            if suggestion and suggestion.get("category") in dict(
+                self.fields["information_type"].choices
+            ):
+                self.initial.setdefault("information_type", suggestion["category"])
+
     def clean(self):
         cleaned_data = super().clean()
         if (
