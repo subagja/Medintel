@@ -134,6 +134,7 @@ def disease_priority_workspace(request: HttpRequest) -> HttpResponse:
     disease_images = []
     disease_explainer_data = {}
     disease_photo_data = None
+    disease_context_data = {}
     if selected_item:
         from apps.assessments.services.disease_brief import build_disease_brief
         from apps.entities.disease_profiles import disease_profile
@@ -153,6 +154,9 @@ def disease_priority_workspace(request: HttpRequest) -> HttpResponse:
             disease_images = disease_illustrations(disease_obj)
             disease_explainer_data = disease_explainer(disease_obj)
             disease_photo_data = disease_photo(disease_obj)
+            from apps.entities.disease_context import disease_context
+
+            disease_context_data = disease_context(disease_obj)
             disease_profile_rows = disease_profile(disease_obj)
             if disease_obj.description:
                 disease_profile_rows.insert(0, ("Ringkasan", disease_obj.description))
@@ -182,5 +186,6 @@ def disease_priority_workspace(request: HttpRequest) -> HttpResponse:
             "disease_images": disease_images,
             "disease_explainer": disease_explainer_data,
             "disease_photo": disease_photo_data,
+            "disease_context": disease_context_data,
         },
     )

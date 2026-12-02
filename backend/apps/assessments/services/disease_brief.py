@@ -141,7 +141,46 @@ def build_disease_brief(disease, *, as_of=None) -> dict:
             f"Belum ada artikel tervalidasi tentang {name} dalam {WINDOW_DAYS} hari terakhir."
         )
 
+    # Harian 30 hari: artikel tervalidasi & sinyal baru (untuk grafik tren).
+    from apps.signals.models import Signal
+
+    signal_days = defaultdict(int)
+    for detected in Signal.objects.filter(
+        primary_disease=disease,
+        first_detected_at__date__gte=window_start,
+        first_detected_at__date__lte=today,
+    ).values_list("first_detected_at", flat=True):
+        signal_days[timezone.localtime(detected).date()] += 1
+    daily_labels, daily_articles, daily_signals = [], [], []
+    for offset in range(WINDOW_DAYS - 1, -1, -1):
+        day = today - timedelta(days=offset)
+        daily_labels.append(day.strftime("%d %b"))
+        daily_articles.append(sum(1 for d in article_dates.values() if d == day))
+        daily_signals.append(signal_days.get(day, 0))
+    previous_start = window_start - timedelta(days=WINDOW_DAYS)
+    previous_count = sum(
+        1 for d in article_dates.values() if d and previous_start <= d < window_start
+    )
+    current_count = sum(daily_articles)
+    change_pct = (
+        round((current_count - previous_count) * 100 / previous_count, 1)
+        if previous_count
+        else None
+    )
+    top_regions = [
+        {"name": str(location), "cases": value}
+        for location, value in top_locations
+    ]
+
     return {
+        "daily": {
+            "labels": daily_labels,
+            "articles": daily_articles,
+            "signals": daily_signals,
+        },
+        "total_30": current_count,
+        "change_pct": change_pct,
+        "top_regions": top_regions,
         "narrative": narrative,
         "anchored": anchored,
         "period_end": today,
@@ -158,5 +197,8 @@ def build_disease_brief(disease, *, as_of=None) -> dict:
             "cases": week_cases,
             "locations": [str(location) for location, _ in top_locations],
             "location_cases": [value for _, value in top_locations],
+            "daily_labels": daily_labels,
+            "daily_articles": daily_articles,
+            "daily_signals": daily_signals,
         },
     }
