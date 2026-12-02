@@ -64,6 +64,16 @@
     /* Daftar 28 penyakit tidak memanjangkan halaman; header tetap terlihat. */
     #disease-priority-workspace .priority-table-wrap { max-height: min(55vh, 520px); overflow-y: auto; }
     #disease-priority-workspace .priority-table-wrap thead th { position: sticky; top: 0; background: var(--tblr-bg-surface, #fff); z-index: 1; }
+    #disease-priority-workspace .disease-info-tile { border-radius: 10px; padding: 14px 16px; border-left: 4px solid var(--tile-color); background: color-mix(in srgb, var(--tile-color) 8%, var(--tblr-bg-surface, #fff)); }
+    #disease-priority-workspace .disease-info-icon { display:inline-flex; width:36px; height:36px; border-radius:50%; align-items:center; justify-content:center; color: var(--tile-color); background: color-mix(in srgb, var(--tile-color) 16%, transparent); }
+    #disease-priority-workspace .tile-blue { --tile-color: #206bc4; }
+    #disease-priority-workspace .tile-red { --tile-color: #d63939; }
+    #disease-priority-workspace .tile-orange { --tile-color: #f76707; }
+    #disease-priority-workspace .tile-yellow { --tile-color: #c28a00; }
+    #disease-priority-workspace .tile-purple { --tile-color: #ae3ec9; }
+    #disease-priority-workspace .tile-pink { --tile-color: #d6336c; }
+    #disease-priority-workspace .tile-green { --tile-color: #2fb344; }
+    #disease-priority-workspace .tile-teal { --tile-color: #0ca678; }
 </style>
 {% endblock %}
 
@@ -309,36 +319,42 @@
                     </div>
                 </div>
 
-                {% if disease_brief %}
-                <div class="card mb-3" id="disease-brief">
+                {% if disease_info_sections %}
+                <div class="card mb-3" id="disease-info">
                     <div class="card-header">
                         <div>
-                            <h3 class="card-title">Brief Penyakit</h3>
-                            <div class="text-secondary small">Situasi dari artikel OSINT tervalidasi · angka terlapor media, bukan data resmi</div>
+                            <h3 class="card-title">Tentang {{ selected_item.name }}</h3>
+                            <div class="text-secondary small">Penjelasan penyakit · ringkasan referensi umum, bukan pengganti pedoman resmi</div>
                         </div>
                     </div>
                     <div class="card-body">
-                        <p class="mb-3">{{ disease_brief.narrative }}</p>
-
-                        <div class="row g-2 mb-3">
-                            <div class="col-6 col-md-3"><div class="border rounded p-2 h-100">
-                                <div class="text-secondary small">Artikel 30 hari</div>
-                                <div class="h2 mb-0">{{ disease_brief.recent_count }}</div>
-                            </div></div>
-                            <div class="col-6 col-md-3"><div class="border rounded p-2 h-100">
-                                <div class="text-secondary small">Lokasi terlapor</div>
-                                <div class="h2 mb-0">{{ disease_brief.location_count }}</div>
-                            </div></div>
-                            <div class="col-6 col-md-3"><div class="border rounded p-2 h-100">
-                                <div class="text-secondary small">Kasus terlapor</div>
-                                <div class="h2 mb-0">{{ disease_brief.total_cases }}</div>
-                            </div></div>
-                            <div class="col-6 col-md-3"><div class="border rounded p-2 h-100">
-                                <div class="text-secondary small">Laporan terakhir</div>
-                                <div class="h2 mb-0 fs-3">{{ disease_brief.last_report|date:"d M Y"|default:"—" }}</div>
-                            </div></div>
+                        <div class="row g-3">
+                            {% for section in disease_info_sections %}
+                                <div class="{% if section.key == 'gambaran' %}col-12{% else %}col-md-6 col-xl-4{% endif %}">
+                                    <div class="disease-info-tile tile-{{ section.color }} h-100">
+                                        <div class="d-flex align-items-center gap-2 mb-2">
+                                            <span class="disease-info-icon">{% include "includes/disease_info_icon.html" with icon=section.icon %}</span>
+                                            <div class="fw-semibold">{{ section.title }}</div>
+                                        </div>
+                                        <div class="{% if section.key == 'gambaran' %}fs-4{% else %}small{% endif %}">{{ section.text }}</div>
+                                    </div>
+                                </div>
+                            {% endfor %}
                         </div>
+                    </div>
+                </div>
+                {% endif %}
 
+                {% if disease_brief %}
+                <details class="card mb-3" id="disease-brief" data-brief-charts>
+                    <summary class="card-header" style="cursor:pointer">
+                        <div>
+                            <h3 class="card-title">▸ Situasi dari data OSINT</h3>
+                            <div class="text-secondary small">{{ disease_brief.recent_count }} artikel tervalidasi · {{ disease_brief.location_count }} lokasi · klik untuk melihat grafik</div>
+                        </div>
+                    </summary>
+                    <div class="card-body">
+                        <p class="mb-3">{{ disease_brief.narrative }}</p>
                         <div class="row g-3 mb-3">
                             <div class="col-lg-7">
                                 <div class="text-secondary small mb-1">Pemberitaan & kasus terlapor per minggu (8 minggu)</div>
@@ -353,17 +369,6 @@
                                 {% endif %}
                             </div>
                         </div>
-
-                        {% if disease_profile_rows %}
-                            <div class="text-secondary small mb-1">Profil penyakit (referensi umum)</div>
-                            <dl class="row mb-3 small">
-                                {% for label, value in disease_profile_rows %}
-                                    <dt class="col-sm-4 col-lg-3 text-secondary fw-normal">{{ label }}</dt>
-                                    <dd class="col-sm-8 col-lg-9 mb-2">{{ value }}</dd>
-                                {% endfor %}
-                            </dl>
-                        {% endif %}
-
                         {% if disease_brief.recent_articles %}
                             <div class="text-secondary small mb-1">Artikel tervalidasi terbaru</div>
                             <ul class="small mb-0 ps-3">
@@ -372,8 +377,9 @@
                                 {% endfor %}
                             </ul>
                         {% endif %}
+                        <div class="text-secondary small mt-2">Angka terlapor media, bukan data epidemiologis resmi.</div>
                     </div>
-                </div>
+                </details>
                 {% endif %}
 
                 <div class="card">
@@ -501,7 +507,20 @@
         "use strict";
         if (typeof Chart === "undefined") return;
         var data = JSON.parse(document.getElementById("disease-brief-data").textContent);
+        // Grafik ada di dalam <details> yang tertutup; gambar saat pertama dibuka
+        // agar ukuran kanvas benar.
+        var holder = document.querySelector("[data-brief-charts]");
+        if (holder && !holder.open) {
+            holder.addEventListener("toggle", function once() {
+                if (!holder.open) return;
+                holder.removeEventListener("toggle", once);
+                render();
+            });
+            return;
+        }
+        render();
 
+        function render() {
         var weekly = document.getElementById("disease-brief-weekly");
         if (weekly) {
             new Chart(weekly, {
@@ -557,6 +576,7 @@
                     scales: { x: { beginAtZero: true, ticks: { precision: 0 } } },
                 },
             });
+        }
         }
     })();
     </script>

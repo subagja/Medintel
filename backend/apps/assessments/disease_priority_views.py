@@ -130,6 +130,7 @@ def disease_priority_workspace(request: HttpRequest) -> HttpResponse:
 
     disease_brief = None
     disease_profile_rows = []
+    disease_info_sections = []
     if selected_item:
         from apps.assessments.services.disease_brief import build_disease_brief
         from apps.entities.disease_profiles import disease_profile
@@ -137,7 +138,10 @@ def disease_priority_workspace(request: HttpRequest) -> HttpResponse:
 
         disease_obj = Disease.objects.filter(pk=selected_item["id"]).first()
         if disease_obj is not None:
+            from apps.entities.disease_infographic import disease_infographic
+
             disease_brief = build_disease_brief(disease_obj, as_of=as_of)
+            disease_info_sections = disease_infographic(disease_obj)
             disease_profile_rows = disease_profile(disease_obj)
             if disease_obj.description:
                 disease_profile_rows.insert(0, ("Ringkasan", disease_obj.description))
@@ -163,5 +167,6 @@ def disease_priority_workspace(request: HttpRequest) -> HttpResponse:
             "disease_brief": disease_brief,
             "disease_brief_chart": disease_brief["chart"] if disease_brief else None,
             "disease_profile_rows": disease_profile_rows,
+            "disease_info_sections": disease_info_sections,
         },
     )
