@@ -318,7 +318,7 @@ def build_executive_dashboard_dataset(*, as_of=None) -> dict:
         pk__in=applied_assessment_ids,
         is_current=True,
         status=SignalAssessment.Status.COMPLETED,
-    ).count()
+    ).exclude(signal__status__in=["closed", "rejected"]).count()
 
     diseases = build_disease_priority_dataset(as_of=as_of)
     priority_diseases = [

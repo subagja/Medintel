@@ -36,6 +36,8 @@ def _current_assessments():
             is_current=True,
             status=SignalAssessment.Status.COMPLETED,
         )
+        # Sinyal yang sudah ditutup/ditolak tidak lagi punya assessment aktif.
+        .exclude(signal__status__in=["closed", "rejected"])
         .select_related(
             "signal__primary_disease",
             "signal__primary_location",

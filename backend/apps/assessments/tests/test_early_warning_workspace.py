@@ -339,3 +339,26 @@ class EarlyWarningWorkspaceTests(TestCase):
         self.assertTrue(second_warning.is_current)
         self.assertEqual(second_warning.version, 2)
         self.assertEqual(second_warning.level, EarlyWarning.Level.CRITICAL)
+
+
+    def test_assessment_of_closed_signal_leaves_active_list(self):
+        from apps.signals.models import Signal
+
+        self._apply_assessment()
+        self._issue()
+        warning = EarlyWarning.objects.get()
+        self.client.post(
+            self.url,
+            {
+                "action": "close_warning",
+                "assessment_id": str(self.assessment.pk),
+                "warning_id": str(warning.pk),
+                "closure_notes": "Data uji coba.",
+                "close_signal": "on",
+            },
+        )
+        warning.signal.refresh_from_db()
+        self.assertEqual(warning.signal.status, Signal.Status.CLOSED)
+
+        response = self.client.get(self.url)
+        self.assertEqual(response.context["summary"]["assessments"], 0)

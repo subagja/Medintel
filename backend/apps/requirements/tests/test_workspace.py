@@ -422,7 +422,6 @@ class IntelligenceRequirementWorkspaceTests(TestCase):
         )
 
 
-class AutoLinkValidatedArticleTests(IntelligenceRequirementWorkspaceTests):
     def test_validating_article_from_directed_session_links_it(self):
         from apps.collection.models import CollectionJobItem
 
