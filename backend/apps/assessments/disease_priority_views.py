@@ -128,6 +128,20 @@ def disease_priority_workspace(request: HttpRequest) -> HttpResponse:
             "values": trend_values,
         }
 
+    disease_brief = None
+    disease_profile_rows = []
+    if selected_item:
+        from apps.assessments.services.disease_brief import build_disease_brief
+        from apps.entities.disease_profiles import disease_profile
+        from apps.entities.models import Disease
+
+        disease_obj = Disease.objects.filter(pk=selected_item["id"]).first()
+        if disease_obj is not None:
+            disease_brief = build_disease_brief(disease_obj, as_of=as_of)
+            disease_profile_rows = disease_profile(disease_obj)
+            if disease_obj.description:
+                disease_profile_rows.insert(0, ("Ringkasan", disease_obj.description))
+
     return render(
         request,
         "assessments/disease_priority_workspace.html",
@@ -146,5 +160,8 @@ def disease_priority_workspace(request: HttpRequest) -> HttpResponse:
             "current_window_start": as_of - timedelta(days=7),
             "previous_window_start": as_of - timedelta(days=14),
             "trend_chart_data": trend_chart_data,
+            "disease_brief": disease_brief,
+            "disease_brief_chart": disease_brief["chart"] if disease_brief else None,
+            "disease_profile_rows": disease_profile_rows,
         },
     )

@@ -61,6 +61,9 @@
     #disease-priority-workspace .signal-row.level-unassessed {
         border-left-color: var(--tblr-gray-500);
     }
+    /* Daftar 28 penyakit tidak memanjangkan halaman; header tetap terlihat. */
+    #disease-priority-workspace .priority-table-wrap { max-height: min(55vh, 520px); overflow-y: auto; }
+    #disease-priority-workspace .priority-table-wrap thead th { position: sticky; top: 0; background: var(--tblr-bg-surface, #fff); z-index: 1; }
 </style>
 {% endblock %}
 
@@ -179,7 +182,7 @@
                 <span class="badge bg-blue-lt">{{ items|length }} ditampilkan</span>
             </div>
         </div>
-        <div class="table-responsive">
+        <div class="table-responsive priority-table-wrap">
             <table class="table table-vcenter card-table priority-table">
                 <thead>
                     <tr>
@@ -306,6 +309,73 @@
                     </div>
                 </div>
 
+                {% if disease_brief %}
+                <div class="card mb-3" id="disease-brief">
+                    <div class="card-header">
+                        <div>
+                            <h3 class="card-title">Brief Penyakit</h3>
+                            <div class="text-secondary small">Situasi dari artikel OSINT tervalidasi · angka terlapor media, bukan data resmi</div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <p class="mb-3">{{ disease_brief.narrative }}</p>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-6 col-md-3"><div class="border rounded p-2 h-100">
+                                <div class="text-secondary small">Artikel 30 hari</div>
+                                <div class="h2 mb-0">{{ disease_brief.recent_count }}</div>
+                            </div></div>
+                            <div class="col-6 col-md-3"><div class="border rounded p-2 h-100">
+                                <div class="text-secondary small">Lokasi terlapor</div>
+                                <div class="h2 mb-0">{{ disease_brief.location_count }}</div>
+                            </div></div>
+                            <div class="col-6 col-md-3"><div class="border rounded p-2 h-100">
+                                <div class="text-secondary small">Kasus terlapor</div>
+                                <div class="h2 mb-0">{{ disease_brief.total_cases }}</div>
+                            </div></div>
+                            <div class="col-6 col-md-3"><div class="border rounded p-2 h-100">
+                                <div class="text-secondary small">Laporan terakhir</div>
+                                <div class="h2 mb-0 fs-3">{{ disease_brief.last_report|date:"d M Y"|default:"—" }}</div>
+                            </div></div>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-lg-7">
+                                <div class="text-secondary small mb-1">Pemberitaan & kasus terlapor per minggu (8 minggu)</div>
+                                <canvas id="disease-brief-weekly" height="150"></canvas>
+                            </div>
+                            <div class="col-lg-5">
+                                <div class="text-secondary small mb-1">Lokasi dengan angka terlapor tertinggi (30 hari)</div>
+                                {% if disease_brief.chart.locations %}
+                                    <canvas id="disease-brief-locations" height="150"></canvas>
+                                {% else %}
+                                    <div class="text-secondary small border rounded p-3">Belum ada angka kasus per lokasi.</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        {% if disease_profile_rows %}
+                            <div class="text-secondary small mb-1">Profil penyakit (referensi umum)</div>
+                            <dl class="row mb-3 small">
+                                {% for label, value in disease_profile_rows %}
+                                    <dt class="col-sm-4 col-lg-3 text-secondary fw-normal">{{ label }}</dt>
+                                    <dd class="col-sm-8 col-lg-9 mb-2">{{ value }}</dd>
+                                {% endfor %}
+                            </dl>
+                        {% endif %}
+
+                        {% if disease_brief.recent_articles %}
+                            <div class="text-secondary small mb-1">Artikel tervalidasi terbaru</div>
+                            <ul class="small mb-0 ps-3">
+                                {% for article in disease_brief.recent_articles %}
+                                    <li><a href="{% url 'dashboard:article-validation' %}?workspace=history&amp;history_status=validated&amp;article={{ article.id }}">{{ article.title }}</a></li>
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+
                 <div class="card">
                     <div class="card-header">
                         <div>
@@ -421,9 +491,78 @@
 {% endblock %}
 
 {% block extra_js %}
+{% if trend_chart_data or disease_brief_chart %}
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+{% endif %}
+{% if disease_brief_chart %}
+    {{ disease_brief_chart|json_script:"disease-brief-data" }}
+    <script>
+    (function () {
+        "use strict";
+        if (typeof Chart === "undefined") return;
+        var data = JSON.parse(document.getElementById("disease-brief-data").textContent);
+
+        var weekly = document.getElementById("disease-brief-weekly");
+        if (weekly) {
+            new Chart(weekly, {
+                data: {
+                    labels: data.weeks,
+                    datasets: [
+                        {
+                            type: "bar",
+                            label: "Artikel tervalidasi",
+                            data: data.articles,
+                            backgroundColor: "rgba(32,107,196,0.55)",
+                            yAxisID: "y",
+                        },
+                        {
+                            type: "line",
+                            label: "Kasus terlapor",
+                            data: data.cases,
+                            borderColor: "#d63939",
+                            backgroundColor: "rgba(214,57,57,0.1)",
+                            tension: 0.3,
+                            yAxisID: "y1",
+                        },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    interaction: { mode: "index", intersect: false },
+                    plugins: { legend: { position: "bottom", labels: { boxWidth: 12 } } },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { precision: 0 }, title: { display: true, text: "Artikel" } },
+                        y1: { beginAtZero: true, position: "right", grid: { drawOnChartArea: false }, title: { display: true, text: "Kasus" } },
+                    },
+                },
+            });
+        }
+
+        var locations = document.getElementById("disease-brief-locations");
+        if (locations && data.locations.length) {
+            new Chart(locations, {
+                type: "bar",
+                data: {
+                    labels: data.locations,
+                    datasets: [{
+                        label: "Kasus terlapor",
+                        data: data.location_cases,
+                        backgroundColor: "rgba(247,103,7,0.65)",
+                    }],
+                },
+                options: {
+                    indexAxis: "y",
+                    responsive: true,
+                    plugins: { legend: { display: false } },
+                    scales: { x: { beginAtZero: true, ticks: { precision: 0 } } },
+                },
+            });
+        }
+    })();
+    </script>
+{% endif %}
 {% if trend_chart_data %}
     {{ trend_chart_data|json_script:"disease-trend-data" }}
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
     <script>
     (function () {
         "use strict";
