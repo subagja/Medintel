@@ -610,3 +610,59 @@ class SourceCreateViewTests(TestCase):
             ),
             fetch_redirect_response=False,
         )
+
+    def test_new_verified_source_gets_default_rules_and_is_ready(self):
+        self.client.post(
+            self.url,
+            self.valid_data(is_verified="on", crawl_enabled="on"),
+        )
+
+        source = Source.objects.get(code="media-view-baru")
+        self.assertTrue(
+            source.seed_urls.filter(url__startswith="https://media-view.example").exists()
+        )
+        self.assertTrue(
+            source.url_patterns.filter(
+                pattern_type=SourceUrlPattern.PatternType.ALLOW, pattern="/"
+            ).exists()
+        )
+        self.assertEqual(
+            source.url_patterns.filter(
+                pattern_type=SourceUrlPattern.PatternType.DENY
+            ).count(),
+            5,
+        )
+        self.assertTrue(check_source_crawl_readiness(source).is_ready)
+        self.assertTrue(
+            validate_source_url(source, "https://media-view.example/berita/kasus-dbd-naik").is_valid
+        )
+        self.assertFalse(
+            validate_source_url(source, "https://media-view.example/tag/dbd").is_valid
+        )
+
+    def test_default_rules_do_not_override_manual_rules(self):
+        from .services import apply_default_crawl_rules
+
+        source = Source.objects.create(
+            name="Media Manual",
+            code="media-manual",
+            domain="manual.example",
+            base_url="https://manual.example",
+            source_type=Source.SourceType.LOCAL_MEDIA,
+        )
+        SourceUrlPattern.objects.create(
+            source=source,
+            pattern_type=SourceUrlPattern.PatternType.ALLOW,
+            match_type=SourceUrlPattern.MatchType.PREFIX,
+            pattern="/berita/",
+        )
+
+        created = apply_default_crawl_rules(source)
+
+        self.assertNotIn("izinkan seluruh domain", created)
+        self.assertEqual(
+            source.url_patterns.filter(
+                pattern_type=SourceUrlPattern.PatternType.ALLOW
+            ).count(),
+            1,
+        )

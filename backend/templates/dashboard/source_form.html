@@ -161,53 +161,57 @@
                         {{ form.crawl_enabled.errors }}
                     </div>
 
-                    <div class="form-check mb-3">
-                        {{ form.allow_subdomains }}
-                        <label class="form-check-label">
-                            {{ form.allow_subdomains.label }}
-                        </label>
-                        {{ form.allow_subdomains.errors }}
-                    </div>
+                    <div class="alert alert-info py-2 small">URL awal dan pola URL standar dibuat otomatis saat disimpan bila belum ada. Atur manual di halaman detail sumber hanya bila perlu.</div>
+                    <details class="mb-3"{% if form.allow_subdomains.errors or form.crawl_strategy.errors or form.max_articles_per_run.errors or form.request_delay_seconds.errors or form.request_timeout_seconds.errors or form.user_agent.errors %} open{% endif %}>
+                        <summary class="fw-semibold mb-3" style="cursor:pointer">Pengaturan lanjutan</summary>
+                        <div class="form-check mb-3">
+                            {{ form.allow_subdomains }}
+                            <label class="form-check-label">
+                                {{ form.allow_subdomains.label }}
+                            </label>
+                            {{ form.allow_subdomains.errors }}
+                        </div>
 
-                    <div class="mb-3">
-                        <label class="form-label">
-                            {{ form.crawl_strategy.label }}
-                        </label>
-                        {{ form.crawl_strategy }}
-                        {{ form.crawl_strategy.errors }}
-                    </div>
+                        <div class="mb-3">
+                            <label class="form-label">
+                                {{ form.crawl_strategy.label }}
+                            </label>
+                            {{ form.crawl_strategy }}
+                            {{ form.crawl_strategy.errors }}
+                        </div>
 
-                    <div class="mb-3">
-                        <label class="form-label">
-                            {{ form.max_articles_per_run.label }}
-                        </label>
-                        {{ form.max_articles_per_run }}
-                        {{ form.max_articles_per_run.errors }}
-                    </div>
+                        <div class="mb-3">
+                            <label class="form-label">
+                                {{ form.max_articles_per_run.label }}
+                            </label>
+                            {{ form.max_articles_per_run }}
+                            {{ form.max_articles_per_run.errors }}
+                        </div>
 
-                    <div class="mb-3">
-                        <label class="form-label">
-                            {{ form.request_delay_seconds.label }}
-                        </label>
-                        {{ form.request_delay_seconds }}
-                        {{ form.request_delay_seconds.errors }}
-                    </div>
+                        <div class="mb-3">
+                            <label class="form-label">
+                                {{ form.request_delay_seconds.label }}
+                            </label>
+                            {{ form.request_delay_seconds }}
+                            {{ form.request_delay_seconds.errors }}
+                        </div>
 
-                    <div class="mb-3">
-                        <label class="form-label">
-                            {{ form.request_timeout_seconds.label }}
-                        </label>
-                        {{ form.request_timeout_seconds }}
-                        {{ form.request_timeout_seconds.errors }}
-                    </div>
+                        <div class="mb-3">
+                            <label class="form-label">
+                                {{ form.request_timeout_seconds.label }}
+                            </label>
+                            {{ form.request_timeout_seconds }}
+                            {{ form.request_timeout_seconds.errors }}
+                        </div>
 
-                    <div class="mb-3">
-                        <label class="form-label">
-                            {{ form.user_agent.label }}
-                        </label>
-                        {{ form.user_agent }}
-                        {{ form.user_agent.errors }}
-                    </div>
+                        <div class="mb-3">
+                            <label class="form-label">
+                                {{ form.user_agent.label }}
+                            </label>
+                            {{ form.user_agent }}
+                            {{ form.user_agent.errors }}
+                        </div>
+                    </details>
 
                     <div class="mb-3">
                         <label class="form-label">

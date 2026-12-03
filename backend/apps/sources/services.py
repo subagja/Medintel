@@ -712,3 +712,78 @@ def set_source_auto_discovery(
         config.save(update_fields=[*update_fields, "updated_at"])
 
     return config
+
+
+# Aturan URL standar untuk sumber baru/sumber yang belum diatur. Pola tolak
+# ini sama dengan yang dipakai mayoritas sumber hasil audit; pola izinkan
+# "/" berarti seluruh halaman di domain sumber boleh dipertimbangkan.
+DEFAULT_DENY_PATTERNS = (
+    (
+        r"(?:/page/[0-9]+/?$|[?&](page|paged)=[0-9]+(?:&|$))",
+        "Tolak halaman paginasi listing sebagai URL artikel.",
+    ),
+    (
+        r"/(tag|tags|search|cari|pencarian|author|penulis|profile|profil|about"
+        r"|tentang-kami|contact|kontak|login|register|privacy|kebijakan-privasi"
+        r"|terms|syarat-ketentuan|subscribe|newsletter)(/|$|\?)",
+        "Tolak halaman pencarian, tag, profil, autentikasi, dan halaman korporat/nonartikel.",
+    ),
+    (
+        r"/(video|videos|foto|photo|photos|galeri|gallery|podcast|live|amp)(/|$)",
+        "Tolak video, foto, galeri, podcast, live, dan halaman AMP.",
+    ),
+    (
+        r"/(wp-admin|wp-login|wp-json|graphql|ajax|feed|rss|atom|sitemap)(/|$|\?)",
+        "Tolak endpoint administrasi, API, feed, dan sitemap sebagai URL artikel.",
+    ),
+    (
+        r"\.(jpg|jpeg|png|gif|webp|svg|ico|css|js|pdf|zip|rar|mp3|mp4|avi|mov"
+        r"|wmv|doc|docx|xls|xlsx|ppt|pptx)(\?|$)",
+        "Tolak aset statis dan berkas unduhan yang bukan halaman artikel.",
+    ),
+)
+DEFAULT_ALLOW_DESCRIPTION = "Izinkan seluruh halaman domain (aturan standar otomatis)."
+
+
+def apply_default_crawl_rules(source: Source) -> list[str]:
+    """Lengkapi URL awal & pola URL yang belum ada dengan aturan standar.
+
+    Hanya mengisi bagian yang kosong; aturan yang sudah diatur manual tidak
+    pernah diubah. Mengembalikan daftar keterangan apa saja yang dibuat.
+    """
+    created: list[str] = []
+    if source.base_url and not source.seed_urls.exists():
+        SourceSeedUrl.objects.create(
+            source=source,
+            url=source.base_url,
+            seed_type=SourceSeedUrl.SeedType.LISTING,
+            notes="URL awal otomatis dari Base URL.",
+        )
+        created.append("URL awal dari Base URL")
+    if not source.url_patterns.filter(
+        pattern_type=SourceUrlPattern.PatternType.DENY
+    ).exists():
+        for index, (pattern, description) in enumerate(DEFAULT_DENY_PATTERNS):
+            SourceUrlPattern.objects.create(
+                source=source,
+                pattern_type=SourceUrlPattern.PatternType.DENY,
+                match_type=SourceUrlPattern.MatchType.REGEX,
+                pattern=pattern,
+                priority=10 + index,
+                description=description,
+            )
+        created.append("pola tolak standar")
+    if not source.url_patterns.filter(
+        pattern_type=SourceUrlPattern.PatternType.ALLOW,
+        is_active=True,
+    ).exists():
+        SourceUrlPattern.objects.create(
+            source=source,
+            pattern_type=SourceUrlPattern.PatternType.ALLOW,
+            match_type=SourceUrlPattern.MatchType.PREFIX,
+            pattern="/",
+            priority=100,
+            description=DEFAULT_ALLOW_DESCRIPTION,
+        )
+        created.append("izinkan seluruh domain")
+    return created

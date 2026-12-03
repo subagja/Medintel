@@ -110,8 +110,8 @@ Sumber OSINT | MEDINTEL OSINT
             </h3>
 
             <div class="text-secondary small">
-                Status verifikasi, konfigurasi crawler,
-                URL awal, dan pembatasan URL.
+                Kesiapan tiap sumber untuk crawling. URL awal dan pola URL
+                ada di halaman detail.
             </div>
         </div>
 
@@ -272,11 +272,10 @@ Sumber OSINT | MEDINTEL OSINT
                 <tr>
                     <th>Sumber</th>
                     <th>Jenis</th>
+                    <th>Kesiapan crawling</th>
                     <th>Status</th>
-                    <th>Konfigurasi Crawler</th>
-                    <th>URL Awal</th>
-                    <th>Pola URL</th>
-                    <th>Terakhir Crawling</th>
+                    <th>Terakhir crawling</th>
+                    <th></th>
                 </tr>
             </thead>
 
@@ -284,175 +283,37 @@ Sumber OSINT | MEDINTEL OSINT
 
                 {% for source in sources %}
                     <tr>
-
                         <td>
-                            <a
-							    href="{% url 'dashboard:source-detail' source.id %}"
-							    class="fw-semibold text-reset"
-							>
-							    {{ source.name }}
-							</a>
-
-                            <div class="text-secondary small">
-                                {{ source.domain }}
-                            </div>
-
-                            <div class="text-secondary small">
-                                Kode: {{ source.code }}
-                            </div>
-
-                            <div class="mt-2">
-                                <a
-                                    href="{{ source.base_url }}"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    class="btn btn-sm btn-outline-primary"
-                                >
-                                    Buka Situs
-                                </a>
-                            </div>
+                            <a href="{% url 'dashboard:source-detail' source.id %}" class="fw-semibold text-reset">{{ source.name }}</a>
+                            <div class="text-secondary small">{{ source.domain }}</div>
                         </td>
-
-
+                        <td class="small">{{ source.get_source_type_display }}</td>
                         <td>
-                            {{ source.get_source_type_display }}
-                        </td>
-
-
-                        <td>
-                            <div class="mb-1">
-                                {% if source.is_active %}
-                                    <span class="badge bg-primary-lt">
-                                        Aktif
-                                    </span>
-                                {% else %}
-                                    <span class="badge bg-secondary-lt">
-                                        Tidak aktif
-                                    </span>
-                                {% endif %}
-                            </div>
-
-                            <div>
-                                {% if source.is_verified %}
-                                    <span class="badge bg-success-lt">
-                                        Terverifikasi
-                                    </span>
-                                {% else %}
-                                    <span class="badge bg-warning-lt">
-                                        Belum diverifikasi
-                                    </span>
-                                {% endif %}
-                            </div>
-                        </td>
-
-
-                        <td>
-                            {% if source.crawl_enabled %}
-                                <span class="badge bg-blue-lt">
-                                    Crawler aktif
-                                </span>
+                            {% if source.crawl_readiness.is_ready %}
+                                <span class="badge bg-success-lt">Siap</span>
+                                <span class="small text-secondary ms-1">{{ source.active_seed_count }} URL awal</span>
                             {% else %}
-                                <span class="badge bg-secondary-lt">
-                                    Crawler nonaktif
-                                </span>
-                            {% endif %}
-
-                            <div class="text-secondary small mt-2">
-                                Strategi:
-                                {{ source.get_crawl_strategy_display }}
-                            </div>
-
-                            <div class="text-secondary small">
-                                Maksimal:
-                                {{ source.max_articles_per_run }}
-                                artikel
-                            </div>
-
-                            <div class="text-secondary small">
-                                Delay:
-                                {{ source.request_delay_seconds }}
-                                detik
-                            </div>
-
-                            <div class="text-secondary small">
-                                Timeout:
-                                {{ source.request_timeout_seconds }}
-                                detik
-                            </div>
-
-                            <div class="mt-2">
-                                {% if source.crawl_readiness.is_ready %}
-                                    <span class="badge bg-success-lt">
-                                        Siap crawling
-                                    </span>
-                                {% else %}
-                                    <span class="badge bg-warning-lt">
-                                        Belum siap
-                                    </span>
-
-                                    <ul class="small text-secondary ps-3 mb-0 mt-1">
-                                        {% for error in source.crawl_readiness.errors %}
-                                            <li>{{ error }}</li>
-                                        {% endfor %}
-                                    </ul>
-                                {% endif %}
-                            </div>
-                        </td>
-
-
-                        <td>
-                            {% if source.active_seed_count > 0 %}
-                                <span class="badge bg-azure-lt">
-                                    {{ source.active_seed_count }}
-                                    URL aktif
-                                </span>
-                            {% else %}
-                                <span class="badge bg-danger-lt">
-                                    Belum tersedia
-                                </span>
+                                <span class="badge bg-warning-lt">Belum siap</span>
+                                <div class="small text-secondary mt-1">{{ source.crawl_readiness.errors.0 }}{% if source.crawl_readiness.errors|length > 1 %} <span class="text-muted">(+{{ source.crawl_readiness.errors|length|add:"-1" }} lainnya)</span>{% endif %}</div>
                             {% endif %}
                         </td>
-
-
-                        <td>
-                            {% if source.active_pattern_count > 0 %}
-                                <div class="d-flex flex-column gap-1">
-                                    <span class="badge bg-success-lt">
-                                        {{ source.active_allow_pattern_count }}
-                                        pola allow
-                                    </span>
-
-                                    <span class="badge bg-danger-lt">
-                                        {{ source.active_deny_pattern_count }}
-                                        pola deny
-                                    </span>
-                                </div>
-                            {% else %}
-                                <span class="text-secondary">
-                                    Belum diatur
-                                </span>
-                            {% endif %}
+                        <td class="small text-nowrap">
+                            <span class="{% if source.is_active %}text-success{% else %}text-secondary{% endif %}">{% if source.is_active %}&#10003;{% else %}&#10007;{% endif %} Aktif</span><br>
+                            <span class="{% if source.is_verified %}text-success{% else %}text-secondary{% endif %}">{% if source.is_verified %}&#10003;{% else %}&#10007;{% endif %} Terverifikasi</span><br>
+                            <span class="{% if source.crawl_enabled %}text-success{% else %}text-secondary{% endif %}">{% if source.crawl_enabled %}&#10003;{% else %}&#10007;{% endif %} Crawler</span>
                         </td>
-
-
-                        <td class="text-nowrap">
-                            {% if source.last_crawled_at %}
-                                {{ source.last_crawled_at|date:"d M Y H:i" }}
-                            {% else %}
-                                <span class="text-secondary">
-                                    Belum pernah
-                                </span>
-                            {% endif %}
+                        <td class="text-nowrap small">
+                            {% if source.last_crawled_at %}{{ source.last_crawled_at|date:"d M Y H:i" }}{% else %}<span class="text-secondary">Belum pernah</span>{% endif %}
                         </td>
-
+                        <td class="text-end text-nowrap">
+                            <a href="{% url 'dashboard:source-detail' source.id %}" class="btn btn-sm btn-outline-primary">Detail</a>
+                            <a href="{{ source.base_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-ghost-secondary" title="Buka situs">&#8599;</a>
+                        </td>
                     </tr>
 
                 {% empty %}
                     <tr>
-                        <td
-                            colspan="7"
-                            class="text-center text-secondary py-5"
-                        >
+                        <td colspan="6" class="text-center text-secondary py-5">
                             Tidak ada sumber yang sesuai dengan filter.
                         </td>
                     </tr>

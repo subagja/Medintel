@@ -40,6 +40,7 @@ from apps.sources.forms import (
     SourceUrlPatternForm,
 )
 from apps.sources.services import (
+    apply_default_crawl_rules,
     check_source_crawl_readiness,
     check_source_seed_readiness,
 )
@@ -3854,10 +3855,16 @@ def source_create(request: HttpRequest) -> HttpResponse:
 
         if form.is_valid():
             source = form.save()
+            auto_rules = apply_default_crawl_rules(source)
 
             messages.success(
                 request,
-                f"Sumber {source.name} berhasil ditambahkan.",
+                f"Sumber {source.name} berhasil ditambahkan."
+                + (
+                    " Aturan standar dilengkapi: " + ", ".join(auto_rules) + "."
+                    if auto_rules
+                    else ""
+                ),
             )
 
             return redirect(
@@ -3898,10 +3905,16 @@ def source_update(
 
         if form.is_valid():
             source = form.save()
+            auto_rules = apply_default_crawl_rules(source)
 
             messages.success(
                 request,
-                f"Sumber {source.name} berhasil diperbarui.",
+                f"Sumber {source.name} berhasil diperbarui."
+                + (
+                    " Aturan standar dilengkapi: " + ", ".join(auto_rules) + "."
+                    if auto_rules
+                    else ""
+                ),
             )
 
             return redirect(
