@@ -43,6 +43,7 @@ from .services.workspace import (
     close_requirement,
     create_requirement,
     delete_requirement,
+    extend_requirement,
     link_article,
     link_collection_session,
     open_information_gap,
@@ -187,10 +188,17 @@ def intelligence_requirement_workspace(request: HttpRequest) -> HttpResponse:
                     selected = create_requirement(
                         form=requirement_form,
                         actor=request.user,
+                        activate=_is_approver(request.user),
                     )
-                    messages.success(
-                        request, f"Draf {selected.code} berhasil dibentuk."
-                    )
+                    if selected.status == IntelligenceRequirement.Status.ACTIVE:
+                        messages.success(
+                            request, f"{selected.code} dibuat dan langsung aktif."
+                        )
+                    else:
+                        messages.success(
+                            request,
+                            f"Draf {selected.code} dibuat. Lengkapi syaratnya lalu aktifkan.",
+                        )
                     return redirect(_workspace_url(selected))
 
             elif not selected:
@@ -213,6 +221,19 @@ def intelligence_requirement_workspace(request: HttpRequest) -> HttpResponse:
                     request,
                     "Perubahan belum tersimpan. Periksa isian yang ditandai di tab Ubah.",
                 )
+
+            elif action == "extend":
+                if not _is_approver(request.user):
+                    raise PermissionDenied(
+                        "Perpanjangan kebutuhan memerlukan peran Reviewer atau Admin."
+                    )
+                selected = extend_requirement(requirement=selected, actor=request.user)
+                messages.success(
+                    request,
+                    f"Masa berlaku {selected.code} diperpanjang sampai "
+                    f"{selected.valid_until:%d %b %Y}.",
+                )
+                return redirect(_workspace_url(selected))
 
             elif action == "delete":
                 if not has_role(request.user, Roles.ADMIN):

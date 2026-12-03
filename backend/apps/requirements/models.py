@@ -263,6 +263,17 @@ class IntelligenceRequirement(models.Model):
         return f"{self.code} — {self.title}"
 
     @property
+    def is_expired(self) -> bool:
+        """Aktif tetapi masa berlakunya sudah lewat (sinyal baru tak ditautkan)."""
+        from django.utils import timezone
+
+        return bool(
+            self.status == self.Status.ACTIVE
+            and self.valid_until
+            and self.valid_until < timezone.localdate()
+        )
+
+    @property
     def is_editable(self) -> bool:
         return self.status in {self.Status.DRAFT, self.Status.ACTIVE}
 

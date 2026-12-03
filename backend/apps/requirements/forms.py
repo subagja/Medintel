@@ -85,6 +85,17 @@ class IntelligenceRequirementForm(forms.ModelForm):
         ).distinct().order_by("username")
         self.fields["assigned_to"].required = False
 
+        if not (self.instance and self.instance.pk):
+            from datetime import timedelta
+
+            from django.utils import timezone
+
+            today = timezone.localdate()
+            self.fields["valid_from"].initial = today
+            self.fields["valid_until"].initial = today + timedelta(days=30)
+            self.fields["valid_from"].help_text = "Kosongkan untuk mulai hari ini."
+            self.fields["valid_until"].help_text = "Default 30 hari; bisa diperpanjang nanti."
+
         if self.instance and self.instance.pk:
             self.fields["diseases"].initial = self.instance.diseases.all()
             self.fields["locations"].initial = self.instance.locations.all()
@@ -147,9 +158,9 @@ class IntelligenceRequirementForm(forms.ModelForm):
 
 class RequirementDecisionForm(forms.Form):
     decision_notes = forms.CharField(
-        required=True,
-        label="Dasar keputusan",
-        widget=forms.Textarea(attrs={"rows": 3, "class": "form-control"}),
+        required=False,
+        label="Catatan (opsional)",
+        widget=forms.Textarea(attrs={"rows": 2, "class": "form-control"}),
     )
 
 
@@ -157,20 +168,20 @@ class RequirementAnswerForm(forms.Form):
     answer_summary = forms.CharField(
         required=True,
         label="Simpulan jawaban",
-        widget=forms.Textarea(attrs={"rows": 5, "class": "form-control"}),
+        widget=forms.Textarea(attrs={"rows": 3, "class": "form-control"}),
     )
     decision_notes = forms.CharField(
-        required=True,
-        label="Dasar penetapan",
-        widget=forms.Textarea(attrs={"rows": 3, "class": "form-control"}),
+        required=False,
+        label="Dasar penetapan (opsional)",
+        widget=forms.Textarea(attrs={"rows": 2, "class": "form-control"}),
     )
 
 
 class RequirementCloseForm(forms.Form):
     closure_notes = forms.CharField(
-        required=True,
-        label="Catatan penutupan",
-        widget=forms.Textarea(attrs={"rows": 3, "class": "form-control"}),
+        required=False,
+        label="Catatan penutupan (opsional)",
+        widget=forms.Textarea(attrs={"rows": 2, "class": "form-control"}),
     )
 
 
@@ -194,7 +205,7 @@ class RequirementGapResolutionForm(forms.Form):
     resolution_notes = forms.CharField(
         required=True,
         label="Bukti pemenuhan",
-        widget=forms.Textarea(attrs={"rows": 3, "class": "form-control"}),
+        widget=forms.Textarea(attrs={"rows": 2, "class": "form-control"}),
     )
 
 

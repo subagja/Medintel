@@ -87,7 +87,7 @@
                         <div class="d-flex justify-content-between gap-2 align-items-start">
                             <span class="fw-semibold">{{ requirement.code|upper }}</span>
                             <span class="badge {% if requirement.status == 'active' %}bg-primary text-white{% elif requirement.status == 'answered' %}bg-success text-white{% elif requirement.status == 'closed' %}bg-secondary text-white{% else %}bg-warning-lt{% endif %}">{{ requirement.get_status_display }}</span>
-                        </div>
+                        </div>{% if requirement.is_expired %}<span class="badge bg-warning-lt mt-1">Masa berlaku habis</span>{% endif %}
                         <div class="mt-1">{{ requirement.title }}</div>
                         <div class="small opacity-75 mt-1">{{ requirement.get_priority_display }} · {{ requirement.assigned_to|default:"Belum ditugaskan" }}</div>
                     </a>
@@ -101,13 +101,13 @@
         <div class="col-lg-8">
             {% if is_new %}
                 <div class="card">
-                    <div class="card-header"><div><h3 class="card-title">Buat Draf Kebutuhan Intelijen</h3><div class="text-secondary small">Draf belum ikut mencocokkan indikator sampai diaktifkan Reviewer/Admin.</div></div></div>
+                    <div class="card-header"><div><h3 class="card-title">Buat Kebutuhan Intelijen</h3><div class="text-secondary small">{% if can_approve %}Langsung aktif setelah disimpan bila syaratnya lengkap.{% else %}Tersimpan sebagai draf sampai diaktifkan Reviewer/Admin.{% endif %}</div></div></div>
                     <form method="post">
                         {% csrf_token %}<input type="hidden" name="action" value="create">
                         <div class="card-body">
                             {% include "requirements/partials/requirement_form_fields.html" %}
                         </div>
-                        <div class="card-footer d-flex justify-content-end gap-2"><a href="{% url 'dashboard:intelligence-requirement' %}" class="btn btn-outline-secondary">Batal</a><button type="submit" class="btn btn-primary">Simpan Draf</button></div>
+                        <div class="card-footer d-flex justify-content-end gap-2"><a href="{% url 'dashboard:intelligence-requirement' %}" class="btn btn-outline-secondary">Batal</a><button type="submit" class="btn btn-primary">{% if can_approve %}Simpan &amp; Aktifkan{% else %}Simpan Draf{% endif %}</button></div>
                     </form>
                 </div>
             {% elif selected %}
@@ -119,7 +119,7 @@
                                 <h3 class="mt-1 mb-1">{{ selected.title }}</h3>
                                 <div class="text-secondary">Prioritas {{ selected.get_priority_display }} · PIC {{ selected.assigned_to|default:"Belum ditetapkan" }}</div>
                             </div>
-                            <span class="badge fs-4 {% if selected.status == 'active' %}bg-primary text-white{% elif selected.status == 'answered' %}bg-success text-white{% elif selected.status == 'closed' %}bg-secondary text-white{% else %}bg-warning-lt{% endif %}">{{ selected.get_status_display }}</span>
+                            <span class="d-flex flex-column align-items-end gap-1"><span class="badge fs-4 {% if selected.status == 'active' %}bg-primary text-white{% elif selected.status == 'answered' %}bg-success text-white{% elif selected.status == 'closed' %}bg-secondary text-white{% else %}bg-warning-lt{% endif %}">{{ selected.get_status_display }}</span>{% if selected.valid_from or selected.valid_until %}<span class="small {% if selected.is_expired %}text-warning fw-semibold{% else %}text-secondary{% endif %}">{{ selected.valid_from|date:"d M Y"|default:"…" }} – {{ selected.valid_until|date:"d M Y"|default:"…" }}{% if selected.is_expired %} · habis{% endif %}</span>{% endif %}</span>
                         </div>
                         <div class="question-box bg-primary-lt rounded p-3 mt-3">
                             <div class="text-primary text-uppercase small fw-semibold">Pertanyaan utama</div>
@@ -140,7 +140,7 @@
                         <ol class="req-stepper">
                             <li class="{% if selected.status == 'draft' %}is-current{% else %}is-done{% endif %}">Draf</li>
                             <li class="{% if selected.status == 'active' %}is-current{% elif selected.status == 'answered' or selected.status == 'closed' %}is-done{% endif %}">Aktif</li>
-                            <li class="{% if selected.status == 'answered' %}is-current{% elif selected.status == 'closed' %}is-done{% endif %}">Terjawab</li>
+                            <li class="{% if selected.status == 'answered' %}is-current{% elif selected.status == 'closed' and selected.answer_summary %}is-done{% endif %}">Terjawab <span class="d-block small fw-normal text-secondary">opsional</span></li>
                             <li class="{% if selected.status == 'closed' %}is-current{% endif %}">Ditutup</li>
                         </ol>
                         <div class="req-pipeline" aria-label="Bukti yang sudah terkumpul">
@@ -162,19 +162,33 @@
                     <div class="card-header"><h3 class="card-title">Langkah berikutnya</h3></div>
                     <div class="card-body">
                         {% if selected.status == 'draft' %}
-                            {% if activation_blockers %}<div class="alert alert-warning"><div class="fw-semibold">Belum siap diaktifkan</div><ul class="mb-0">{% for blocker in activation_blockers %}<li>{{ blocker }}</li>{% endfor %}</ul></div>{% endif %}
-                            {% if can_approve %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="activate"><input type="hidden" name="requirement_id" value="{{ selected.id }}"><label class="form-label">{{ decision_form.decision_notes.label }}</label>{{ decision_form.decision_notes }}<div class="form-hint">Saat diaktifkan, indikator tervalidasi yang sudah ada langsung dicocokkan dengan sasaran kebutuhan.</div><button class="btn btn-primary mt-2" type="submit" {% if activation_blockers %}disabled{% endif %}>Aktifkan Kebutuhan</button></form>{% else %}<div class="text-secondary">Aktivasi menunggu Reviewer/Admin.</div>{% endif %}
+                            {% if activation_blockers %}<div class="alert alert-warning mb-3"><div class="fw-semibold">Lengkapi dulu lewat tab Ubah:</div><ul class="mb-0">{% for blocker in activation_blockers %}<li>{{ blocker }}</li>{% endfor %}</ul></div>{% endif %}
+                            {% if can_approve %}<form method="post" class="d-flex flex-wrap align-items-center gap-2">{% csrf_token %}<input type="hidden" name="requirement_id" value="{{ selected.id }}"><input type="hidden" name="action" value="activate"><button class="btn btn-primary" type="submit" {% if activation_blockers %}disabled{% endif %}>Aktifkan Kebutuhan</button><span class="small text-secondary">Setelah aktif, sinyal yang cocok otomatis tertaut selama masa berlaku.</span></form>{% else %}<div class="text-secondary">Menunggu Reviewer/Admin untuk mengaktifkan.</div>{% endif %}
                         {% elif selected.status == 'active' %}
-                            {% if not eligibility.is_eligible %}<div class="alert alert-warning"><div class="fw-semibold">Belum dapat dinyatakan terjawab</div><ul class="mb-0">{% for blocker in eligibility.blockers %}<li>{{ blocker }}</li>{% endfor %}</ul></div>{% endif %}
-                            {% if can_approve %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="answer"><input type="hidden" name="requirement_id" value="{{ selected.id }}"><div class="mb-2"><label class="form-label">{{ answer_form.answer_summary.label }}</label>{{ answer_form.answer_summary }}</div><div class="mb-2"><label class="form-label">{{ answer_form.decision_notes.label }}</label>{{ answer_form.decision_notes }}</div><button class="btn btn-success" type="submit" {% if not eligibility.is_eligible %}disabled{% endif %}>Tetapkan sebagai Terjawab</button></form>{% else %}<div class="text-secondary">Penetapan jawaban menunggu Reviewer/Admin.</div>{% endif %}
+                            {% if selected.is_expired %}<div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2"><div><div class="fw-semibold">Masa berlaku habis sejak {{ selected.valid_until|date:"d M Y" }}</div><div class="small">Sinyal baru tidak lagi ditautkan. Perpanjang bila masih dipantau, atau tutup.</div></div>{% if can_approve %}<form method="post">{% csrf_token %}<input type="hidden" name="requirement_id" value="{{ selected.id }}"><input type="hidden" name="action" value="extend"><button class="btn btn-warning btn-sm" type="submit">Perpanjang 30 hari</button></form>{% endif %}</div>
+                            {% else %}<div class="text-secondary small mb-3">Sedang dipantau{% if selected.valid_until %} sampai <strong>{{ selected.valid_until|date:"d M Y" }}</strong>{% endif %}. Sinyal yang cocok tertaut otomatis.{% if can_approve and selected.valid_until %} <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="requirement_id" value="{{ selected.id }}"><input type="hidden" name="action" value="extend"><button class="btn btn-link btn-sm p-0 align-baseline" type="submit">Perpanjang 30 hari</button></form>{% endif %}</div>{% endif %}
+                            {% if can_approve %}
+                            <div class="row g-3">
+                                <div class="col-lg-7">
+                                    <div class="fw-semibold mb-1">Sudah ada jawabannya?</div>
+                                    {% if eligibility.is_eligible %}<form method="post">{% csrf_token %}<input type="hidden" name="requirement_id" value="{{ selected.id }}"><input type="hidden" name="action" value="answer"><label class="form-label">{{ answer_form.answer_summary.label }}</label>{{ answer_form.answer_summary }}<div class="mt-2"><label class="form-label">{{ answer_form.decision_notes.label }}</label>{{ answer_form.decision_notes }}</div><button class="btn btn-success mt-2" type="submit">Tetapkan sebagai Terjawab</button></form>
+                                    {% else %}<div class="small text-secondary">Bisa ditetapkan Terjawab setelah: <ul class="mb-0 ps-3">{% for blocker in eligibility.blockers %}<li>{{ blocker }}</li>{% endfor %}</ul></div>{% endif %}
+                                </div>
+                                <div class="col-lg-5">
+                                    <div class="fw-semibold mb-1">Selesai tanpa jawaban?</div>
+                                    <form method="post">{% csrf_token %}<input type="hidden" name="requirement_id" value="{{ selected.id }}"><input type="hidden" name="action" value="close">{{ close_form.closure_notes }}<button class="btn btn-outline-secondary mt-2" type="submit">Tutup Kebutuhan</button></form>
+                                    <div class="small text-secondary mt-1">Terjawab tidak wajib; kebutuhan boleh langsung ditutup.</div>
+                                </div>
+                            </div>
+                            {% else %}<div class="text-secondary">Penetapan jawaban dan penutupan dilakukan Reviewer/Admin.</div>{% endif %}
                         {% elif selected.status == 'answered' %}
-                            {% if can_approve %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="close"><input type="hidden" name="requirement_id" value="{{ selected.id }}"><label class="form-label">{{ close_form.closure_notes.label }}</label>{{ close_form.closure_notes }}<button class="btn btn-secondary mt-2" type="submit">Tutup Kebutuhan</button></form>{% else %}<div class="text-secondary">Penutupan menunggu Reviewer/Admin.</div>{% endif %}
+                            {% if can_approve %}<form method="post">{% csrf_token %}<input type="hidden" name="requirement_id" value="{{ selected.id }}"><input type="hidden" name="action" value="close"><label class="form-label">{{ close_form.closure_notes.label }}</label>{{ close_form.closure_notes }}<button class="btn btn-secondary mt-2" type="submit">Tutup Kebutuhan</button></form>{% else %}<div class="text-secondary">Penutupan dilakukan Reviewer/Admin.</div>{% endif %}
                         {% else %}<div class="text-secondary">Kebutuhan telah ditutup. Isi dan bukti tetap tersedia sebagai arsip.</div>{% endif %}
                     </div>
                     {% if request.user|has_role:"Admin" %}
                     <div class="card-footer d-flex justify-content-between align-items-center gap-2 flex-wrap">
                         {% if delete_blocker %}
-                            <span class="small text-secondary">{{ delete_blocker }}{% if selected.status == 'active' %} Gunakan Tetapkan sebagai Terjawab lalu Tutup.{% endif %}</span>
+                            <span class="small text-secondary">{{ delete_blocker }}{% if selected.status == 'active' %} Bila sudah tidak dipantau, cukup Tutup.{% endif %}</span>
                         {% else %}
                             <span class="small text-secondary">Belum tertaut ke sinyal, jadi masih bisa dihapus (mis. data uji coba).</span>
                             <form method="post" onsubmit="return confirm('Hapus {{ selected.code }} secara permanen? Tautan artikel, sesi koleksi, kesenjangan, dan riwayatnya ikut terhapus.');">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="requirement_id" value="{{ selected.id }}"><button class="btn btn-outline-danger btn-sm" type="submit">Hapus kebutuhan ini</button></form>

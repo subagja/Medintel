@@ -39,6 +39,7 @@ from ..services.workspace import (
     build_requirement_coverage,
     close_requirement,
     create_requirement,
+    extend_requirement,
     link_article,
     open_information_gap,
     resolve_information_gap,
@@ -331,14 +332,62 @@ class IntelligenceRequirementWorkspaceTests(TestCase):
         )
         self.assertEqual(requirement.status, IntelligenceRequirement.Status.CLOSED)
 
-    def test_lifecycle_cannot_skip_from_active_to_closed(self):
+    def test_active_requirement_can_be_closed_without_answer(self):
         requirement = self._active()
+        requirement = close_requirement(
+            requirement=requirement, actor=self.reviewer, notes=""
+        )
+        self.assertEqual(requirement.status, IntelligenceRequirement.Status.CLOSED)
+        self.assertFalse(requirement.is_active)
+        self.assertEqual(requirement.closure_notes, "Ditutup tanpa simpulan jawaban.")
+
+    def test_draft_requirement_cannot_be_closed(self):
+        requirement = self._draft()
         with self.assertRaises(ValidationError):
             close_requirement(
                 requirement=requirement,
                 actor=self.reviewer,
                 notes="Mencoba melompati status.",
             )
+
+    def test_approver_create_activates_immediately_with_default_period(self):
+        self.client.force_login(self.admin)
+        data = dict(self._form().data)
+        data.pop("valid_from")
+        data.pop("valid_until")
+        data["action"] = "create"
+
+        self.client.post(reverse("dashboard:intelligence-requirement"), data)
+
+        requirement = IntelligenceRequirement.objects.get(title=data["title"])
+        self.assertEqual(requirement.status, IntelligenceRequirement.Status.ACTIVE)
+        self.assertEqual(requirement.valid_from, timezone.localdate())
+        self.assertEqual(
+            requirement.valid_until, timezone.localdate() + timedelta(days=30)
+        )
+
+    def test_analyst_create_stays_draft(self):
+        self.client.force_login(self.analyst)
+        data = dict(self._form().data)
+        data["action"] = "create"
+
+        self.client.post(reverse("dashboard:intelligence-requirement"), data)
+
+        requirement = IntelligenceRequirement.objects.get(title=data["title"])
+        self.assertEqual(requirement.status, IntelligenceRequirement.Status.DRAFT)
+
+    def test_expired_requirement_can_be_extended(self):
+        requirement = self._active()
+        requirement.valid_until = timezone.localdate() - timedelta(days=3)
+        requirement.save(update_fields=["valid_until"])
+        self.assertTrue(requirement.is_expired)
+
+        requirement = extend_requirement(requirement=requirement, actor=self.reviewer)
+
+        self.assertFalse(requirement.is_expired)
+        self.assertEqual(
+            requirement.valid_until, timezone.localdate() + timedelta(days=30)
+        )
 
     def test_answered_requirement_substance_is_locked(self):
         requirement = self._active()

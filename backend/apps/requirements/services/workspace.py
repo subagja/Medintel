@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
+from datetime import timedelta
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -149,9 +150,42 @@ def _sync_targets(requirement, *, diseases, locations, keywords):
     )
 
 
+DEFAULT_VALIDITY_DAYS = 30
+
+
 @transaction.atomic
-def create_requirement(*, form, actor) -> IntelligenceRequirement:
+def extend_requirement(*, requirement, actor, days=DEFAULT_VALIDITY_DAYS):
+    requirement = IntelligenceRequirement.objects.select_for_update().get(
+        pk=requirement.pk
+    )
+    if requirement.status not in {
+        IntelligenceRequirement.Status.DRAFT,
+        IntelligenceRequirement.Status.ACTIVE,
+    }:
+        raise ValidationError("Hanya kebutuhan Draf atau Aktif yang dapat diperpanjang.")
+    today = timezone.localdate()
+    base = max(today, requirement.valid_until or today)
+    requirement.valid_until = base + timedelta(days=days)
+    requirement.save(update_fields=("valid_until", "updated_at"))
+    _history(
+        requirement,
+        action=RequirementHistory.Action.UPDATED,
+        actor=actor,
+        notes=f"Masa berlaku diperpanjang sampai {requirement.valid_until:%d %b %Y}.",
+    )
+    return requirement
+
+
+@transaction.atomic
+def create_requirement(*, form, actor, activate=False) -> IntelligenceRequirement:
     requirement = form.save(commit=False)
+    # Default masa berlaku: mulai hari ini, berlaku 30 hari.
+    if not requirement.valid_from:
+        requirement.valid_from = timezone.localdate()
+    if not requirement.valid_until:
+        requirement.valid_until = requirement.valid_from + timedelta(
+            days=DEFAULT_VALIDITY_DAYS
+        )
     requirement.code = _next_requirement_code()
     requirement.status = IntelligenceRequirement.Status.DRAFT
     requirement.is_active = False
@@ -169,6 +203,14 @@ def create_requirement(*, form, actor) -> IntelligenceRequirement:
         actor=actor,
         notes="Draf kebutuhan intelijen dibentuk.",
     )
+    # Reviewer/Admin bisa langsung mengaktifkan saat menyimpan, asalkan
+    # syarat aktivasi terpenuhi; bila belum, kebutuhan tetap sebagai Draf.
+    if activate and not activation_blockers(requirement):
+        requirement = activate_requirement(
+            requirement=requirement,
+            actor=actor,
+            notes="Diaktifkan langsung saat dibuat.",
+        )
     return requirement
 
 
@@ -262,6 +304,7 @@ def activate_requirement(*, requirement, actor, notes):
     requirement = IntelligenceRequirement.objects.select_for_update().get(
         pk=requirement.pk
     )
+    notes = (notes or "").strip() or "Diaktifkan."
     if requirement.status != IntelligenceRequirement.Status.DRAFT:
         raise ValidationError("Hanya kebutuhan berstatus Draf yang dapat diaktifkan.")
     blockers = activation_blockers(requirement)
@@ -323,6 +366,7 @@ def answer_requirement(*, requirement, actor, answer_summary, notes):
     requirement = IntelligenceRequirement.objects.select_for_update().get(
         pk=requirement.pk
     )
+    notes = (notes or "").strip() or "Simpulan ditetapkan analis."
     if requirement.status != IntelligenceRequirement.Status.ACTIVE:
         raise ValidationError("Hanya kebutuhan Aktif yang dapat dinyatakan terjawab.")
     eligibility = answer_eligibility(requirement)
@@ -359,8 +403,18 @@ def close_requirement(*, requirement, actor, notes):
     requirement = IntelligenceRequirement.objects.select_for_update().get(
         pk=requirement.pk
     )
-    if requirement.status != IntelligenceRequirement.Status.ANSWERED:
-        raise ValidationError("Hanya kebutuhan Terjawab yang dapat ditutup.")
+    # Terjawab bersifat opsional: kebutuhan Aktif boleh langsung ditutup
+    # (mis. selesai dipantau tanpa simpulan, kedaluwarsa, atau uji coba).
+    if requirement.status not in {
+        IntelligenceRequirement.Status.ACTIVE,
+        IntelligenceRequirement.Status.ANSWERED,
+    }:
+        raise ValidationError("Hanya kebutuhan Aktif atau Terjawab yang dapat ditutup.")
+    notes = (notes or "").strip() or (
+        "Ditutup tanpa simpulan jawaban."
+        if requirement.status == IntelligenceRequirement.Status.ACTIVE
+        else "Kebutuhan selesai."
+    )
     previous = requirement.status
     requirement.status = IntelligenceRequirement.Status.CLOSED
     requirement.is_active = False
