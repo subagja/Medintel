@@ -635,7 +635,7 @@
 
 {% block extra_js %}
 {% if trend_chart_data or disease_brief_chart %}
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
 {% endif %}
 {% if disease_brief_chart %}
     {{ disease_brief_chart|json_script:"disease-brief-data" }}

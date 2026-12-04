@@ -6,8 +6,7 @@
 {% block extra_css %}
 <link
     rel="stylesheet"
-    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    crossorigin=""
+    href="{% static 'vendor/leaflet/leaflet.css' %}"
 >
 <style>
 #spread-map-canvas {
@@ -205,8 +204,7 @@
 
 {% block extra_js %}
 <script
-    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-    crossorigin=""
+    src="{% static 'vendor/leaflet/leaflet.js' %}"
 ></script>
 <script>
 (function () {
