@@ -350,9 +350,12 @@
         <div class="card">
 
             <div class="card-header">
-                <h3 class="card-title">
-                    Pola URL
-                </h3>
+                <div>
+                    <h3 class="card-title">
+                        Pola URL <span class="text-secondary small fw-normal">(lanjutan)</span>
+                    </h3>
+                    <div class="text-secondary small">Aturan standar dibuat otomatis saat sumber disimpan. Ubah hanya bila perlu.</div>
+                </div>
 
                 <div class="card-actions">
                     {% if request.user|has_role:"Admin" %}

@@ -32,6 +32,7 @@
 
             <div class="page-body">
                 <div class="container-xl">
+                    {% block messages %}{% include "includes/messages.html" %}{% endblock %}
                     {% block content %}{% endblock %}
                 </div>
             </div>

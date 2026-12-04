@@ -1,4 +1,7 @@
 {% extends "base.html" %}
+{% load static %}
+{# Pesan ditampilkan di dalam halaman ini, bukan oleh base.html. #}
+{% block messages %}{% endblock %}
 
 {% block title %}Pengumpulan Artikel | MEDINTEL OSINT{% endblock %}
 
@@ -639,7 +642,7 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
 <script>
 (function () {
     "use strict";

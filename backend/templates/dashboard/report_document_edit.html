@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 {% load role_tags %}
+{# Pesan ditampilkan di dalam halaman ini, bukan oleh base.html. #}
+{% block messages %}{% endblock %}
 
 {% block title %}{{ report.hal|default:"Edit Laporan" }} | MEDINTEL OSINT{% endblock %}
 

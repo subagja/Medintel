@@ -15,6 +15,6 @@ Start-Process powershell.exe `
 # Worker klasifikasi dan ekstraksi terpadu
 Start-Process powershell.exe `
     -WorkingDirectory $backend `
-    -ArgumentList "-NoExit", "-Command", "& '$python' manage.py run_integrated_processing_worker --interval 5"
+    -ArgumentList "-NoExit", "-Command", "& '$python' manage.py run_integrated_processing_worker --interval 5 --recover-stale"
 
 Write-Host "Worker MEDINTEL berhasil dijalankan."
