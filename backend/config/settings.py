@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
 import os
+import sys
 import dj_database_url
 from pathlib import Path
 
@@ -256,6 +257,13 @@ STORAGES = {
 STATICFILES_DIRS = [
     BASE_DIR / "static",
 ]
+
+# Test run: hashed manifest storage needs collectstatic first and changes
+# file names, so tests use plain static storage.
+if len(sys.argv) > 1 and sys.argv[1] == "test":
+    STORAGES["staticfiles"]["BACKEND"] = (
+        "django.contrib.staticfiles.storage.StaticFilesStorage"
+    )
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
