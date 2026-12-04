@@ -64,6 +64,24 @@ CSRF_TRUSTED_ORIGINS = [
     if origin.strip()
 ]
 
+# Hosting (Railway dan sejenisnya): domain publik otomatis diizinkan,
+# HTTPS dikenali lewat header proxy, dan cookie hanya lewat HTTPS.
+RAILWAY_PUBLIC_DOMAIN = os.getenv("RAILWAY_PUBLIC_DOMAIN", "").strip()
+if RAILWAY_PUBLIC_DOMAIN:
+    if RAILWAY_PUBLIC_DOMAIN not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(RAILWAY_PUBLIC_DOMAIN)
+    railway_origin = f"https://{RAILWAY_PUBLIC_DOMAIN}"
+    if railway_origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(railway_origin)
+
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    # Default aman hanya saat online, supaya login lokal lewat http tetap jalan.
+    SESSION_COOKIE_SECURE = os.getenv(
+        "SESSION_COOKIE_SECURE", "True" if RAILWAY_PUBLIC_DOMAIN else "False"
+    ).lower() == "true"
+    CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE
+
 
 # Application definition
 
