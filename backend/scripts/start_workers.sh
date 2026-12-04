@@ -12,7 +12,15 @@ if ! command -v "$PYTHON" >/dev/null 2>&1 && [ -x /app/.venv/bin/python ]; then
     PYTHON=/app/.venv/bin/python
 fi
 
-"$PYTHON" manage.py migrate --noinput
+# Migrasi dijalankan oleh service web (scripts/start_web.sh) agar tidak
+# berjalan dua kali bersamaan. Worker menunggu sampai migrasi selesai.
+for attempt in $(seq 1 60); do
+    if "$PYTHON" manage.py migrate --check >/dev/null 2>&1; then
+        break
+    fi
+    echo "Menunggu migrasi database dari service web ($attempt/60)..."
+    sleep 5
+done
 
 "$PYTHON" manage.py run_collection_worker &
 COLLECTION_PID=$!
