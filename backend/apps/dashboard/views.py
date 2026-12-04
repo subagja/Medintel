@@ -4341,10 +4341,40 @@ def spread_map(request: HttpRequest) -> HttpResponse:
         id__in=disease_ids,
     ).order_by("name")
 
+    # Fakta yang sudah lengkap dan divalidasi, tetapi artikelnya belum
+    # dikonfirmasi sebagai "Kejadian penyakit", sehingga belum tampil.
+    awaiting_information_type = (
+        ArticleFact.objects.filter(
+            event_date__isnull=False,
+            location__isnull=False,
+            location__country_code="ID",
+            case_count__gt=0,
+            validation_status__in=accepted_extraction_statuses,
+            article__validation_assessment__validation_status=(
+                ArticleValidationAssessment.ValidationStatus.VALIDATED
+            ),
+        )
+        .filter(
+            Q(article__raw_metadata__information_type_review__category__isnull=True)
+            | ~Q(
+                article__raw_metadata__information_type_review__category__in=(
+                    "case_event",
+                    "risk_indicator",
+                    "prevention_response",
+                    "uncertain",
+                ),
+            ),
+        )
+        .values("article_id")
+        .distinct()
+        .count()
+    )
+
     context = {
         "page_title": "Peta Sebaran Penyakit",
         "active_menu": "spread_map",
         "diseases": diseases,
+        "awaiting_information_type": awaiting_information_type,
     }
 
     return render(

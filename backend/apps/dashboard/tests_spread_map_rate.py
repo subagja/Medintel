@@ -272,3 +272,22 @@ class SpreadMapRateTests(TestCase):
             response,
             "Belum dinormalisasi berdasarkan jumlah penduduk.",
         )
+
+    def test_page_counts_validated_articles_waiting_for_information_type(self):
+        self.fact.article.raw_metadata = {}
+        self.fact.article.save(update_fields=["raw_metadata"])
+        self._fact(suffix="kontekstual", event_date=self.event_date, case_count=5)
+        other = Article.objects.get(normalized_url="https://spread-map.example.com/kontekstual")
+        other.raw_metadata = {"information_type_review": {"category": "prevention_response"}}
+        other.save(update_fields=["raw_metadata"])
+
+        response = self.client.get(reverse("dashboard:spread-map"))
+
+        self.assertEqual(response.context["awaiting_information_type"], 1)
+        self.assertContains(response, "belum tampil karena Jenis Informasi-nya belum dikonfirmasi")
+
+    def test_page_hides_information_type_notice_when_all_confirmed(self):
+        response = self.client.get(reverse("dashboard:spread-map"))
+
+        self.assertEqual(response.context["awaiting_information_type"], 0)
+        self.assertNotContains(response, "Jenis Informasi-nya belum dikonfirmasi")
