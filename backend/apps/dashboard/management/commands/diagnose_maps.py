@@ -12,6 +12,7 @@ from django.core.management.base import BaseCommand
 from django.db.models import Exists, OuterRef
 
 from apps.articles.models import Article
+from apps.dashboard.views import case_event_information_q
 from apps.assessments.models import ArticleValidationAssessment, EarlyWarning
 from apps.entities.models import (
     ArticleDisease,
@@ -44,14 +45,12 @@ class Command(BaseCommand):
                         ArticleValidationAssessment.ValidationStatus.VALIDATED
                 },
             ),
-            (
-                "jenis informasi artikel = kejadian kasus",
-                {"article__raw_metadata__information_type_review__category": "case_event"},
-            ),
         ]
         for label, flt in steps:
             qs = qs.filter(**flt)
             out(f"  {qs.count():>6}  {label}")
+        qs = qs.filter(case_event_information_q())
+        out(f"  {qs.count():>6}  jenis informasi = kejadian kasus atau belum diklasifikasikan")
 
         qs = qs.exclude(article__processing_status=Article.ProcessingStatus.REJECTED)
         out(f"  {qs.count():>6}  artikel tidak ditolak")
@@ -85,4 +84,8 @@ class Command(BaseCommand):
         out("\n== Peta Ancaman (dari Peringatan Dini) ==")
         for status, n in Counter(EarlyWarning.objects.values_list("status", flat=True)).most_common():
             out(f"  {n:>6}  {status}")
-        out(f"  Yang tampil di peta: status {EarlyWarning.Status.ISSUED}")
+        out(
+            f"  Tampil sebagai aktif: status {EarlyWarning.Status.ISSUED}; "
+            f"status {EarlyWarning.Status.CLOSED} tampil sebagai riwayat "
+            "(otomatis bila tidak ada yang aktif)."
+        )
