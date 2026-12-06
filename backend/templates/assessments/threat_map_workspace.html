@@ -225,7 +225,7 @@
             <div class="card"><div class="card-body medintel-stat-card">
                 <div class="medintel-stat-icon bg-primary-lt text-primary"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 6h3a1 1 0 0 1 1 1v11a2 2 0 0 1 -4 0v-13a1 1 0 0 0 -1 -1h-10a1 1 0 0 0 -1 1v12a3 3 0 0 0 3 3h11"></path><path d="M8 8l4 0"></path><path d="M8 12l4 0"></path><path d="M8 16l4 0"></path></svg></div>
                 <div class="medintel-stat-body">
-                    <div class="text-secondary">Pemberitaan Tervalidasi ({{ news.days }} hari)</div>
+                    <div class="text-secondary">Pemberitaan Tervalidasi ({% if news.days %}{{ news.days }} hari{% else %}semua waktu{% endif %})</div>
                     <div class="h1 mb-0 text-primary">{{ summary.news_articles }}</div>
                     <div class="small text-secondary">artikel di {{ summary.news_provinces }} provinsi</div>
                 </div>
@@ -258,7 +258,7 @@
                     <label class="form-label" for="threat-news-period">Periode pemberitaan</label>
                     <select class="form-select" id="threat-news-period" name="periode">
                         {% for days in news_period_choices %}
-                            <option value="{{ days }}"{% if news.days == days %} selected{% endif %}>{{ days }} hari</option>
+                            <option value="{{ days }}"{% if news.days == days %} selected{% endif %}>{% if days %}{{ days }} hari{% else %}Semua waktu{% endif %}</option>
                         {% endfor %}
                     </select>
                 </div>
@@ -471,7 +471,7 @@
                 <div class="card-header">
                     <div>
                         <h3 class="card-title">Pemberitaan Tervalidasi per Provinsi</h3>
-                        <div class="text-secondary small">{{ news.days }} hari terakhir · konteks, bukan peringatan</div>
+                        <div class="text-secondary small">{% if news.days %}{{ news.days }} hari terakhir{% else %}Semua waktu{% endif %} · konteks, bukan peringatan</div>
                     </div>
                 </div>
                 <div class="list-group list-group-flush">

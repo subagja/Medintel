@@ -239,7 +239,7 @@ def history_warning_queryset():
     ).order_by("-issued_at")
 
 
-def build_news_intensity(*, days: int = 90, disease_id: str = "") -> dict:
+def build_news_intensity(*, days: int = 365, disease_id: str = "") -> dict:
     """Hitung artikel tervalidasi per provinsi dalam ``days`` hari terakhir.
 
     Ini lapisan konteks pemberitaan, bukan peringatan: angka = jumlah
@@ -256,7 +256,7 @@ def build_news_intensity(*, days: int = 90, disease_id: str = "") -> dict:
     from apps.entities.models import ArticleDisease, ArticleLocation
     from ..models import ArticleValidationAssessment
 
-    since = timezone.now() - timedelta(days=days)
+    since = timezone.now() - timedelta(days=days) if days else None
     links = (
         ArticleLocation.objects.filter(
             is_primary=True,
@@ -269,7 +269,6 @@ def build_news_intensity(*, days: int = 90, disease_id: str = "") -> dict:
         .annotate(
             article_date=Coalesce("article__published_at", "article__crawled_at"),
         )
-        .filter(Q(article_date__gte=since) | Q(article_date__isnull=True))
         .select_related(
             "location",
             "location__parent",
@@ -277,6 +276,8 @@ def build_news_intensity(*, days: int = 90, disease_id: str = "") -> dict:
             "location__parent__parent__parent",
         )
     )
+    if since is not None:
+        links = links.filter(Q(article_date__gte=since) | Q(article_date__isnull=True))
     if disease_id:
         links = links.filter(
             article__article_diseases__disease_id=disease_id,

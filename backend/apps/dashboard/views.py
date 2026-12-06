@@ -4313,6 +4313,40 @@ def case_event_information_q(prefix: str = "article__") -> Q:
     )
 
 
+def primary_review_consistent_q() -> Q:
+    """Fakta tidak bertentangan dengan penyakit/lokasi utama artikel.
+
+    Fakta tervalidasi sudah memuat penyakit dan lokasi yang diperiksa
+    analis. Fakta hanya dikeluarkan bila penyakit atau lokasi utama
+    artikel sudah ditinjau (divalidasi/dikoreksi/ditolak) dan hasilnya
+    berbeda dari fakta. Bila penyakit/lokasi utama belum ditinjau,
+    fakta tetap ditampilkan.
+    """
+    decided = (
+        ValidationStatus.VALIDATED,
+        ValidationStatus.CORRECTED,
+        ValidationStatus.REJECTED,
+    )
+    accepted = (ValidationStatus.VALIDATED, ValidationStatus.CORRECTED)
+    disease_conflict = ArticleDisease.objects.filter(
+        article_id=OuterRef("article_id"),
+        is_primary=True,
+        validation_status__in=decided,
+    ).exclude(
+        disease_id=OuterRef("disease_id"),
+        validation_status__in=accepted,
+    )
+    location_conflict = ArticleLocation.objects.filter(
+        article_id=OuterRef("article_id"),
+        is_primary=True,
+        validation_status__in=decided,
+    ).exclude(
+        location_id=OuterRef("location_id"),
+        validation_status__in=accepted,
+    )
+    return ~Exists(disease_conflict) & ~Exists(location_conflict)
+
+
 @require_role(*Roles.ALL)
 def spread_map(request: HttpRequest) -> HttpResponse:
     """Halaman peta persebaran penyakit berbasis timeline (provinsi
@@ -4468,17 +4502,7 @@ def spread_map_data(request: HttpRequest) -> HttpResponse:
         )
         .filter(case_event_information_q())
         .exclude(article__processing_status=Article.ProcessingStatus.REJECTED)
-        .annotate(
-            reviewed_disease=Exists(ArticleDisease.objects.filter(
-                article_id=OuterRef("article_id"), disease_id=OuterRef("disease_id"),
-                is_primary=True, validation_status__in=reviewed_statuses,
-            )),
-            reviewed_location=Exists(ArticleLocation.objects.filter(
-                article_id=OuterRef("article_id"), location_id=OuterRef("location_id"),
-                is_primary=True, validation_status__in=reviewed_statuses,
-            )),
-        )
-        .filter(reviewed_disease=True, reviewed_location=True)
+        .filter(primary_review_consistent_q())
         .select_related(
             "article",
             "article__source",

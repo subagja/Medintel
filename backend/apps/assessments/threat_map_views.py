@@ -16,7 +16,7 @@ from .services.threat_map import (
     history_warning_queryset,
 )
 
-NEWS_PERIOD_CHOICES = (30, 90, 365)
+NEWS_PERIOD_CHOICES = (30, 90, 365, 0)  # 0 = semua waktu
 
 
 def _valid_uuid(value: str) -> str:
@@ -43,11 +43,11 @@ def threat_map_workspace(request: HttpRequest) -> HttpResponse:
         history_auto = show_history
     show_news = request.GET.get("berita", "1") != "0"
     try:
-        news_days = int(request.GET.get("periode", "90"))
+        news_days = int(request.GET.get("periode", "365"))
     except ValueError:
-        news_days = 90
+        news_days = 365
     if news_days not in NEWS_PERIOD_CHOICES:
-        news_days = 90
+        news_days = 365
 
     disease_choices = Disease.objects.filter(
         primary_signals__early_warnings__is_current=True,
