@@ -11,8 +11,12 @@ from .models import EarlyWarning
 from .services.threat_map import (
     LEVEL_SEVERITY,
     active_warning_queryset,
+    build_news_intensity,
     build_threat_map_dataset,
+    history_warning_queryset,
 )
+
+NEWS_PERIOD_CHOICES = (30, 90, 365)
 
 
 def _valid_uuid(value: str) -> str:
@@ -25,9 +29,32 @@ def _valid_uuid(value: str) -> str:
 @require_role(*Roles.ALL)
 def threat_map_workspace(request: HttpRequest) -> HttpResponse:
     all_active = active_warning_queryset()
+    active_count = all_active.count()
+    history_count = history_warning_queryset().count()
+
+    # Riwayat: "1" tampilkan, "0" sembunyikan, kosong = otomatis
+    # (ditampilkan bila tidak ada peringatan aktif sama sekali).
+    history_param = request.GET.get("riwayat", "")
+    if history_param in ("0", "1"):
+        show_history = history_param == "1"
+        history_auto = False
+    else:
+        show_history = active_count == 0 and history_count > 0
+        history_auto = show_history
+    show_news = request.GET.get("berita", "1") != "0"
+    try:
+        news_days = int(request.GET.get("periode", "90"))
+    except ValueError:
+        news_days = 90
+    if news_days not in NEWS_PERIOD_CHOICES:
+        news_days = 90
+
     disease_choices = Disease.objects.filter(
         primary_signals__early_warnings__is_current=True,
-        primary_signals__early_warnings__status=EarlyWarning.Status.ISSUED,
+        primary_signals__early_warnings__status__in=(
+            EarlyWarning.Status.ISSUED,
+            EarlyWarning.Status.CLOSED,
+        ),
     ).distinct().order_by("name")
 
     selected_disease = _valid_uuid(request.GET.get("disease", ""))
@@ -44,7 +71,25 @@ def threat_map_workspace(request: HttpRequest) -> HttpResponse:
         filtered = filtered.filter(level=selected_level)
 
     warnings = list(filtered)
+    if show_history:
+        history = history_warning_queryset()
+        if selected_disease:
+            history = history.filter(signal__primary_disease_id=selected_disease)
+        if selected_level:
+            history = history.filter(level=selected_level)
+        warnings += list(history)
     dataset = build_threat_map_dataset(warnings)
+
+    from django.utils.dateparse import parse_datetime
+    from django.utils import timezone as django_timezone
+
+    for item in dataset.warnings:
+        issued_dt = parse_datetime(item["issued_at"])
+        item["issued_at_display"] = (
+            django_timezone.localtime(issued_dt).strftime("%d %b %Y %H:%M")
+            if issued_dt
+            else item["issued_at"]
+        )
 
     selected_warning_id = _valid_uuid(request.GET.get("warning", ""))
     selected_warning = next(
@@ -56,10 +101,26 @@ def threat_map_workspace(request: HttpRequest) -> HttpResponse:
         dataset.warnings[0] if dataset.warnings else None,
     )
 
-    highest_province = dataset.provinces[0] if dataset.provinces else None
+    active_items = [item for item in dataset.warnings if item["is_active"]]
+    highest_province = next(
+        (
+            province
+            for province in dataset.provinces
+            if any(item["is_active"] for item in province["warnings"])
+        ),
+        None,
+    )
+    news = (
+        build_news_intensity(days=news_days, disease_id=selected_disease)
+        if show_news
+        else {"days": news_days, "provinces": [], "article_total": 0}
+    )
     summary = {
-        "active": len(dataset.warnings),
-        "provinces": len(dataset.provinces),
+        "active": len(active_items),
+        "history": len(dataset.warnings) - len(active_items),
+        "news_articles": news["article_total"],
+        "news_provinces": len(news["provinces"]),
+        "provinces": sum(1 for p in dataset.provinces if p["is_active"]),
         "highest_level": (
             highest_province["level_label"]
             if highest_province
@@ -106,5 +167,11 @@ def threat_map_workspace(request: HttpRequest) -> HttpResponse:
             "provinces": dataset.provinces,
             "unmapped_warnings": dataset.unmapped_warnings,
             "summary": summary,
+            "news": news,
+            "news_period_choices": NEWS_PERIOD_CHOICES,
+            "show_history": show_history,
+            "history_auto": history_auto,
+            "history_total": history_count,
+            "show_news": show_news,
         },
     )

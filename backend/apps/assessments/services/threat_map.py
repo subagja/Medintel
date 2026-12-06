@@ -124,6 +124,9 @@ def _warning_item(
         "latitude": _coordinate(location.latitude),
         "longitude": _coordinate(location.longitude),
         "issued_at": warning.issued_at.isoformat(),
+        "status": warning.status,
+        "status_label": warning.get_status_display(),
+        "is_active": warning.status == EarlyWarning.Status.ISSUED,
         "article_count": len(signal.signal_articles.all()),
         "sources": sorted(sources),
         "warning_url": (
@@ -163,30 +166,45 @@ def build_threat_map_dataset(
                 "level": item["level"],
                 "level_label": item["level_label"],
                 "severity": item["severity"],
+                "is_active": item.get("is_active", True),
+                "active_count": 0,
                 "warning_count": 0,
                 "diseases": set(),
                 "warnings": [],
             },
         )
         group["warning_count"] += 1
+        item_active = item.get("is_active", True)
+        if item_active:
+            group["active_count"] += 1
         group["diseases"].add(item["disease"])
         group["warnings"].append(item)
 
-        if item["severity"] > group["severity"]:
+        # Peringatan aktif selalu menentukan warna wilayah; riwayat
+        # (ditutup) hanya dipakai bila wilayah tidak punya yang aktif.
+        if (item_active, item["severity"]) > (
+            group["is_active"], group["severity"]
+        ):
             group["level"] = item["level"]
             group["level_label"] = item["level_label"]
             group["severity"] = item["severity"]
+            group["is_active"] = item_active
 
     provinces = []
     for group in province_groups.values():
         group["diseases"] = sorted(group["diseases"])
         group["warnings"].sort(
-            key=lambda item: (-item["severity"], item["code"])
+            key=lambda item: (
+                not item.get("is_active", True),
+                -item["severity"],
+                item["code"],
+            )
         )
         provinces.append(group)
 
     provinces.sort(
         key=lambda item: (
+            not item["is_active"],
             -item["severity"],
             -item["warning_count"],
             item["name"],
@@ -198,3 +216,121 @@ def build_threat_map_dataset(
         provinces=provinces,
         unmapped_warnings=unmapped_items,
     )
+
+
+def history_warning_queryset():
+    """Peringatan dini versi terakhir yang sudah ditutup.
+
+    Dipakai sebagai lapisan "riwayat" di Peta Ancaman supaya peringatan
+    yang pernah diterbitkan tetap terlihat; tidak mengubah datanya.
+    """
+    return EarlyWarning.objects.filter(
+        is_current=True,
+        status=EarlyWarning.Status.CLOSED,
+    ).select_related(
+        "assessment",
+        "signal__primary_disease",
+        "signal__primary_location",
+        "signal__primary_location__parent",
+        "signal__primary_location__parent__parent",
+        "signal__primary_location__parent__parent__parent",
+    ).prefetch_related(
+        "signal__signal_articles__article__source",
+    ).order_by("-issued_at")
+
+
+def build_news_intensity(*, days: int = 90, disease_id: str = "") -> dict:
+    """Hitung artikel tervalidasi per provinsi dalam ``days`` hari terakhir.
+
+    Ini lapisan konteks pemberitaan, bukan peringatan: angka = jumlah
+    artikel OSINT tervalidasi yang lokasi utamanya berada di provinsi
+    tersebut. Tanggal memakai published_at, atau crawled_at bila kosong.
+    """
+    from datetime import timedelta
+
+    from django.db.models import Q
+    from django.db.models.functions import Coalesce
+    from django.utils import timezone
+
+    from apps.articles.models import Article
+    from apps.entities.models import ArticleDisease, ArticleLocation
+    from ..models import ArticleValidationAssessment
+
+    since = timezone.now() - timedelta(days=days)
+    links = (
+        ArticleLocation.objects.filter(
+            is_primary=True,
+            location__country_code="ID",
+            article__validation_assessment__validation_status=(
+                ArticleValidationAssessment.ValidationStatus.VALIDATED
+            ),
+        )
+        .exclude(article__processing_status=Article.ProcessingStatus.REJECTED)
+        .annotate(
+            article_date=Coalesce("article__published_at", "article__crawled_at"),
+        )
+        .filter(Q(article_date__gte=since) | Q(article_date__isnull=True))
+        .select_related(
+            "location",
+            "location__parent",
+            "location__parent__parent",
+            "location__parent__parent__parent",
+        )
+    )
+    if disease_id:
+        links = links.filter(
+            article__article_diseases__disease_id=disease_id,
+            article__article_diseases__is_primary=True,
+        )
+
+    links = list(links)
+    article_ids = {link.article_id for link in links}
+    diseases_by_article: dict = {}
+    for row in ArticleDisease.objects.filter(
+        article_id__in=article_ids, is_primary=True,
+    ).values("article_id", "disease__name"):
+        diseases_by_article.setdefault(row["article_id"], set()).add(
+            row["disease__name"]
+        )
+
+    province_cache: dict = {}
+    groups: dict = {}
+    for link in links:
+        if link.location_id not in province_cache:
+            province_cache[link.location_id] = resolve_province(link.location)
+        province = province_cache[link.location_id]
+        if province is None:
+            continue
+        key = normalize_province_name(province.name)
+        group = groups.setdefault(
+            key,
+            {
+                "key": key,
+                "name": province.name,
+                "article_ids": set(),
+                "diseases": {},
+            },
+        )
+        if link.article_id in group["article_ids"]:
+            continue
+        group["article_ids"].add(link.article_id)
+        for name in diseases_by_article.get(link.article_id, ()):
+            group["diseases"][name] = group["diseases"].get(name, 0) + 1
+
+    provinces = []
+    for group in groups.values():
+        top = sorted(group["diseases"].items(), key=lambda kv: (-kv[1], kv[0]))
+        provinces.append(
+            {
+                "key": group["key"],
+                "name": group["name"],
+                "article_count": len(group["article_ids"]),
+                "top_diseases": [name for name, _ in top[:3]],
+            }
+        )
+    provinces.sort(key=lambda item: (-item["article_count"], item["name"]))
+    return {
+        "days": days,
+        "provinces": provinces,
+        "article_total": sum(item["article_count"] for item in provinces),
+    }
