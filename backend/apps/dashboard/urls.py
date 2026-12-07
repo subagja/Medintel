@@ -213,6 +213,11 @@ urlpatterns = [
         name="source-update",
     ),
     path(
+        "sumber-osint/<int:source_id>/crawling/",
+        views.source_toggle_crawling,
+        name="source-toggle-crawling",
+    ),
+    path(
         "sumber-osint/<int:source_id>/url-awal/tambah/",
         views.source_seed_create,
         name="source-seed-create",

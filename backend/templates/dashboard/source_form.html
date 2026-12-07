@@ -112,22 +112,6 @@
                         {{ form.source_type.errors }}
                     </div>
 
-                    <div class="form-check mb-3">
-                        {{ form.is_active }}
-                        <label class="form-check-label">
-                            {{ form.is_active.label }}
-                        </label>
-                        {{ form.is_active.errors }}
-                    </div>
-
-                    <div class="form-check mb-3">
-                        {{ form.is_verified }}
-                        <label class="form-check-label">
-                            {{ form.is_verified.label }}
-                        </label>
-                        {{ form.is_verified.errors }}
-                    </div>
-
                     <div class="mb-3">
                         <label class="form-label">
                             {{ form.verification_notes.label }}
@@ -149,21 +133,33 @@
                 </div>
 
                 <div class="card-body">
-                    <div class="form-check mb-3">
-                        {{ form.crawl_enabled }}
-                        <label class="form-check-label">
-                            {{ form.crawl_enabled.label }}
-                        </label>
-                        <div class="form-hint">
-                            Crawler hanya dapat diaktifkan untuk sumber aktif
-                            yang telah diverifikasi.
-                        </div>
-                        {{ form.crawl_enabled.errors }}
-                    </div>
 
+                    <input type="hidden" name="crawl_switch" value="1">
+                    <label class="form-check form-switch mb-1">
+                        {{ form.use_for_crawling }}
+                        <span class="form-check-label fw-semibold">{{ form.use_for_crawling.label }}</span>
+                    </label>
+                    <div class="form-hint mb-3">Menyalakan saklar ini menandai sumber sebagai aktif, terverifikasi, dan ikut crawling. Mematikannya hanya menghentikan crawling.</div>
+                    {{ form.crawl_enabled.errors }}
                     <div class="alert alert-info py-2 small">URL awal dan pola URL standar dibuat otomatis saat disimpan bila belum ada. Atur manual di halaman detail sumber hanya bila perlu.</div>
                     <details class="mb-3"{% if form.allow_subdomains.errors or form.crawl_strategy.errors or form.max_articles_per_run.errors or form.request_delay_seconds.errors or form.request_timeout_seconds.errors or form.user_agent.errors %} open{% endif %}>
                         <summary class="fw-semibold mb-3" style="cursor:pointer">Pengaturan lanjutan</summary>
+                        <div class="text-secondary small mb-2">Status rinci (biasanya cukup lewat saklar di atas)</div>
+                        <div class="form-check mb-3">
+                            {{ form.is_active }}
+                            <label class="form-check-label">
+                                {{ form.is_active.label }}
+                            </label>
+                            {{ form.is_active.errors }}
+                        </div>
+                        <div class="form-check mb-3">
+                            {{ form.is_verified }}
+                            <label class="form-check-label">
+                                {{ form.is_verified.label }}
+                            </label>
+                            {{ form.is_verified.errors }}
+                        </div>
+
                         <div class="form-check mb-3">
                             {{ form.allow_subdomains }}
                             <label class="form-check-label">

@@ -666,3 +666,99 @@ class SourceCreateViewTests(TestCase):
             ).count(),
             1,
         )
+
+
+class SourceCrawlSwitchTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_superuser(
+            username="admin-switch-test",
+            email="admin-switch@example.com",
+            password="test-password",
+        )
+        self.client.force_login(self.user)
+
+    def form_data(self, **overrides):
+        data = {
+            "name": "Media Saklar",
+            "code": "media-saklar",
+            "domain": "saklar.example",
+            "base_url": "https://saklar.example",
+            "source_type": Source.SourceType.LOCAL_MEDIA,
+            "verification_notes": "",
+            "crawl_strategy": Source.CrawlStrategy.HTML,
+            "max_articles_per_run": "50",
+            "request_delay_seconds": "1.0",
+            "request_timeout_seconds": "20",
+            "user_agent": "",
+            "crawler_notes": "",
+            "crawl_switch": "1",
+        }
+        data.update(overrides)
+        return data
+
+    def test_switch_on_sets_all_three_flags(self):
+        form = SourceForm(data=self.form_data(use_for_crawling="on"))
+        self.assertTrue(form.is_valid(), form.errors)
+        source = form.save()
+        self.assertTrue(source.is_active)
+        self.assertTrue(source.is_verified)
+        self.assertTrue(source.crawl_enabled)
+
+    def test_switch_off_only_stops_crawling(self):
+        form = SourceForm(
+            data=self.form_data(is_active="on", is_verified="on")
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+        source = form.save()
+        self.assertTrue(source.is_active)
+        self.assertTrue(source.is_verified)
+        self.assertFalse(source.crawl_enabled)
+
+    def test_switch_initial_reflects_existing_source(self):
+        form = SourceForm(data=self.form_data(use_for_crawling="on"))
+        self.assertTrue(form.is_valid(), form.errors)
+        source = form.save()
+        self.assertTrue(SourceForm(instance=source)["use_for_crawling"].initial)
+
+    def test_list_toggle_enables_and_disables(self):
+        source = Source.objects.create(
+            name="Media Toggle",
+            code="media-toggle",
+            domain="toggle.example",
+            base_url="https://toggle.example",
+            source_type=Source.SourceType.LOCAL_MEDIA,
+        )
+        url = reverse(
+            "dashboard:source-toggle-crawling",
+            kwargs={"source_id": source.id},
+        )
+        response = self.client.post(url, {"enable": "1"})
+        self.assertRedirects(
+            response,
+            reverse("dashboard:source-list"),
+            fetch_redirect_response=False,
+        )
+        source.refresh_from_db()
+        self.assertTrue(source.is_active)
+        self.assertTrue(source.is_verified)
+        self.assertTrue(source.crawl_enabled)
+        self.assertTrue(check_source_crawl_readiness(source).is_ready)
+
+        self.client.post(url, {"enable": "0"})
+        source.refresh_from_db()
+        self.assertTrue(source.is_active)
+        self.assertFalse(source.crawl_enabled)
+
+    def test_list_toggle_requires_post(self):
+        source = Source.objects.create(
+            name="Media Toggle Get",
+            code="media-toggle-get",
+            domain="toggle-get.example",
+            base_url="https://toggle-get.example",
+            source_type=Source.SourceType.LOCAL_MEDIA,
+        )
+        url = reverse(
+            "dashboard:source-toggle-crawling",
+            kwargs={"source_id": source.id},
+        )
+        self.assertEqual(self.client.get(url).status_code, 405)

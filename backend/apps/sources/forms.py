@@ -8,8 +8,36 @@ from .models import (
 
 
 class SourceForm(forms.ModelForm):
+    # Saklar tunggal: menyalakan Aktif + Terverifikasi + Crawler sekaligus.
+    # Hanya berlaku bila form mengirim penanda ``crawl_switch`` (form UI);
+    # tanpa penanda, tiga centang rinci dipakai apa adanya.
+    use_for_crawling = forms.BooleanField(
+        required=False,
+        label="Gunakan untuk crawling",
+        widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        instance = self.instance
+        self.fields["use_for_crawling"].initial = bool(
+            instance
+            and instance.pk
+            and instance.is_active
+            and instance.is_verified
+            and instance.crawl_enabled
+        )
+
     def clean(self):
         cleaned_data = super().clean()
+
+        if self.data.get("crawl_switch") == "1":
+            if cleaned_data.get("use_for_crawling"):
+                cleaned_data["is_active"] = True
+                cleaned_data["is_verified"] = True
+                cleaned_data["crawl_enabled"] = True
+            else:
+                cleaned_data["crawl_enabled"] = False
 
         crawl_enabled = cleaned_data.get("crawl_enabled")
         is_active = cleaned_data.get("is_active")

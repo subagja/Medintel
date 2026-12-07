@@ -3888,6 +3888,36 @@ def source_create(request: HttpRequest) -> HttpResponse:
 
 
 @require_role(Roles.ADMIN)
+@require_POST
+def source_toggle_crawling(request: HttpRequest, source_id: int) -> HttpResponse:
+    """Saklar cepat dari daftar sumber: pakai / berhenti pakai untuk crawling."""
+    source = get_object_or_404(Source, id=source_id)
+    if request.POST.get("enable") == "1":
+        source.is_active = True
+        source.is_verified = True
+        source.crawl_enabled = True
+        source.save(update_fields=["is_active", "is_verified", "crawl_enabled", "updated_at"])
+        apply_default_crawl_rules(source)
+        readiness = check_source_crawl_readiness(source)
+        if readiness.is_ready:
+            messages.success(request, f"{source.name} dipakai untuk crawling.")
+        else:
+            messages.warning(
+                request,
+                f"{source.name} diaktifkan, tetapi belum siap: "
+                + " ".join(readiness.errors),
+            )
+    else:
+        source.crawl_enabled = False
+        source.save(update_fields=["crawl_enabled", "updated_at"])
+        messages.success(request, f"{source.name} tidak lagi dipakai untuk crawling.")
+    next_url = request.POST.get("next", "")
+    if next_url.startswith("/") and not next_url.startswith("//"):
+        return redirect(next_url)
+    return redirect("dashboard:source-list")
+
+
+@require_role(Roles.ADMIN)
 def source_update(
     request: HttpRequest,
     source_id: int,

@@ -306,6 +306,19 @@ Sumber OSINT | MEDINTEL OSINT
                             {% if source.last_crawled_at %}{{ source.last_crawled_at|date:"d M Y H:i" }}{% else %}<span class="text-secondary">Belum pernah</span>{% endif %}
                         </td>
                         <td class="text-end text-nowrap">
+                            {% if request.user|has_role:"Admin" %}
+                                <form method="post" action="{% url 'dashboard:source-toggle-crawling' source.id %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                    {% if source.is_active and source.is_verified and source.crawl_enabled %}
+                                        <input type="hidden" name="enable" value="0">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary" title="Berhenti memakai sumber ini untuk crawling">Hentikan</button>
+                                    {% else %}
+                                        <input type="hidden" name="enable" value="1">
+                                        <button type="submit" class="btn btn-sm btn-outline-success" title="Tandai aktif, terverifikasi, dan ikut crawling">Pakai</button>
+                                    {% endif %}
+                                </form>
+                            {% endif %}
                             <a href="{% url 'dashboard:source-detail' source.id %}" class="btn btn-sm btn-outline-primary">Detail</a>
                             <a href="{{ source.base_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-ghost-secondary" title="Buka situs">&#8599;</a>
                         </td>
