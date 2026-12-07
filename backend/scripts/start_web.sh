@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Service web MEDINTEL: migrasi database lalu jalankan gunicorn.
+# Service web Episteme-ID: migrasi database lalu jalankan gunicorn.
 set -eu
 
 cd "$(dirname "$0")/.."

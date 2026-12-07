@@ -146,7 +146,7 @@ EMAIL_BACKEND = os.getenv(
 )
 DEFAULT_FROM_EMAIL = os.getenv(
     "DEFAULT_FROM_EMAIL",
-    "medintel@localhost",
+    "episteme-id@localhost",
 )
 # Dipakai untuk membuat link lengkap (bukan relatif) di isi email.
 SITE_BASE_URL = os.getenv(

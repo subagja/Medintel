@@ -163,7 +163,7 @@ class IntelligenceRecommendationWorkspaceTests(TestCase):
         self.assertContains(response, "Rekomendasi Intelijen")
         self.assertContains(response, f'href="{self.url}"', html=False)
         self.assertContains(response, self.signal.code)
-        self.assertContains(response, "MEDINTEL mendukung keputusan analis")
+        self.assertContains(response, "Episteme-ID mendukung keputusan analis")
 
     def test_unconfirmed_assessment_cannot_create_recommendation(self):
         response = self._create()

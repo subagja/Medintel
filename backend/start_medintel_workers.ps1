@@ -1,5 +1,5 @@
 
-# MEDINTEL - Worker Launcher
+# Episteme-ID - Worker Launcher
 $backend = $PSScriptRoot
 $python = Join-Path $backend "..\venv\Scripts\python.exe"
 
@@ -17,4 +17,4 @@ Start-Process powershell.exe `
     -WorkingDirectory $backend `
     -ArgumentList "-NoExit", "-Command", "& '$python' manage.py run_integrated_processing_worker --interval 5 --recover-stale"
 
-Write-Host "Worker MEDINTEL berhasil dijalankan."
+Write-Host "Worker Episteme-ID berhasil dijalankan."

@@ -63,7 +63,7 @@ INDICATOR_TYPES = [
 
 
 class Command(BaseCommand):
-    help = "Mengisi master awal tipe indikator MedIntel."
+    help = "Mengisi master awal tipe indikator Episteme-ID."
 
     def handle(self, *args, **options):
         created_count = 0

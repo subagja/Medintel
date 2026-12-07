@@ -1,4 +1,4 @@
-# Image MEDINTEL v2, dipakai service web dan worker.
+# Image Episteme-ID v2, dipakai service web dan worker.
 # Web  : perintah bawaan (scripts/start_web.sh)
 # Worker: ganti perintah start menjadi "bash scripts/start_workers.sh"
 FROM python:3.11-slim

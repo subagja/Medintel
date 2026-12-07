@@ -1,4 +1,4 @@
-# Deploy MEDINTEL v2 (online)
+# Deploy Episteme-ID v2 (online)
 
 Satu image Docker (`backend/Dockerfile`) dipakai dua service:
 

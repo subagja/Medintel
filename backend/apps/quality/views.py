@@ -99,7 +99,7 @@ def quality_evaluation_workspace(request: HttpRequest) -> HttpResponse:
     snapshot_form = SnapshotForm(
         initial={
             "snapshot_title": (
-                f"Evaluasi MedIntel {period_start:%d-%m-%Y} s.d. "
+                f"Evaluasi Episteme-ID {period_start:%d-%m-%Y} s.d. "
                 f"{period_end:%d-%m-%Y}"
             )
         }

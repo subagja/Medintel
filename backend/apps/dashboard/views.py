@@ -5404,7 +5404,7 @@ def report_archive_export_pdf(request: HttpRequest) -> HttpResponse:
     styles = getSampleStyleSheet()
     story = []
 
-    story.append(Paragraph("MEDINTEL OSINT", styles["Title"]))
+    story.append(Paragraph("Episteme-ID OSINT", styles["Title"]))
     story.append(
         Paragraph(f"Arsip {label}", styles["Heading2"])
     )

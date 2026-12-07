@@ -401,4 +401,4 @@ class ExecutiveDashboardTests(TestCase):
 
         # Disclaimer kini satu kali di footer global (base.html).
         self.assertContains(response, "tidak menetapkan KLB")
-        self.assertContains(response, "MEDINTEL mendukung keputusan analis")
+        self.assertContains(response, "Episteme-ID mendukung keputusan analis")

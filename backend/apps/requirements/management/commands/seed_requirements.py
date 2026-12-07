@@ -119,7 +119,7 @@ REQUIREMENTS = [
 
 
 class Command(BaseCommand):
-    help = "Mengisi kebutuhan intelijen awal MedIntel."
+    help = "Mengisi kebutuhan intelijen awal Episteme-ID."
 
     def handle(self, *args, **options):
         requirement_count = 0

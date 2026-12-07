@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Worker latar MEDINTEL untuk Railway (service terpisah dari web).
+# Worker latar Episteme-ID untuk Railway (service terpisah dari web).
 # Menjalankan worker koleksi (termasuk jadwal koleksi) dan worker
 # Klasifikasi & Ekstraksi terpadu. Bila salah satu berhenti, skrip keluar
 # dengan kode gagal agar Railway me-restart service-nya.

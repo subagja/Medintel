@@ -122,12 +122,12 @@ def _send_email_notifications(*, recipients, title, body, link_url):
 
     try:
         send_mail(
-            subject=f"[MedIntel OSINT] {title}",
+            subject=f"[Episteme-ID OSINT] {title}",
             message="\n".join(message_lines),
             from_email=getattr(
                 settings,
                 "DEFAULT_FROM_EMAIL",
-                "medintel@localhost",
+                "episteme-id@localhost",
             ),
             recipient_list=email_addresses,
             fail_silently=True,

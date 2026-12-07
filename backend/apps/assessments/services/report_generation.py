@@ -192,7 +192,7 @@ def generate_signal_section_draft(*, signal: Signal) -> GeneratedSectionDraft:
     )
 
     upaya = (
-        "Tim analis MedIntel terus melakukan monitoring terhadap perkembangan "
+        "Tim analis Episteme-ID terus melakukan monitoring terhadap perkembangan "
         f"{signal.primary_disease.name} di {signal.primary_location.name}, "
         "memutakhirkan bukti dari media online berbasis artikel/web dan situs "
         "resmi, serta mencatat kesenjangan informasi yang masih memerlukan "

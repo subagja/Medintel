@@ -277,7 +277,7 @@ SURVEILLANCE_DISEASES = (
 class Command(BaseCommand):
     help = (
         "Mengisi daftar kerja penyakit menular "
-        "untuk surveilans MedIntel."
+        "untuk surveilans Episteme-ID."
     )
 
     @transaction.atomic
@@ -288,12 +288,12 @@ class Command(BaseCommand):
                 defaults={
                     "name": (
                         "Daftar Kerja Surveilans "
-                        "Penyakit Menular MedIntel"
+                        "Penyakit Menular Episteme-ID"
                     ),
                     "legal_basis": (
                         "Rangkuman cakupan surveilans "
                         "Kementerian Kesehatan yang "
-                        "diberikan untuk pengembangan MedIntel"
+                        "diberikan untuk pengembangan Episteme-ID"
                     ),
                     "document_number": "",
                     "document_year": None,

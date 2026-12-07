@@ -1,4 +1,4 @@
-"""Membuat akun uji operasional untuk setiap role MedIntel."""
+"""Membuat akun uji operasional untuk setiap role Episteme-ID."""
 
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ ROLE_USERS = (
     RoleUserSeed(
         username="medintel_admin",
         first_name="Admin",
-        last_name="MedIntel",
+        last_name="Episteme-ID",
         email="admin@medintel.test",
         role=Roles.ADMIN,
         is_staff=True,
@@ -37,21 +37,21 @@ ROLE_USERS = (
     RoleUserSeed(
         username="medintel_analyst",
         first_name="Analis",
-        last_name="MedIntel",
+        last_name="Episteme-ID",
         email="analyst@medintel.test",
         role=Roles.ANALYST,
     ),
     RoleUserSeed(
         username="medintel_reviewer",
         first_name="Reviewer",
-        last_name="MedIntel",
+        last_name="Episteme-ID",
         email="reviewer@medintel.test",
         role=Roles.REVIEWER,
     ),
     RoleUserSeed(
         username="medintel_viewer",
         first_name="Viewer",
-        last_name="MedIntel",
+        last_name="Episteme-ID",
         email="viewer@medintel.test",
         role=Roles.VIEWER,
     ),
@@ -60,7 +60,7 @@ ROLE_USERS = (
 
 class Command(BaseCommand):
     help = (
-        "Membuat satu akun aktif untuk setiap role MedIntel tanpa "
+        "Membuat satu akun aktif untuk setiap role Episteme-ID tanpa "
         "mengubah akun pengguna lain."
     )
 

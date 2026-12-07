@@ -16,7 +16,7 @@ from apps.sources.models import Source
 
 
 DEFAULT_USER_AGENT = (
-    "Mozilla/5.0 (compatible; MedIntelBot/1.0; "
+    "Mozilla/5.0 (compatible; EpistemeIDBot/1.0; "
     "Medical Intelligence Surveillance Research)"
 )
 

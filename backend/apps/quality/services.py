@@ -474,7 +474,7 @@ def build_bab4_narrative(report):
     paragraphs = [
         (
             f"Pada periode {report['period_start']} sampai {report['period_end']}, "
-            f"MedIntel memeriksa {display('collection_candidates')} kandidat URL dan "
+            f"Episteme-ID memeriksa {display('collection_candidates')} kandidat URL dan "
             f"menghasilkan {display('collection_created')} artikel baru. Yield artikel "
             f"baru tercatat {display('collection_yield_rate')}, sedangkan kegagalan "
             f"teknis pengambilan sebesar {display('collection_failure_rate')}."

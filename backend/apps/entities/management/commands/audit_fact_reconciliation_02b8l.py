@@ -28,7 +28,7 @@ def csv_safe(value):
 
 
 class Command(BaseCommand):
-    help = "Audit fakta MEDINTEL tanpa memperbarui data (02B8L)."
+    help = "Audit fakta Episteme-ID tanpa memperbarui data (02B8L)."
 
     def add_arguments(self, parser):
         parser.add_argument("--all", action="store_true", help="Periksa seluruh ArticleFact.")
