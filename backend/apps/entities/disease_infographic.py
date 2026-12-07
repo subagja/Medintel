@@ -297,7 +297,47 @@ def disease_explainer(disease) -> dict:
 
 # Foto asli berlisensi bebas (Wikimedia Commons; mayoritas domain publik CDC/NIAID).
 # Disimpan di static/img/diseases/photos/<code>.jpg setelah diunduh.
-DISEASE_PHOTO_CREDITS = {}
+def _credit(file_name: str, author: str, license_name: str, caption: str) -> dict:
+    return {
+        "caption": caption,
+        "author": author,
+        "license": license_name,
+        "source_url": f"https://commons.wikimedia.org/wiki/File:{file_name}",
+    }
+
+
+PD = "Domain publik"
+
+DISEASE_PHOTO_CREDITS = {
+    "antraks": _credit("Neutrophil_with_anthrax_copy.jpg", "Volker Brinkmann", "CC BY 2.5", "Neutrofil menelan bakteri antraks"),
+    "campak-rubella": _credit("Measles_rash_PHIL_4497_lores.jpg", "CDC", PD, "Ruam campak"),
+    "chikungunya": _credit("Aedes_albopictus_2.jpg", "James Gathany, CDC", PD, "Nyamuk Aedes albopictus"),
+    "covid-19": _credit("Novel_Coronavirus_SARS-CoV-2_(49597020648).jpg", "NIAID", "CC BY 2.0", "Virus SARS-CoV-2"),
+    "demam-berdarah-dengue": _credit("Aedes_aegypti_CDC9177.tif", "James Gathany, CDC", PD, "Nyamuk Aedes aegypti"),
+    "diare-akut-kolera": _credit("Vibrio_cholerae.jpg", "Dartmouth Electron Microscope Facility", PD, "Bakteri Vibrio cholerae"),
+    "difteri": _credit("Corynebacterium_diphtheriae_Gram_stain.jpg", "CDC", PD, "Bakteri Corynebacterium diphtheriae"),
+    "ebola-marburg": _credit("Ebola_virus_virion.jpg", "CDC/Cynthia Goldsmith", PD, "Virion virus Ebola"),
+    "filariasis": _credit("Elephantiasis_of_the_legs_due_to_filariasis._Hachijo-Kojima_Island.jpg", "Sakaori (pemindai)", PD, "Elefantiasis akibat filariasis"),
+    "flu-burung": _credit("H5N1_avian_influenza_virus_-_53844508209.jpg", "NIAID", "CC BY 2.0", "Virus influenza unggas H5N1"),
+    "hepatitis-b": _credit("Hepatitis_B_virus_01.png", "CDC/Dr. Erskine Palmer", PD, "Virus hepatitis B"),
+    "hepatitis-c": _credit("HCV_EM_picture_2.png", "Catanese, Kopp, Uryu dkk.", PD, "Virus hepatitis C"),
+    "hiv-aids-ims": _credit("HIV-infected_T_cell_(6813384933).jpg", "NIAID", "CC BY 2.0", "Sel T yang terinfeksi HIV"),
+    "rotavirus": _credit("Rotavirus_2.jpg", "Dr Graham Beards", "CC BY-SA 4.0", "Partikel rotavirus"),
+    "influenza-musiman": _credit("Influenza_Virus.jpg", "NIAID", "CC BY 2.0", "Virus influenza"),
+    "japanese-encephalitis": _credit("Culex_Tritaeniorhynchus_(14854579477).jpg", "Michael Wunderli", "CC BY 2.0", "Nyamuk Culex tritaeniorhynchus"),
+    "kusta": _credit("M_leprae_ziehl_nielsen2.jpg", "CDC", PD, "Bakteri Mycobacterium leprae"),
+    "leptospirosis": _credit("Leptospira_scanning_micrograph.jpg", "CDC/Rob Weyant", PD, "Bakteri Leptospira"),
+    "malaria": _credit("Anopheles_stephensi.jpeg", "Jim Gathany, CDC", PD, "Nyamuk Anopheles"),
+    "mpox": _credit("Monkeypox.jpg", "CDC", PD, "Lesi kulit mpox"),
+    "virus-nipah": _credit("Large_flying_foxes_(Pteropus_vampyrus)_in_flight_from_Pulau_Kalong_Rinca.jpg", "Charles J. Sharp", "CC BY-SA 4.0", "Kalong (Pteropus), reservoir virus Nipah"),
+    "virus-zika": _credit("Zika_EM_CDC_20541.png", "CDC/Cynthia Goldsmith", PD, "Virus Zika"),
+    "pertusis": _credit("Bordetella_pertussis.jpg", "CDC", PD, "Bakteri Bordetella pertussis"),
+    "polio-afp": _credit("Kenya_Polio_Vaccination_Launch_(9308090393).jpg", "USAID in Africa", PD, "Imunisasi polio"),
+    "rabies": _credit("Dog_with_rabies.jpg", "CDC/Barbara Andrews", PD, "Anjing dengan rabies"),
+    "sars-mers": _credit("MERS-CoV_electron_micrograph1.jpg", "Metcalfe, Goldsmith, Tamin (CDC)", PD, "Virus MERS-CoV"),
+    "schistosomiasis": _credit("Schistosoma_mansoni_trematodes.jpg", "CDC", PD, "Cacing Schistosoma mansoni"),
+    "tuberkulosis": _credit("TB_Culture.jpg", "CDC/Dr. George Kubica", PD, "Biakan Mycobacterium tuberculosis"),
+}
 
 
 def disease_photo(disease) -> dict | None:
