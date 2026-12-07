@@ -4,20 +4,27 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Masuk — MEDINTEL OSINT</title>
+    <title>Masuk — Episteme-ID OSINT</title>
 
     <link rel="stylesheet" href="{% static 'vendor/tabler/tabler.min.css' %}?v=1.4.0">
-    <link rel="stylesheet" href="{% static 'css/medintel.css' %}?v=20260814-4">
+    <link rel="stylesheet" href="{% static 'css/medintel.css' %}?v=20261207-1">
 </head>
 <body class="border-top-wide border-primary d-flex flex-column">
     <div class="page page-center">
         <div class="container container-tight py-4">
             <div class="text-center mb-4">
-                <img
-                    class="medintel-login-logo"
-                    src="{% static 'img/brand/medintel-login-transparent.png' %}"
-                    alt="MedIntel OSINT — Sistem Intelijen Medik Berbasis OSINT"
-                >
+                <div class="episteme-login-brand">
+                    <img
+                        class="episteme-login-icon"
+                        src="{% static 'img/brand/episteme-login-icon.png' %}"
+                        alt=""
+                        aria-hidden="true"
+                    >
+                    <div class="episteme-login-wordmark">
+                        <div class="episteme-login-name">Episteme-ID <span>OSINT</span></div>
+                        <div class="episteme-login-tagline">Sistem Intelijen Medik Berbasis OSINT</div>
+                    </div>
+                </div>
             </div>
 
             <form class="card card-md" method="post" action="{% url 'login' %}">

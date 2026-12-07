@@ -453,6 +453,36 @@ body {
     margin: 0 auto;
 }
 
+.episteme-login-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.9rem;
+    text-align: left;
+}
+
+.episteme-login-icon {
+    width: 4.5rem;
+    height: auto;
+    flex-shrink: 0;
+}
+
+.episteme-login-name {
+    color: #0f2547;
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1.05;
+}
+
+.episteme-login-name span {
+    color: #1f6fe5;
+}
+
+.episteme-login-tagline {
+    margin-top: 0.3rem;
+    color: #5b6b80;
+    font-size: 0.9rem;
+}
+
 @media (min-width: 992px) {
     body.medintel-sidebar-collapsed .medintel-sidebar {
         width: 4.25rem !important;
