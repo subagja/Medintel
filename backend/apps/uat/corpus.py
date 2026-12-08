@@ -172,7 +172,7 @@ ARTICLES = (
             "melakukan pemantauan jentik di permukiman warga."
         ),
         ai_category="case_event",
-        analyst=dict(category="case_event", admiralty=("B", 2), disease="demam-berdarah-dengue",
+        analyst=dict(category="case_event", admiralty=("C", 3), disease="demam-berdarah-dengue",
                      location="35.73", fact=dict(case_count=30, death_count=None, trend="stable")),
     ),
     _a(
@@ -184,7 +184,7 @@ ARTICLES = (
             "kematian. Warga diminta menguras penampungan air secara rutin."
         ),
         ai_category="case_event",
-        analyst=dict(category="case_event", admiralty=("B", 2), disease="demam-berdarah-dengue",
+        analyst=dict(category="case_event", admiralty=("C", 3), disease="demam-berdarah-dengue",
                      location="35.15", fact=dict(case_count=25, death_count=None, trend="stable")),
     ),
     _a(
@@ -197,7 +197,7 @@ ARTICLES = (
             "kecamatan dengan kasus terbanyak."
         ),
         ai_category="case_event",
-        analyst=dict(category="case_event", admiralty=("B", 2), disease="demam-berdarah-dengue",
+        analyst=dict(category="case_event", admiralty=("C", 3), disease="demam-berdarah-dengue",
                      location="35.15", fact=dict(case_count=58, death_count=None, trend="increasing")),
     ),
     _a(
@@ -209,7 +209,7 @@ ARTICLES = (
             "Dinas Kesehatan Kota Malang menyiagakan rumah sakit rujukan."
         ),
         ai_category="case_event",
-        analyst=dict(category="case_event", admiralty=("B", 2), disease="demam-berdarah-dengue",
+        analyst=dict(category="case_event", admiralty=("C", 3), disease="demam-berdarah-dengue",
                      location="35.73", fact=dict(case_count=61, death_count=1, trend="increasing")),
     ),
     # ---- Riwayat: peringatan yang sudah ditutup
@@ -223,7 +223,7 @@ ARTICLES = (
             "Kelambu berinsektisida dibagikan kepada warga."
         ),
         ai_category="case_event",
-        analyst=dict(category="case_event", admiralty=("A", 2), disease="malaria",
+        analyst=dict(category="case_event", admiralty=("C", 3), disease="malaria",
                      location="91.03", fact=dict(case_count=64, death_count=None, trend="increasing")),
     ),
     # ---- LT-01..05: latar, kotak masuk Validasi Artikel (bahan butir ahli)
@@ -295,7 +295,7 @@ ARTICLES = (
             "segera berobat bila demam."
         ),
         ai_category="case_event",
-        analyst=dict(category="case_event", admiralty=("A", 2), disease="leptospirosis",
+        analyst=dict(category="case_event", admiralty=("C", 3), disease="leptospirosis",
                      location="33.74", fact=dict(case_count=14, death_count=2, trend="unknown")),
     ),
     # ---- K-05 (UAT 05): sinyal rabies Kabupaten Jembrana (Agustus 2026) dan
@@ -311,7 +311,7 @@ ARTICLES = (
         url="https://balipost.com/news/2026/08/06/572064/Kasus-Rabies-di-Jembrana-Capai...html",
         title="Kasus Rabies di Jembrana Capai 54, Desa Diminta Intensifkan Pendataan HPR",
         ai_category="case_event",
-        analyst=dict(category="case_event", admiralty=("B", 2), disease="rabies",
+        analyst=dict(category="case_event", admiralty=("C", 3), disease="rabies",
                      location="51.01", fact=dict(
                          case_count=1, death_count=1, trend="spreading",
                          event_date="2026-08-06",
@@ -326,7 +326,7 @@ ARTICLES = (
         url="https://balipost.com/news/2026/11/02/593914/Kasus-Rabies-Jembrana-Turun,dari...html",
         title="Kasus Rabies Jembrana Turun, dari 116 Jadi 88",
         ai_category="case_event",
-        analyst=dict(category="case_event", admiralty=("B", 2), disease="rabies",
+        analyst=dict(category="case_event", admiralty=("C", 3), disease="rabies",
                      location="51.01", fact=dict(
                          case_count=2, death_count=None, trend="increasing",
                          event_date="2026-11-02",
@@ -344,7 +344,7 @@ ARTICLES = (
              "534-kasus-dbd-di-pekanbaru-hingga-juli-satu-orang-meninggal-dunia"),
         title="534 Kasus DBD di Pekanbaru hingga Juli, Satu Orang Meninggal Dunia",
         ai_category="case_event",
-        analyst=dict(category="case_event", admiralty=("B", 2), disease="demam-berdarah-dengue",
+        analyst=dict(category="case_event", admiralty=("C", 3), disease="demam-berdarah-dengue",
                      location="14.71", fact=dict(case_count=534, death_count=1, trend="increasing",
                                                  event_date="2026-08-13")),
     ),
@@ -358,7 +358,7 @@ ARTICLES = (
         url="https://balipost.com/news/2026/11/05/594721/Musim-Hujan,Masyarakat-Diimbau-Waspada...html",
         title="Musim Hujan, Masyarakat Diimbau Waspada DBD",
         ai_category="case_event",
-        analyst=dict(category="case_event", admiralty=("B", 2), disease="demam-berdarah-dengue",
+        analyst=dict(category="case_event", admiralty=("C", 3), disease="demam-berdarah-dengue",
                      location="51.71", fact=dict(case_count=193, death_count=None, trend="decreasing",
                                                  event_date="2026-10-31")),
     ),
@@ -371,7 +371,7 @@ ARTICLES = (
         url="https://antaranews.com/berita/5674955/jakbar-catat-1538-kasus-dbd-hingga-juli-2026",
         title="Jakbar catat 1.538 kasus DBD hingga Juli 2026",
         ai_category="case_event",
-        analyst=dict(category="case_event", admiralty=("B", 2), disease="demam-berdarah-dengue",
+        analyst=dict(category="case_event", admiralty=("C", 3), disease="demam-berdarah-dengue",
                      location="31.73", fact=dict(case_count=1538, death_count=None, trend="unknown",
                                                  event_date="2026-07-30")),
     ),
@@ -384,7 +384,7 @@ ARTICLES = (
             "diperiksa. Kondisi seluruh pasien dilaporkan membaik."
         ),
         ai_category="case_event",
-        analyst=dict(category="case_event", admiralty=("B", 3), disease="diare-akut",
+        analyst=dict(category="case_event", admiralty=("C", 3), disease="diare-akut",
                      location="32.03", fact=dict(case_count=18, death_count=None, trend="unknown")),
     ),
     # ---- K-04 (UAT 04): assessment selesai, rekomendasi BELUM diterapkan.
@@ -400,7 +400,7 @@ ARTICLES = (
         url="https://balipost.com/news/2026/08/09/572673/Bocah-7-Tahun-di-Bubunan...html",
         title="Bocah 7 Tahun di Bubunan Meninggal Diduga Suspek Rabies",
         ai_category="case_event",
-        analyst=dict(category="case_event", admiralty=("B", 3), disease="rabies",
+        analyst=dict(category="case_event", admiralty=("C", 3), disease="rabies",
                      location="51.08", fact=dict(case_count=1, death_count=1, trend="new_occurrence",
                                                  event_date="2026-08-07")),
     ),
@@ -416,7 +416,7 @@ ARTICLES = (
             "Pemerintah daerah menutup sementara lalu lintas ternak."
         ),
         ai_category="case_event",
-        analyst=dict(category="case_event", admiralty=("A", 2), disease="antraks",
+        analyst=dict(category="case_event", admiralty=("C", 3), disease="antraks",
                      location="33.21", fact=dict(case_count=12, death_count=2, trend="spreading")),
     ),
     # ---- LT-09: Peringatan Dini Tinggi sudah terbit, menunggu rekomendasi
@@ -430,7 +430,7 @@ ARTICLES = (
             "kecamatan dengan cakupan imunisasi rendah."
         ),
         ai_category="case_event",
-        analyst=dict(category="case_event", admiralty=("A", 2), disease="pertusis",
+        analyst=dict(category="case_event", admiralty=("C", 3), disease="pertusis",
                      location="32.04", fact=dict(case_count=22, death_count=1, trend="increasing")),
     ),
     # ---- LT-10: PD Waspada + rekomendasi disetujui, siap dibuat laporan
@@ -444,7 +444,7 @@ ARTICLES = (
             "menggencarkan gerakan satu rumah satu jumantik."
         ),
         ai_category="case_event",
-        analyst=dict(category="case_event", admiralty=("B", 2), disease="demam-berdarah-dengue",
+        analyst=dict(category="case_event", admiralty=("C", 3), disease="demam-berdarah-dengue",
                      location="32.75", fact=dict(case_count=75, death_count=None, trend="increasing")),
     ),
 

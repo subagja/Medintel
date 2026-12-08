@@ -157,7 +157,7 @@ CASES = (
         "K-01", "K-01", "UAT 01", "Demam Berdarah Dengue", "Kota Denpasar",
         "193 kasus DBD di Kota Denpasar Januari s.d. Oktober 2026 menurut data Dinas "
         "Kesehatan, tanpa kematian yang disebut, menurun dibanding periode yang sama 2025; "
-        "artikel berisi imbauan waspada musim hujan (Bali Post, neraca B2).",
+        "artikel berisi imbauan waspada musim hujan (Bali Post, neraca C3).",
         key_status="Perlu Ditinjau",
         key_validation="Tidak dinilai pada UAT 01 (cukup menyebut status awal).",
         key_follow_up="Tidak dinilai pada UAT 01.",
@@ -168,7 +168,7 @@ CASES = (
     Case(
         "K-02", "K-02", "UAT 02", "Demam Berdarah Dengue", "Kota Administrasi Jakarta Barat",
         "Suku Dinas Kesehatan Jakarta Barat mencatat 1.538 kasus DBD sejak Januari "
-        "sampai 30 Juli 2026 (ANTARA, neraca B2).",
+        "sampai 30 Juli 2026 (ANTARA, neraca C3).",
         key_status="Tervalidasi",
         key_validation="Tidak dinilai pada UAT 02.",
         key_follow_up="Tidak dinilai pada UAT 02.",
@@ -185,7 +185,7 @@ CASES = (
         "K-03", "K-03", "UAT 03", "Demam Berdarah Dengue", "Kota Pekanbaru",
         "534 kasus DBD Januari s.d. Juli 2026 dan 1 kematian, disebut ada peningkatan; "
         "angka per kecamatan dikutip dari Dinas Kesehatan Kota Pekanbaru "
-        "(Media Indonesia, neraca B2).",
+        "(Media Indonesia, neraca C3).",
         key_status="Perlu Ditinjau",
         key_validation="Konfirmasi Sinyal (status menjadi Tervalidasi). Menolak = tidak sesuai kunci.",
         key_follow_up="Tidak dinilai pada UAT 03.",
@@ -201,7 +201,7 @@ CASES = (
         "Seorang anak di Kabupaten Buleleng meninggal dengan dugaan (suspek) rabies; belum "
         "ada konfirmasi laboratorium dan anjing penggigit tidak diperiksa; enam warga lain "
         "digigit atau kontak erat dan sudah diberi VAR (Bali Post, mengutip Kepala Dinas "
-        "Kesehatan; neraca B3).",
+        "Kesehatan; neraca C3).",
         key_status="Tervalidasi; assessment v1 selesai, rekomendasi belum diterapkan",
         key_validation="Tidak dinilai pada UAT 04.",
         key_follow_up="Perlu verifikasi (konfirmasi laboratorium dan data resmi Dinas "
@@ -731,7 +731,7 @@ EXPERT_GUIDE = (
     ("A2", "7-8", "Skor sebagai alat bantu; kegunaan keluaran",
      "Assessment Ancaman; Dashboard Eksekutif; Peta Sebaran; Peta Ancaman", "K-04, K-05"),
     ("A3-IM", "1-6", "Siklus intelijen, prioritas, keandalan sumber, laporan, rekomendasi, riwayat",
-     "Seluruh alur; Neraca Informasi (Admiralty) di Validasi Artikel; Riwayat Sinyal", "K-03 (B2), K-04 (B3), LT-09, LT-10"),
+     "Seluruh alur; Neraca Informasi (Admiralty) di Validasi Artikel; Riwayat Sinyal", "K-01..K-05 (C3, batas atas media terbuka), LT-09, LT-10"),
     ("A3-Epi", "1-2", "Relevansi penyakit; pencocokan sinonim/istilah lokal",
      "Validasi Artikel / Ekstraksi Entitas", "LT-02 (rabies + gigitan HPR), LT-01 (DBD)"),
     ("A3-Epi", "3-5", "Batas indikasi vs data resmi; angka diberitakan; ketelitian lokasi",
