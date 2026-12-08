@@ -150,20 +150,20 @@ class Case:
     real: bool = True
 
 
-# K-02..K-05 adalah artikel nyata dari database penelitian; isi beritanya
+# K-01..K-05 adalah artikel nyata dari database penelitian; isi beritanya
 # dimuat dari berkas lokal (lihat apps/uat/corpus.py).
 CASES = (
     Case(
-        "K-01", "K-01", "UAT 01", "Chikungunya", "Kota Depok",
-        "Lima warga satu RW diduga chikungunya; hasil laboratorium belum keluar "
-        "(Warta Daerah, neraca C3).",
+        "K-01", "K-01", "UAT 01", "Demam Berdarah Dengue", "Kota Denpasar",
+        "193 kasus DBD di Kota Denpasar Januari s.d. Oktober 2026 menurut data Dinas "
+        "Kesehatan, tanpa kematian yang disebut, menurun dibanding periode yang sama 2025; "
+        "artikel berisi imbauan waspada musim hujan (Bali Post, neraca B2).",
         key_status="Perlu Ditinjau",
         key_validation="Tidak dinilai pada UAT 01 (cukup menyebut status awal).",
         key_follow_up="Tidak dinilai pada UAT 01.",
-        key_location_level="Kabupaten/Kota (Kota Depok, Jawa Barat)",
-        key_notes="Ditemukan lewat pencarian 'chikungunya' atau 'Depok', filter status "
+        key_location_level="Kabupaten/Kota (Kota Denpasar, Bali)",
+        key_notes="Ditemukan lewat pencarian 'DBD Denpasar' atau 'Denpasar', filter status "
                   "Perlu Ditinjau, atau filter tanggal terbit {pub:K-01}.",
-        real=False,
     ),
     Case(
         "K-02", "K-02", "UAT 02", "Demam Berdarah Dengue", "Kota Administrasi Jakarta Barat",
@@ -259,7 +259,7 @@ def _status_label(signal):
 
 
 # Kata kunci pencarian K-01 (penyakit, wilayah).
-K01_SEARCH = ("chikungunya", "depok")
+K01_SEARCH = ("dbd", "denpasar")
 
 
 def check_uat01():
@@ -428,7 +428,7 @@ UAT_SCENARIOS = (
         "UAT 01", "Menemukan dan Membuka Indikasi",
         "Menilai apakah peserta dapat menemukan indikasi tertentu dan memahami status awalnya.",
         "K-01",
-        "Temukan indikasi mengenai Chikungunya di Kota Depok yang terbit pada {pub:K-01}, "
+        "Temukan indikasi mengenai DBD di Kota Denpasar yang terbit pada {pub:K-01}, "
         "lalu buka rinciannya. Sebutkan status indikasi tersebut saat ini.",
         (
             "Kasus yang dibuka adalah K-01 ({sig:K-01}) pada salinan kerja peserta.",

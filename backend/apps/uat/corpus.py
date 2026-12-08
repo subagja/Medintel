@@ -348,19 +348,19 @@ ARTICLES = (
                      location="14.71", fact=dict(case_count=534, death_count=1, trend="increasing",
                                                  event_date="2026-08-13")),
     ),
-    # ---- K-01 (UAT 01): sinyal Perlu Ditinjau yang harus ditemukan peserta
-    _a(
-        key="K-01", source="uat-warta", days_ago=5, stage="signal",
-        title="Lima warga Depok diduga terserang chikungunya",
-        content=(
-            "DEPOK - Lima warga di satu RW di Kota Depok diduga terserang "
-            "chikungunya setelah mengalami demam dan nyeri sendi. Puskesmas "
-            "setempat belum memastikan diagnosis karena hasil laboratorium "
-            "belum keluar."
-        ),
+    # ---- K-01 (UAT 01): sinyal DBD Kota Denpasar Perlu Ditinjau yang harus
+    # ditemukan peserta (193 kasus Januari-Oktober 2026, tanpa kematian,
+    # menurun dibanding periode yang sama 2025).
+    _real(
+        key="K-01", source="bali-post", stage="signal",
+        db_id="c4e451c5",
+        published="2026-11-05",
+        url="https://balipost.com/news/2026/11/05/594721/Musim-Hujan,Masyarakat-Diimbau-Waspada...html",
+        title="Musim Hujan, Masyarakat Diimbau Waspada DBD",
         ai_category="case_event",
-        analyst=dict(category="case_event", admiralty=("C", 3), disease="chikungunya",
-                     location="32.76", fact=dict(case_count=5, death_count=None, trend="unknown")),
+        analyst=dict(category="case_event", admiralty=("B", 2), disease="demam-berdarah-dengue",
+                     location="51.71", fact=dict(case_count=193, death_count=None, trend="decreasing",
+                                                 event_date="2026-10-31")),
     ),
     # ---- K-02 (UAT 02): sinyal DBD Jakarta Barat tervalidasi, ditelusuri ke
     # artikel sumber; jumlah kematian tidak disebut artikel ("Belum tersedia").
@@ -550,6 +550,11 @@ _REAL_CACHE: dict = {}
 
 def load_real_contents() -> dict:
     """{db_id: isi artikel tersamar} dari berkas lokal hasil uat_export_real."""
+    return {key: item["content"] for key, item in load_real_items().items()}
+
+
+def load_real_items() -> dict:
+    """{db_id: {content, published_at, ...}} dari berkas lokal."""
     path = real_file_path()
     try:
         stamp = path.stat().st_mtime_ns
@@ -571,7 +576,7 @@ def load_real_contents() -> dict:
                 f"{path} tidak memuat artikel {spec['key']} ({spec['db_id']}). "
                 "Jalankan ulang `python manage.py uat_export_real`."
             )
-        contents[spec["db_id"]] = item["content"]
+        contents[spec["db_id"]] = item
     _REAL_CACHE[str(path)] = (stamp, contents)
     return contents
 
@@ -586,6 +591,13 @@ def published_at_for(spec, *, now=None, anchor=None):
     """Artikel nyata: waktu terbit asli. Simulasi: (D0 - days_ago) pukul
     `hour` waktu lokal."""
     tz = timezone.get_current_timezone()
+    if spec.get("real"):
+        # Waktu terbit persis dari berkas ekspor; korpus menyimpan cadangannya.
+        exact = load_real_items()[spec["db_id"]].get("published_at")
+        value = datetime.fromisoformat(exact or spec["published"])
+        if timezone.is_naive(value):
+            value = timezone.make_aware(datetime.combine(value.date(), time(8, 0)), tz)
+        return value
     if spec.get("published"):
         value = datetime.fromisoformat(spec["published"])
         if timezone.is_naive(value):

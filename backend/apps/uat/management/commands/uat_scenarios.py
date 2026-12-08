@@ -56,7 +56,7 @@ class Command(BaseCommand):
             f"Data beku D0 = {anchor:%d-%m-%Y} (tanggal reset). Kasus uji "
             + ", ".join(c.code for c in CASES if c.real)
             + " memakai artikel nyata dari database penelitian (nama warga disamarkan); "
-            "kasus lain dan artikel latar (LT/BG/IN) adalah simulasi (*.uat.example), "
+            "artikel latar (LT/BG/IN) adalah simulasi (*.uat.example), "
             "bukan berita nyata."
         )
 

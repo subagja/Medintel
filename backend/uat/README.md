@@ -6,6 +6,7 @@ dan **selalu sama** setiap kali di-reset.
 ## Cara pakai (laptop Windows, dari folder `backend`)
 
 ```powershell
+.\uat.ps1 ekspor-nyata         # SEKALI: salin isi artikel nyata kasus K dari DB penelitian
 .\uat.ps1 reset-semua          # reset salinan kerja P1..P5 sekaligus (D0 = hari ini)
 .\uat.ps1 server -Copy P1      # salinan peserta P1 di http://127.0.0.1:8001
 .\uat.ps1 reset -Copy P1       # reset ulang satu salinan setelah sesinya
@@ -26,29 +27,41 @@ dan **selalu sama** setiap kali di-reset.
 
 ## Kasus uji (Instrumen B)
 
-| Kasus | Skenario | Indikasi | Keadaan setelah reset |
-|---|---|---|---|
-| K-01 | UAT 01 Menemukan dan membuka indikasi | SIG-xxxx-0004 Chikungunya Kota Depok | Perlu Ditinjau |
-| K-02 | UAT 02 Menelusuri informasi dan sumber | SIG-xxxx-0005 Campak Kota Makassar | Tervalidasi; kematian belum diberitakan |
-| K-03 | UAT 03 Melakukan validasi indikasi | SIG-xxxx-0003 Difteri Kab. Garut | Perlu Ditinjau; bukti kuat (kunci: dikonfirmasi) |
-| K-04 | UAT 04 Menilai assessment dan tindak lanjut | SIG-xxxx-0007 Rabies Kab. Manggarai Barat | Ancaman 2,80 Tinggi, keyakinan Rendah, saran Perlu verifikasi; belum diterapkan |
-| K-05 | UAT 05 Dashboard, peta, dan riwayat | SIG-xxxx-0002 DBD Kota Bandung | Tervalidasi; 2 artikel (40 lalu 52 kasus) = kejadian lanjutan |
+Kelima kasus memakai **artikel nyata** dari database penelitian (subbab 3.4).
 
-Data latar (LT-xx, BG-xx) mengisi kotak masuk validasi, peta, dashboard, dan
-riwayat: Malaria Jayapura (peringatan ditutup), Antraks Demak (ancaman tinggi),
-Pertusis Kab. Bandung (peringatan Tinggi), DBD Bekasi (peringatan Waspada +
-rekomendasi disetujui), tren DBD Malang/Sidoarjo, dan artikel inbox.
-`xxxx` = tahun saat reset. Semua sumber dan artikel adalah simulasi
-(`*.uat.example`); jangan disajikan sebagai data surveilans.
+| Kasus | Skenario | Artikel nyata | Keadaan setelah reset |
+|---|---|---|---|
+| K-01 | UAT 01 Menemukan dan membuka indikasi | DBD Kota Denpasar (Bali Post, 05-11-2026) | Perlu Ditinjau |
+| K-02 | UAT 02 Menelusuri informasi dan sumber | DBD Jakarta Barat (ANTARA, 31-07-2026) | Tervalidasi; kematian dan tren belum tersedia |
+| K-03 | UAT 03 Melakukan validasi indikasi | DBD Kota Pekanbaru (Media Indonesia, 13-08-2026) | Perlu Ditinjau (kunci: dikonfirmasi) |
+| K-04 | UAT 04 Menilai assessment dan tindak lanjut | Rabies Kab. Buleleng (Bali Post, 10-08-2026) | Ancaman 2,40 Tinggi, keyakinan Sedang, saran Perlu verifikasi; belum diterapkan |
+| K-05 | UAT 05 Dashboard, peta, dan riwayat | Rabies Kab. Jembrana (Bali Post, Agustus + November 2026) | Tervalidasi; 2 artikel = kejadian lanjutan |
+
+**Isi berita tidak disimpan di repositori** (hak cipta penerbit). Repositori hanya
+menyimpan metadata dan keputusan analis (`apps/uat/corpus.py`). Isinya disalin
+oleh `.\uat.ps1 ekspor-nyata` (perintah `uat_export_real`, hanya membaca
+database penelitian dari `backend\.env`) ke `uat/data/artikel_nyata.json`.
+Nama warga (korban, kontak) disamarkan memakai daftar lokal
+`uat/data/samaran.json` sesuai subbab 3.7. Folder `uat/data/` tidak ikut git.
+Tanpa berkas itu `uat_reset` berhenti dengan pesan yang menyuruh menjalankan
+ekspor dulu.
+
+Data latar (LT-xx, BG-xx, IN-xx) tetap **simulasi** (`*.uat.example`, berlabel)
+dan mengisi kotak masuk validasi, peta, dashboard, dan riwayat: Malaria
+Jayapura (peringatan ditutup), Antraks Demak (ancaman tinggi), Pertusis Kab.
+Bandung (peringatan Tinggi), DBD Bekasi (peringatan Waspada + rekomendasi
+disetujui), tren DBD Malang/Sidoarjo, dan artikel inbox. Jangan sajikan data
+latar sebagai data surveilans.
 
 ## Skor ancaman (model instrumen)
 
-Empat komponen bernilai 1–3: karakter penyakit 35%, besaran kejadian 25%,
-perkembangan kejadian 20%, konteks wilayah 20%. Rendah 1,00–1,69; sedang
-1,70–2,29; tinggi 2,30–3,00; aturan langsung-tinggi. Skor ancaman terpisah dari
-tingkat keyakinan sumber; matriks keduanya memberi saran tindak lanjut.
-Semua batas, rubrik, dan isi matriks ada di
-`apps/assessments/services/threat.py` agar mudah disamakan dengan Bab III.
+Mengikuti Bab III proposal: rubrik Tabel 5 (empat komponen bernilai 1–3:
+karakter penyakit 35%, besaran 25%, perkembangan 20%, konteks wilayah 20%),
+rendah 1,00–1,69, sedang 1,70–2,29, tinggi 2,30–3,00, aturan langsung-tinggi
+(kasus pertama di Indonesia atau PHEIC). Tingkat keyakinan dihitung terpisah;
+matriks Tabel 6 memberi saran yang dipetakan ke status Ditutup, Dipantau,
+Perlu verifikasi, Dilaporkan. Semuanya ada di
+`apps/assessments/services/threat.py`.
 
 ## Berkas yang dibuat `uat_scenarios`
 

@@ -34,6 +34,16 @@ def apply_masks(text: str, masks) -> tuple[str, int]:
     return text, count
 
 
+def _find(Article, db_id):
+    """db_id boleh UUID lengkap atau awalannya (minimal 8 karakter)."""
+    if len(db_id) >= 32:
+        return Article.objects.filter(pk=db_id).first()
+    matches = [pk for pk in Article.objects.values_list("pk", flat=True) if str(pk).startswith(db_id)]
+    if len(matches) > 1:
+        raise CommandError(f"Awalan id {db_id} tidak unik.")
+    return Article.objects.filter(pk=matches[0]).first() if matches else None
+
+
 class Command(BaseCommand):
     help = (
         "Ekspor isi artikel nyata kasus uji K dari database penelitian ke "
@@ -54,15 +64,17 @@ class Command(BaseCommand):
 
         out = {"exported_at": timezone.now().isoformat(), "articles": {}}
         for spec in real_specs():
-            article = Article.objects.filter(pk=spec["db_id"]).first()
+            article = _find(Article, spec["db_id"])
             if article is None:
                 raise CommandError(f"{spec['key']}: artikel {spec['db_id']} tidak ada di database ini.")
-            content, masked = apply_masks(article.content_text or "", masks.get(spec["db_id"], []))
-            missing = [m["cari"] for m in masks.get(spec["db_id"], []) if m["cari"] not in (article.content_text or "")]
+            own_masks = masks.get(str(article.pk), masks.get(spec["db_id"], []))
+            content, masked = apply_masks(article.content_text or "", own_masks)
+            missing = [m["cari"] for m in own_masks if m["cari"] not in (article.content_text or "")]
             out["articles"][spec["db_id"]] = {
                 "key": spec["key"],
                 "title": article.title,
                 "url": article.url,
+                "published_at": article.published_at.isoformat() if article.published_at else "",
                 "content": content,
                 "sha256": content_digest(content),
                 "masked": masked,
