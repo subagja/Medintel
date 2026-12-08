@@ -73,7 +73,7 @@ class Command(BaseCommand):
             out["articles"][spec["db_id"]] = {
                 "key": spec["key"],
                 "title": article.title,
-                "url": article.url,
+                "url": article.original_url,
                 "published_at": article.published_at.isoformat() if article.published_at else "",
                 "content": content,
                 "sha256": content_digest(content),
@@ -82,7 +82,7 @@ class Command(BaseCommand):
             note = f"{spec['key']}: {len(content)} karakter, {masked} nama disamarkan"
             if missing:
                 note += f", {len(missing)} entri samaran tidak ditemukan"
-            if article.title != spec["title"] or article.url != spec["url"]:
+            if article.title != spec["title"] or article.original_url != spec["url"]:
                 note += " (PERINGATAN: judul/URL berbeda dari korpus)"
             self.stdout.write(note)
 

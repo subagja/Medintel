@@ -111,6 +111,32 @@ class RealArticleFileTests(TestCase):
         )
         self.assertEqual((text, count), ("[korban] (7) digigit. [korban] dirawat.", 2))
 
+    def test_export_reads_article_and_masks_names(self):
+        import json
+        import tempfile
+
+        from apps.articles.models import Article
+        from apps.uat.corpus import real_specs
+
+        spec = real_specs()[0]
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {
+            "MEDINTEL_UAT_REAL_FILE": os.path.join(tmp, "out.json"),
+            "MEDINTEL_UAT_MASK_FILE": os.path.join(tmp, "mask.json"),
+        }), mock.patch("apps.uat.management.commands.uat_export_real._find") as found:
+            found.return_value = mock.Mock(
+                spec=Article, pk=spec["db_id"], title=spec["title"], original_url=spec["url"],
+                content_text="Warga Fulan digigit.", published_at=None,
+            )
+            with open(os.path.join(tmp, "mask.json"), "w", encoding="utf-8") as handle:
+                json.dump({spec["db_id"]: [{"cari": "Fulan", "ganti": "[warga 1]"}]}, handle)
+            call_command("uat_export_real", stdout=open(os.devnull, "w"))
+            with open(os.path.join(tmp, "out.json"), encoding="utf-8") as handle:
+                data = json.load(handle)["articles"]
+        item = next(iter(data.values()))
+        self.assertIn("[warga 1]", item["content"])
+        self.assertNotIn("Fulan", json.dumps(data))
+        self.assertEqual(item["url"], spec["url"])
+
     def test_real_cases_have_no_text_in_repository(self):
         from apps.uat.corpus import real_specs
 
