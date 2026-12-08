@@ -26,3 +26,7 @@ backend/structure.txt
 
 data/legacy/*.csv
 backend/debug_html/
+
+# hasil audit lokal
+backend/claude_audit*.py
+backend/claude_audit_result*.txt

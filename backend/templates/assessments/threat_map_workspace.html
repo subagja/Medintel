@@ -15,17 +15,71 @@
         --threat-outline: var(--tblr-gray-700);
     }
 
+    #threat-map-workspace .threat-map-card {
+        display: flex;
+        flex-direction: column;
+    }
+
     #threat-map-workspace .threat-map-stage {
         position: relative;
-        min-height: 520px;
+        aspect-ratio: 1000 / 520;
+        min-height: 300px;
         overflow: hidden;
         background: var(--tblr-gray-100);
     }
 
     #threat-map-workspace .threat-map-stage svg {
         display: block;
+        position: absolute;
+        inset: 0;
         width: 100%;
-        min-height: 520px;
+        height: 100%;
+    }
+
+    #threat-map-workspace .threat-province.is-history {
+        fill-opacity: 0.45;
+        stroke-dasharray: 4 3;
+    }
+
+    #threat-map-workspace .threat-marker.is-history {
+        fill-opacity: 0.35;
+    }
+
+    #threat-map-workspace .threat-news-bubble {
+        fill: var(--tblr-primary);
+        fill-opacity: 0.28;
+        stroke: var(--tblr-primary);
+        stroke-width: 1.2;
+        vector-effect: non-scaling-stroke;
+        cursor: help;
+    }
+
+    #threat-map-workspace .threat-news-bar {
+        height: 6px;
+        border-radius: 3px;
+        background: var(--tblr-primary);
+        opacity: 0.55;
+    }
+
+    #threat-map-workspace .threat-legend-bubble {
+        width: 0.85rem;
+        height: 0.85rem;
+        border-radius: 50%;
+        border: 1px solid var(--tblr-primary);
+        background: rgba(var(--tblr-primary-rgb), 0.28);
+    }
+
+    #threat-map-workspace .threat-hotspot-row {
+        cursor: pointer;
+    }
+
+    #threat-map-workspace .threat-hotspot-row.is-selected td {
+        background: var(--tblr-active-bg);
+    }
+
+    #threat-map-workspace .badge.threat-badge-critical {
+        background: var(--tblr-danger);
+        color: #fff;
     }
 
     #threat-map-workspace .threat-province {
@@ -106,16 +160,14 @@
     }
 
     @media (max-width: 991.98px) {
-        #threat-map-workspace .threat-map-stage,
-        #threat-map-workspace .threat-map-stage svg {
-            min-height: 420px;
+        #threat-map-workspace .threat-map-stage {
+            min-height: 280px;
         }
     }
 
     @media (max-width: 575.98px) {
-        #threat-map-workspace .threat-map-stage,
-        #threat-map-workspace .threat-map-stage svg {
-            min-height: 320px;
+        #threat-map-workspace .threat-map-stage {
+            min-height: 240px;
         }
     }
 </style>
@@ -126,6 +178,7 @@
     id="threat-map-workspace"
     data-geojson-url="{% static 'assessments/data/indonesia_provinces.geojson' %}"
     data-selected-warning="{% if selected_warning %}{{ selected_warning.id }}{% endif %}"
+    data-focus-selected="{% if request.GET.warning %}1{% endif %}"
 >
     <div class="page-header mb-3">
         <div class="row align-items-center">
@@ -146,6 +199,7 @@
                 <div class="medintel-stat-body">
                     <div class="text-secondary">Peringatan Aktif</div>
                     <div class="h1 mb-0">{{ summary.active }}</div>
+                    {% if summary.history %}<div class="small text-secondary">+ {{ summary.history }} riwayat ditampilkan</div>{% endif %}
                 </div>
             </div></div>
         </div>
@@ -169,10 +223,11 @@
         </div>
         <div class="col-sm-6 col-lg-3">
             <div class="card"><div class="card-body medintel-stat-card">
-                <div class="medintel-stat-icon bg-secondary-lt text-secondary"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9a3 3 0 1 0 4.163 4.163"></path><path d="M18.657 17.673l-4.243 4.244a2 2 0 0 1 -2.828 0l-4.243 -4.243a8 8 0 0 1 -1.939 -8.284m2.62 -4.365a8 8 0 0 1 11.632 7.539"></path><path d="M3 3l18 18"></path></svg></div>
+                <div class="medintel-stat-icon bg-primary-lt text-primary"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 6h3a1 1 0 0 1 1 1v11a2 2 0 0 1 -4 0v-13a1 1 0 0 0 -1 -1h-10a1 1 0 0 0 -1 1v12a3 3 0 0 0 3 3h11"></path><path d="M8 8l4 0"></path><path d="M8 12l4 0"></path><path d="M8 16l4 0"></path></svg></div>
                 <div class="medintel-stat-body">
-                    <div class="text-secondary">Belum Terpetakan</div>
-                    <div class="h1 mb-0{% if summary.unmapped %} text-danger{% endif %}">{{ summary.unmapped }}</div>
+                    <div class="text-secondary">Pemberitaan Tervalidasi ({% if news.days %}{{ news.days }} hari{% else %}semua waktu{% endif %})</div>
+                    <div class="h1 mb-0 text-primary">{{ summary.news_articles }}</div>
+                    <div class="small text-secondary">artikel di {{ summary.news_provinces }} provinsi</div>
                 </div>
             </div></div>
         </div>
@@ -181,7 +236,7 @@
     <div class="card mb-3">
         <form method="get" class="card-body">
             <div class="row g-3 align-items-end">
-                <div class="col-md-5">
+                <div class="col-md-4">
                     <label class="form-label" for="threat-disease-filter">Penyakit</label>
                     <select class="form-select" id="threat-disease-filter" name="disease">
                         <option value="">Semua penyakit</option>
@@ -190,7 +245,7 @@
                         {% endfor %}
                     </select>
                 </div>
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <label class="form-label" for="threat-level-filter">Level peringatan</label>
                     <select class="form-select" id="threat-level-filter" name="level">
                         <option value="">Semua level</option>
@@ -199,19 +254,46 @@
                         {% endfor %}
                     </select>
                 </div>
+                <div class="col-md-2">
+                    <label class="form-label" for="threat-news-period">Periode pemberitaan</label>
+                    <select class="form-select" id="threat-news-period" name="periode">
+                        {% for days in news_period_choices %}
+                            <option value="{{ days }}"{% if news.days == days %} selected{% endif %}>{% if days %}{{ days }} hari{% else %}Semua waktu{% endif %}</option>
+                        {% endfor %}
+                    </select>
+                </div>
                 <div class="col-md-3 d-flex gap-2">
                     <button type="submit" class="btn btn-primary">Terapkan Filter</button>
-                    {% if selected_disease or selected_level %}
+                    {% if selected_disease or selected_level or request.GET.riwayat or request.GET.berita or request.GET.periode %}
                         <a href="{% url 'dashboard:threat-map' %}" class="btn btn-ghost-secondary">Reset</a>
                     {% endif %}
                 </div>
             </div>
+            <div class="d-flex flex-wrap gap-4 mt-3">
+                <input type="hidden" name="riwayat" value="0">
+                <label class="form-check form-switch mb-0">
+                    <input class="form-check-input" type="checkbox" name="riwayat" value="1"{% if show_history %} checked{% endif %} onchange="this.form.submit()">
+                    <span class="form-check-label">Tampilkan riwayat peringatan yang sudah ditutup ({{ history_total }})</span>
+                </label>
+                <input type="hidden" name="berita" value="0">
+                <label class="form-check form-switch mb-0">
+                    <input class="form-check-input" type="checkbox" name="berita" value="1"{% if show_news %} checked{% endif %} onchange="this.form.submit()">
+                    <span class="form-check-label">Lapisan pemberitaan tervalidasi</span>
+                </label>
+            </div>
         </form>
     </div>
 
+    {% if history_auto %}
+        <div class="alert alert-info mb-3" role="status">
+            <div><div class="fw-semibold">Belum ada peringatan dini yang aktif.</div>
+            Peta menampilkan {{ summary.history }} peringatan yang sudah ditutup sebagai riwayat (warna pudar, garis putus-putus). Terbitkan peringatan baru di menu <a href="{% url 'dashboard:early-warning' %}">Peringatan Dini</a>.</div>
+        </div>
+    {% endif %}
+
     <div class="row row-cards">
         <div class="col-xl-8">
-            <div class="card h-100">
+            <div class="card threat-map-card">
                 <div class="card-header">
                     <div>
                         <h3 class="card-title">Sebaran Peringatan Aktif</h3>
@@ -251,7 +333,46 @@
                         <span class="threat-legend-item"><span class="threat-legend-swatch" style="background: var(--threat-advisory)"></span>Waspada</span>
                         <span class="threat-legend-item"><span class="threat-legend-swatch" style="background: var(--threat-monitoring)"></span>Pemantauan</span>
                         <span class="threat-legend-item"><span class="threat-legend-swatch" style="background: var(--threat-none)"></span>Tidak ada peringatan aktif</span>
+                        {% if show_history %}<span class="threat-legend-item"><span class="threat-legend-swatch" style="background: var(--threat-advisory); opacity: .45; border-style: dashed"></span>Riwayat (ditutup)</span>{% endif %}
+                        {% if show_news %}<span class="threat-legend-item"><span class="threat-legend-bubble"></span>Pemberitaan tervalidasi (ukuran = jumlah artikel)</span>{% endif %}
                     </div>
+                </div>
+            </div>
+            <div class="card mt-3">
+                <div class="card-header"><h3 class="card-title">Hotspot Terbaru</h3><div class="card-subtitle ms-2 text-secondary small">Klik baris untuk menyorot di peta</div></div>
+                <div class="table-responsive">
+                    <table class="table table-vcenter table-sm card-table">
+                        <thead>
+                            <tr>
+                                <th>Wilayah</th>
+                                <th>Penyakit</th>
+                                <th>Sinyal</th>
+                                <th>Level</th>
+                                <th>Status</th>
+                                <th>Update</th>
+                                <th class="w-1"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for warning in hotspot_rows %}
+                                <tr class="threat-hotspot-row{% if selected_warning and selected_warning.id == warning.id %} is-selected{% endif %}" data-warning-id="{{ warning.id }}" title="Tampilkan di peta">
+                                    <td>{{ warning.location|default:"-" }}</td>
+                                    <td>{{ warning.disease|default:"-" }}</td>
+                                    <td class="text-secondary small">{{ warning.code }}</td>
+                                    <td>
+                                        <span class="badge {% if warning.level == 'critical' %}threat-badge-critical{% elif warning.level == 'high' %}bg-orange-lt{% elif warning.level == 'advisory' %}bg-yellow-lt{% else %}bg-blue-lt{% endif %}">
+                                            {{ warning.level_label }}
+                                        </span>
+                                    </td>
+                                    <td><span class="badge {% if warning.is_active %}bg-green-lt{% else %}bg-secondary-lt{% endif %}">{{ warning.status_label }}</span></td>
+                                    <td class="text-nowrap text-secondary small">{{ warning.issued_at_display }}</td>
+                                    <td class="text-nowrap"><a class="btn btn-sm btn-ghost-primary" href="{{ warning.warning_url }}">Buka</a></td>
+                                </tr>
+                            {% empty %}
+                                <tr><td colspan="7" class="text-center text-secondary py-4">Belum ada hotspot aktif. Hotspot muncul setelah Peringatan Dini diterbitkan di menu <a href="{% url 'dashboard:early-warning' %}">Peringatan Dini</a>.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </div>
@@ -266,7 +387,7 @@
                         </div>
                     </div>
                     <div class="card-actions">
-                        <span class="badge bg-yellow-lt" id="threat-detail-level">
+                        <span class="badge {% if selected_warning.level == 'critical' %}threat-badge-critical{% elif selected_warning.level == 'high' %}bg-orange-lt{% elif selected_warning.level == 'advisory' %}bg-yellow-lt{% else %}bg-blue-lt{% endif %}" id="threat-detail-level">
                             {% if selected_warning %}{{ selected_warning.level_label }}{% else %}Tidak tersedia{% endif %}
                         </span>
                     </div>
@@ -281,10 +402,12 @@
                             <dd class="col-7" id="threat-detail-disease">{{ selected_warning.disease }}</dd>
                             <dt class="col-5">Lokasi kejadian</dt>
                             <dd class="col-7" id="threat-detail-location">{{ selected_warning.location }}</dd>
+                            <dt class="col-5">Status</dt>
+                            <dd class="col-7" id="threat-detail-status">{{ selected_warning.status_label }}</dd>
                             <dt class="col-5">Keyakinan</dt>
                             <dd class="col-7" id="threat-detail-confidence">{{ selected_warning.confidence_label }}</dd>
                             <dt class="col-5">Diterbitkan</dt>
-                            <dd class="col-7" id="threat-detail-issued">{{ selected_warning.issued_at }}</dd>
+                            <dd class="col-7" id="threat-detail-issued">{{ selected_warning.issued_at_display|default:selected_warning.issued_at }}</dd>
                             <dt class="col-5">Bukti artikel</dt>
                             <dd class="col-7" id="threat-detail-articles">{{ selected_warning.article_count }}</dd>
                         </dl>
@@ -300,6 +423,7 @@
                             <dl class="row mb-0">
                                 <dt class="col-5">Penyakit</dt><dd class="col-7" id="threat-detail-disease"></dd>
                                 <dt class="col-5">Lokasi kejadian</dt><dd class="col-7" id="threat-detail-location"></dd>
+                                <dt class="col-5">Status</dt><dd class="col-7" id="threat-detail-status"></dd>
                                 <dt class="col-5">Keyakinan</dt><dd class="col-7" id="threat-detail-confidence"></dd>
                                 <dt class="col-5">Diterbitkan</dt><dd class="col-7" id="threat-detail-issued"></dd>
                                 <dt class="col-5">Bukti artikel</dt><dd class="col-7" id="threat-detail-articles"></dd>
@@ -326,8 +450,8 @@
                             data-warning-id="{{ province.warnings.0.id }}"
                         >
                             <div class="d-flex justify-content-between gap-2">
-                                <div class="fw-semibold">{{ province.name }}</div>
-                                <span class="badge {% if province.level == 'critical' %}bg-danger{% elif province.level == 'high' %}bg-orange-lt{% elif province.level == 'advisory' %}bg-yellow-lt{% else %}bg-blue-lt{% endif %}">{{ province.level_label }}</span>
+                                <div class="fw-semibold">{{ province.name }}{% if not province.is_active %} <span class="badge bg-secondary-lt ms-1">Riwayat</span>{% endif %}</div>
+                                <span class="badge {% if province.level == 'critical' %}threat-badge-critical{% elif province.level == 'high' %}bg-orange-lt{% elif province.level == 'advisory' %}bg-yellow-lt{% else %}bg-blue-lt{% endif %}">{{ province.level_label }}</span>
                             </div>
                             <div class="small text-secondary mt-1">
                                 {{ province.warning_count }} peringatan · {{ province.diseases|join:", " }}
@@ -341,53 +465,49 @@
                     {% endfor %}
                 </div>
             </div>
+
+            {% if show_news %}
+            <div class="card mt-3">
+                <div class="card-header">
+                    <div>
+                        <h3 class="card-title">Pemberitaan Tervalidasi per Provinsi</h3>
+                        <div class="text-secondary small">{% if news.days %}{{ news.days }} hari terakhir{% else %}Semua waktu{% endif %} · konteks, bukan peringatan</div>
+                    </div>
+                </div>
+                <div class="list-group list-group-flush">
+                    {% for item in news.provinces|slice:":6" %}
+                        <div class="list-group-item">
+                            <div class="d-flex justify-content-between">
+                                <span class="fw-semibold">{{ item.name }}</span>
+                                <span class="text-secondary">{{ item.article_count }} artikel</span>
+                            </div>
+                            <div class="threat-news-bar mt-1" style="width: {% widthratio item.article_count news.provinces.0.article_count 100 %}%"></div>
+                            {% if item.top_diseases %}<div class="small text-secondary mt-1">{{ item.top_diseases|join:", " }}</div>{% endif %}
+                        </div>
+                    {% empty %}
+                        <div class="empty py-4">
+                            <p class="empty-title">Belum ada pemberitaan tervalidasi</p>
+                            <p class="empty-subtitle text-secondary">Validasi artikel di menu <a href="{% url 'dashboard:article-validation' %}">Validasi Artikel</a> agar muncul di sini.</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
         </div>
     </div>
 
     {% if unmapped_warnings %}
         <div class="alert alert-warning mt-3" role="alert">
-            <div class="fw-semibold">{{ summary.unmapped }} peringatan belum dapat dipetakan</div>
-            Pastikan lokasi utama memiliki relasi ke provinsi Indonesia atau kode wilayah BPS yang sesuai.
+            <div><div class="fw-semibold">{{ summary.unmapped }} peringatan belum dapat dipetakan</div>
+            Pastikan lokasi utama memiliki relasi ke provinsi Indonesia atau kode wilayah BPS yang sesuai.</div>
         </div>
     {% endif %}
 
-    <div class="card mt-3">
-        <div class="card-header"><h3 class="card-title">Hotspot Terbaru</h3></div>
-        <div class="table-responsive">
-            <table class="table table-vcenter table-sm card-table">
-                <thead>
-                    <tr>
-                        <th>Wilayah</th>
-                        <th>Penyakit</th>
-                        <th>Sinyal</th>
-                        <th>Level</th>
-                        <th>Update</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for warning in hotspot_rows %}
-                        <tr>
-                            <td>{{ warning.location|default:"-" }}</td>
-                            <td>{{ warning.disease|default:"-" }}</td>
-                            <td class="text-secondary small">{{ warning.code }}</td>
-                            <td>
-                                <span class="badge {% if warning.level == 'critical' %}bg-danger{% elif warning.level == 'high' %}bg-orange-lt{% elif warning.level == 'advisory' %}bg-yellow-lt{% else %}bg-blue-lt{% endif %}">
-                                    {{ warning.level_label }}
-                                </span>
-                            </td>
-                            <td class="text-nowrap text-secondary small">{{ warning.issued_at_display }}</td>
-                        </tr>
-                    {% empty %}
-                        <tr><td colspan="5" class="text-center text-secondary py-4">Belum ada hotspot aktif.</td></tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </div>
 </div>
 
 {{ provinces|json_script:"threat-map-provinces-data" }}
 {{ warnings|json_script:"threat-map-warnings-data" }}
+{{ news.provinces|json_script:"threat-map-news-data" }}
 {% endblock %}
 
 {% block extra_js %}
@@ -408,6 +528,7 @@
     const provinceData = JSON.parse(document.getElementById("threat-map-provinces-data").textContent);
     const warnings = JSON.parse(document.getElementById("threat-map-warnings-data").textContent);
     const provinceByKey = new Map(provinceData.map((item) => [item.key, item]));
+    const newsData = JSON.parse(document.getElementById("threat-map-news-data").textContent);
     const warningById = new Map(warnings.map((item) => [item.id, item]));
     const styles = getComputedStyle(root);
 
@@ -450,7 +571,7 @@
     }
 
     function levelBadgeClass(level) {
-        if (level === "critical") return "badge bg-danger";
+        if (level === "critical") return "badge threat-badge-critical";
         if (level === "high") return "badge bg-orange-lt";
         if (level === "advisory") return "badge bg-yellow-lt";
         return "badge bg-blue-lt";
@@ -470,6 +591,7 @@
         setText("threat-detail-disease", warning.disease);
         setText("threat-detail-location", warning.location);
         setText("threat-detail-confidence", warning.confidence_label);
+        setText("threat-detail-status", warning.status_label);
         setText("threat-detail-issued", formatDate(warning.issued_at));
         setText("threat-detail-articles", warning.article_count);
 
@@ -497,6 +619,9 @@
         document.querySelectorAll(".threat-marker").forEach((marker) => {
             marker.classList.toggle("is-selected", marker.dataset.warningId === selectedWarningId);
         });
+        document.querySelectorAll(".threat-hotspot-row").forEach((row) => {
+            row.classList.toggle("is-selected", row.dataset.warningId === selectedWarningId);
+        });
         document.querySelectorAll(".threat-marker-halo").forEach((halo) => {
             halo.classList.toggle("d-none", halo.dataset.warningId !== selectedWarningId);
         });
@@ -507,8 +632,16 @@
     document.querySelectorAll(".threat-region-button").forEach((button) => {
         button.addEventListener("click", () => selectWarning(button.dataset.warningId, true));
     });
+    document.querySelectorAll(".threat-hotspot-row").forEach((row) => {
+        row.addEventListener("click", (event) => {
+            if (event.target.closest("a")) return;
+            selectWarning(row.dataset.warningId, true);
+            stage.scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+    });
 
-    if (selectedWarningId) selectWarning(selectedWarningId);
+    // Muat awal: tampilkan seluruh Indonesia; zoom hanya saat pengguna memilih.
+    if (selectedWarningId) selectWarning(selectedWarningId, false);
 
     if (typeof window.d3 === "undefined") {
         message.textContent = "Peta tidak dapat dimuat. Periksa koneksi aset visualisasi.";
@@ -527,6 +660,8 @@
                 .attr("r", 6 / event.transform.k);
             mapLayer.selectAll(".threat-marker-halo")
                 .attr("r", 11 / event.transform.k);
+            mapLayer.selectAll(".threat-news-bubble")
+                .attr("r", function () { return Number(this.dataset.baseR) / event.transform.k; });
         });
 
     svg.call(zoom).on("dblclick.zoom", null);
@@ -571,6 +706,20 @@
         tooltip.style.display = "none";
     }
 
+    const newsByKey = new Map(newsData.map((item) => [item.key, item]));
+
+    function provinceTooltip(feature, province) {
+        const parts = [];
+        if (province) {
+            parts.push(province.level_label + " · " + province.warning_count + " peringatan" + (province.is_active ? "" : " (riwayat)"));
+        } else {
+            parts.push("Tidak ada peringatan aktif");
+        }
+        const news = newsByKey.get(normalizeProvinceName(feature.properties.name));
+        if (news) parts.push(news.article_count + " artikel tervalidasi");
+        return parts.join(" · ");
+    }
+
     function fillForFeature(feature) {
         const key = normalizeProvinceName(feature.properties.name);
         const province = provinceByKey.get(key);
@@ -595,6 +744,7 @@
                 const province = provinceByKey.get(key);
                 return "threat-province"
                     + (province ? " has-warning" : "")
+                    + (province && !province.is_active ? " is-history" : "")
                     + (key === selectedProvinceKey ? " is-selected" : "");
             })
             .attr("data-province-key", (feature) => normalizeProvinceName(feature.properties.name))
@@ -613,9 +763,7 @@
                 showTooltip(
                     event,
                     feature.properties.name,
-                    province
-                        ? province.level_label + " · " + province.warning_count + " peringatan"
-                        : "Tidak ada peringatan aktif"
+                    provinceTooltip(feature, province)
                 );
             })
             .on("mousemove", function (event, feature) {
@@ -624,9 +772,7 @@
                 showTooltip(
                     event,
                     feature.properties.name,
-                    province
-                        ? province.level_label + " · " + province.warning_count + " peringatan"
-                        : "Tidak ada peringatan aktif"
+                    provinceTooltip(feature, province)
                 );
             })
             .on("mouseleave", hideTooltip)
@@ -635,6 +781,34 @@
                 if (province && province.warnings.length) {
                     selectWarning(province.warnings[0].id, true);
                 }
+            });
+
+        // Lapisan pemberitaan: gelembung di titik tengah provinsi.
+        const maxNews = newsData.reduce((max, item) => Math.max(max, item.article_count), 0);
+        const radius = window.d3.scaleSqrt().domain([0, Math.max(maxNews, 1)]).range([0, 22]);
+        const newsPoints = newsData
+            .filter((item) => featureByProvinceKey.has(item.key))
+            .map((item) => ({ ...item, centroid: path.centroid(featureByProvinceKey.get(item.key)) }))
+            .filter((item) => Number.isFinite(item.centroid[0]));
+        mapLayer.selectAll("circle.threat-news-bubble")
+            .data(newsPoints)
+            .join("circle")
+            .attr("class", "threat-news-bubble")
+            .attr("cx", (item) => item.centroid[0])
+            .attr("cy", (item) => item.centroid[1])
+            .attr("r", (item) => Math.max(4, radius(item.article_count)))
+            .attr("data-base-r", (item) => Math.max(4, radius(item.article_count)))
+            .on("mouseenter mousemove", function (event, item) {
+                showTooltip(
+                    event,
+                    item.name,
+                    item.article_count + " artikel tervalidasi" + (item.top_diseases.length ? " · " + item.top_diseases.join(", ") : "")
+                );
+            })
+            .on("mouseleave", hideTooltip)
+            .on("click", function (event, item) {
+                const province = provinceByKey.get(item.key);
+                if (province && province.warnings.length) selectWarning(province.warnings[0].id, true);
             });
 
         const mappableWarnings = warnings.filter((warning) => {
@@ -656,7 +830,9 @@
             .data(mappableWarnings)
             .join("circle")
             .attr("class", (warning) => {
-                return "threat-marker" + (warning.id === selectedWarningId ? " is-selected" : "");
+                return "threat-marker"
+                    + (warning.is_active ? "" : " is-history")
+                    + (warning.id === selectedWarningId ? " is-selected" : "");
             })
             .attr("data-warning-id", (warning) => warning.id)
             .attr("cx", (warning) => projection([warning.longitude, warning.latitude])[0])
@@ -677,8 +853,13 @@
             });
 
         mapReady = true;
-        message.classList.add("d-none");
-        if (selectedProvinceKey) focusOnProvince(selectedProvinceKey, false);
+        if (warnings.length || newsPoints.length) {
+            message.classList.add("d-none");
+        } else {
+            message.textContent = "Belum ada peringatan dini aktif maupun pemberitaan tervalidasi pada filter ini.";
+            message.classList.add("align-items-end");
+        }
+        if (root.dataset.focusSelected === "1" && selectedProvinceKey) focusOnProvince(selectedProvinceKey, false);
     }).catch(() => {
         message.textContent = "Geometri peta Indonesia gagal dimuat.";
     });

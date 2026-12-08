@@ -238,11 +238,58 @@ class ThreatMapWorkspaceTests(TestCase):
         self.warning.status = EarlyWarning.Status.CLOSED
         self.warning.save(update_fields=["status", "updated_at"])
 
-        response = self.client.get(self.url)
+        response = self.client.get(self.url, {"riwayat": "0"})
 
         self.assertEqual(response.context["summary"]["active"], 0)
         self.assertEqual(response.context["provinces"], [])
         self.assertNotContains(response, self.warning.code)
+
+    def test_closed_warning_shown_as_history_when_nothing_is_active(self):
+        self.warning.status = EarlyWarning.Status.CLOSED
+        self.warning.save(update_fields=["status", "updated_at"])
+
+        response = self.client.get(self.url)
+
+        self.assertTrue(response.context["history_auto"])
+        self.assertEqual(response.context["summary"]["active"], 0)
+        self.assertEqual(response.context["summary"]["history"], 1)
+        self.assertEqual(response.context["summary"]["provinces"], 0)
+        [province] = response.context["provinces"]
+        self.assertFalse(province["is_active"])
+        self.assertContains(response, "Belum ada peringatan dini yang aktif")
+        self.assertContains(response, self.warning.code)
+
+    def test_history_is_not_added_automatically_when_a_warning_is_active(self):
+        response = self.client.get(self.url)
+
+        self.assertFalse(response.context["show_history"])
+        self.assertEqual(response.context["summary"]["history"], 0)
+
+    def test_news_layer_counts_validated_articles_per_province(self):
+        from apps.assessments.models import ArticleValidationAssessment
+        from apps.entities.models import ArticleDisease, ArticleLocation
+
+        ArticleValidationAssessment.objects.create(
+            article=self.article,
+            validation_status=ArticleValidationAssessment.ValidationStatus.VALIDATED,
+        )
+        ArticleLocation.objects.create(
+            article=self.article, location=self.location, is_primary=True,
+        )
+        ArticleDisease.objects.create(
+            article=self.article, disease=self.disease, is_primary=True,
+        )
+
+        response = self.client.get(self.url)
+
+        news = response.context["news"]
+        self.assertEqual(news["article_total"], 1)
+        self.assertEqual(news["provinces"][0]["name"], "Banten")
+        self.assertEqual(news["provinces"][0]["top_diseases"], ["Tuberkulosis"])
+        self.assertContains(response, "Pemberitaan Tervalidasi per Provinsi")
+
+        hidden = self.client.get(self.url, {"berita": "0"})
+        self.assertEqual(hidden.context["news"]["article_total"], 0)
 
     def test_disease_and_level_filters_limit_map_data(self):
         second_warning = self._second_warning()

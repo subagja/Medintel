@@ -4325,6 +4325,58 @@ def location_list(request: HttpRequest) -> HttpResponse:
     )
 
 
+def case_event_information_q(prefix: str = "article__") -> Q:
+    """Artikel yang boleh masuk Peta Sebaran menurut Jenis Informasi.
+
+    Diterima: dikonfirmasi "case_event", atau belum diklasifikasikan sama
+    sekali (fakta kasusnya sendiri sudah divalidasi analis). Artikel yang
+    sudah diklasifikasikan sebagai jenis lain (indikator risiko, upaya
+    pencegahan, belum jelas) tetap dikeluarkan.
+    """
+    key = f"{prefix}raw_metadata__information_type_review__category"
+    return (
+        Q(**{key: "case_event"})
+        | Q(**{f"{key}__isnull": True})
+        | ~Q(**{f"{key}__in": (
+            "case_event", "risk_indicator", "prevention_response", "uncertain",
+        )})
+    )
+
+
+def primary_review_consistent_q() -> Q:
+    """Fakta tidak bertentangan dengan penyakit/lokasi utama artikel.
+
+    Fakta tervalidasi sudah memuat penyakit dan lokasi yang diperiksa
+    analis. Fakta hanya dikeluarkan bila penyakit atau lokasi utama
+    artikel sudah ditinjau (divalidasi/dikoreksi/ditolak) dan hasilnya
+    berbeda dari fakta. Bila penyakit/lokasi utama belum ditinjau,
+    fakta tetap ditampilkan.
+    """
+    decided = (
+        ValidationStatus.VALIDATED,
+        ValidationStatus.CORRECTED,
+        ValidationStatus.REJECTED,
+    )
+    accepted = (ValidationStatus.VALIDATED, ValidationStatus.CORRECTED)
+    disease_conflict = ArticleDisease.objects.filter(
+        article_id=OuterRef("article_id"),
+        is_primary=True,
+        validation_status__in=decided,
+    ).exclude(
+        disease_id=OuterRef("disease_id"),
+        validation_status__in=accepted,
+    )
+    location_conflict = ArticleLocation.objects.filter(
+        article_id=OuterRef("article_id"),
+        is_primary=True,
+        validation_status__in=decided,
+    ).exclude(
+        location_id=OuterRef("location_id"),
+        validation_status__in=accepted,
+    )
+    return ~Exists(disease_conflict) & ~Exists(location_conflict)
+
+
 @require_role(*Roles.ALL)
 def spread_map(request: HttpRequest) -> HttpResponse:
     """Halaman peta persebaran penyakit berbasis timeline (provinsi
@@ -4346,7 +4398,8 @@ def spread_map(request: HttpRequest) -> HttpResponse:
         article_facts__article__validation_assessment__validation_status=(
             ArticleValidationAssessment.ValidationStatus.VALIDATED
         ),
-        article_facts__article__raw_metadata__information_type_review__category="case_event",
+    ).filter(
+        case_event_information_q("article_facts__article__"),
     ).values_list("id", flat=True)
     foreign_article_ids = ArticleLocation.objects.filter(
         is_primary=True,
@@ -4362,8 +4415,9 @@ def spread_map(request: HttpRequest) -> HttpResponse:
         article_mentions__article__validation_assessment__validation_status=(
             ArticleValidationAssessment.ValidationStatus.VALIDATED
         ),
-        article_mentions__article__raw_metadata__information_type_review__category="case_event",
         article_mentions__article_id__in=foreign_article_ids,
+    ).filter(
+        case_event_information_q("article_mentions__article__"),
     ).values_list("id", flat=True)
 
     disease_ids = set(domestic_disease_ids) | set(foreign_disease_ids)
@@ -4371,8 +4425,9 @@ def spread_map(request: HttpRequest) -> HttpResponse:
         id__in=disease_ids,
     ).order_by("name")
 
-    # Fakta yang sudah lengkap dan divalidasi, tetapi artikelnya belum
-    # dikonfirmasi sebagai "Kejadian penyakit", sehingga belum tampil.
+    # Fakta yang sudah lengkap dan divalidasi, tetapi Jenis Informasi
+    # artikelnya belum dikonfirmasi. Tetap tampil di peta; angka ini
+    # hanya untuk pengingat agar analis mengonfirmasinya.
     awaiting_information_type = (
         ArticleFact.objects.filter(
             event_date__isnull=False,
@@ -4474,20 +4529,10 @@ def spread_map_data(request: HttpRequest) -> HttpResponse:
             article__validation_assessment__validation_status=(
                 ArticleValidationAssessment.ValidationStatus.VALIDATED
             ),
-            article__raw_metadata__information_type_review__category="case_event",
         )
+        .filter(case_event_information_q())
         .exclude(article__processing_status=Article.ProcessingStatus.REJECTED)
-        .annotate(
-            reviewed_disease=Exists(ArticleDisease.objects.filter(
-                article_id=OuterRef("article_id"), disease_id=OuterRef("disease_id"),
-                is_primary=True, validation_status__in=reviewed_statuses,
-            )),
-            reviewed_location=Exists(ArticleLocation.objects.filter(
-                article_id=OuterRef("article_id"), location_id=OuterRef("location_id"),
-                is_primary=True, validation_status__in=reviewed_statuses,
-            )),
-        )
-        .filter(reviewed_disease=True, reviewed_location=True)
+        .filter(primary_review_consistent_q())
         .select_related(
             "article",
             "article__source",
@@ -4613,11 +4658,13 @@ def spread_map_data(request: HttpRequest) -> HttpResponse:
                     "reported_death_count": 0,
                     "article_ids": set(),
                     "sources": set(),
+                    "diseases": set(),
                     "is_new": False,
                     "population_reference": population_reference,
                 },
             )
             entry["article_ids"].add(str(fact.article_id))
+            entry["diseases"].add(fact.disease.name)
             if fact.article.source_id:
                 entry["sources"].add(fact.article.source.name)
 
@@ -4678,6 +4725,7 @@ def spread_map_data(request: HttpRequest) -> HttpResponse:
                 "article_count": len(data["article_ids"]),
                 "source_count": len(data["sources"]),
                 "sources": sorted(data["sources"]),
+                "diseases": sorted(data["diseases"]),
                 "is_new": data["is_new"],
             }
 
@@ -4735,11 +4783,11 @@ def _spread_map_global_payload(
             article__validation_assessment__validation_status=(
                 ArticleValidationAssessment.ValidationStatus.VALIDATED
             ),
-            article__raw_metadata__information_type_review__category="case_event",
             location__latitude__isnull=False,
             location__longitude__isnull=False,
         )
         .exclude(location__country_code="ID")
+        .filter(case_event_information_q())
         .select_related(
             "article",
             "article__source",
