@@ -1,0 +1,92 @@
+"""Ekspor isi artikel nyata kasus K-01..K-05 dari database penelitian.
+
+Dijalankan di komputer peneliti (database penelitian, BUKAN database UAT).
+Hanya MEMBACA database. Hasilnya berkas lokal uat/data/artikel_nyata.json
+(tidak ikut git) yang dibaca `uat_reset` untuk mengisi salinan kerja UAT.
+
+Nama warga (korban, pasien, kontak) disamarkan dengan daftar lokal
+uat/data/samaran.json (juga tidak ikut git), sesuai subbab 3.7 naskah:
+    {"<id artikel>": [{"cari": "<teks persis>", "ganti": "[korban]"}]}
+"""
+from __future__ import annotations
+
+import json
+
+from django.core.management.base import BaseCommand, CommandError
+from django.utils import timezone
+
+from apps.uat.corpus import (
+    content_digest,
+    mask_file_path,
+    real_file_path,
+    real_specs,
+)
+
+
+def apply_masks(text: str, masks) -> tuple[str, int]:
+    count = 0
+    # Teks terpanjang dulu agar "Nama Lengkap" diganti sebelum "Nama".
+    for item in sorted(masks, key=lambda m: len(m["cari"]), reverse=True):
+        found = text.count(item["cari"])
+        if found:
+            text = text.replace(item["cari"], item["ganti"])
+            count += found
+    return text, count
+
+
+def _find(Article, db_id):
+    """db_id boleh UUID lengkap atau awalannya (minimal 8 karakter)."""
+    if len(db_id) >= 32:
+        return Article.objects.filter(pk=db_id).first()
+    matches = [pk for pk in Article.objects.values_list("pk", flat=True) if str(pk).startswith(db_id)]
+    if len(matches) > 1:
+        raise CommandError(f"Awalan id {db_id} tidak unik.")
+    return Article.objects.filter(pk=matches[0]).first() if matches else None
+
+
+class Command(BaseCommand):
+    help = (
+        "Ekspor isi artikel nyata kasus uji K dari database penelitian ke "
+        "uat/data/artikel_nyata.json (hanya membaca database)."
+    )
+
+    def handle(self, *args, **options):
+        from apps.articles.models import Article
+
+        mask_path = mask_file_path()
+        masks = {}
+        if mask_path.exists():
+            masks = json.loads(mask_path.read_text(encoding="utf-8"))
+        else:
+            self.stdout.write(self.style.WARNING(
+                f"Daftar samaran {mask_path} tidak ada; tidak ada nama yang disamarkan."
+            ))
+
+        out = {"exported_at": timezone.now().isoformat(), "articles": {}}
+        for spec in real_specs():
+            article = _find(Article, spec["db_id"])
+            if article is None:
+                raise CommandError(f"{spec['key']}: artikel {spec['db_id']} tidak ada di database ini.")
+            own_masks = masks.get(str(article.pk), masks.get(spec["db_id"], []))
+            content, masked = apply_masks(article.content_text or "", own_masks)
+            missing = [m["cari"] for m in own_masks if m["cari"] not in (article.content_text or "")]
+            out["articles"][spec["db_id"]] = {
+                "key": spec["key"],
+                "title": article.title,
+                "url": article.original_url,
+                "published_at": article.published_at.isoformat() if article.published_at else "",
+                "content": content,
+                "sha256": content_digest(content),
+                "masked": masked,
+            }
+            note = f"{spec['key']}: {len(content)} karakter, {masked} nama disamarkan"
+            if missing:
+                note += f", {len(missing)} entri samaran tidak ditemukan"
+            if article.title != spec["title"] or article.original_url != spec["url"]:
+                note += " (PERINGATAN: judul/URL berbeda dari korpus)"
+            self.stdout.write(note)
+
+        path = real_file_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+        self.stdout.write(self.style.SUCCESS(f"Tersimpan: {path}"))

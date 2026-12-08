@@ -284,10 +284,51 @@ class SpreadMapRateTests(TestCase):
         response = self.client.get(reverse("dashboard:spread-map"))
 
         self.assertEqual(response.context["awaiting_information_type"], 1)
-        self.assertContains(response, "belum tampil karena Jenis Informasi-nya belum dikonfirmasi")
+        self.assertContains(response, "belum dikonfirmasi Jenis Informasi-nya")
+
+    def test_unclassified_article_with_validated_fact_is_mapped(self):
+        self.fact.article.raw_metadata = {}
+        self.fact.article.save(update_fields=["raw_metadata"])
+
+        payload, entry = self._latest_entry(level="province", code="36", mode="cumulative")
+
+        self.assertEqual(entry["reported_case_count"], 100)
+        page = self.client.get(reverse("dashboard:spread-map"))
+        self.assertIn(self.disease, list(page.context["diseases"]))
+
+    def test_fact_shown_when_article_primary_not_yet_reviewed(self):
+        ArticleDisease.objects.filter(article=self.fact.article).update(validation_status=ValidationStatus.UNREVIEWED)
+        ArticleLocation.objects.filter(article=self.fact.article).update(validation_status=ValidationStatus.UNREVIEWED)
+
+        payload, entry = self._latest_entry(level="province", code="36", mode="cumulative")
+
+        self.assertEqual(entry["reported_case_count"], 100)
+
+    def test_fact_hidden_when_reviewed_primary_disease_differs(self):
+        other = Disease.objects.create(name="Penyakit Lain Uji", code="penyakit-lain-uji")
+        ArticleDisease.objects.filter(article=self.fact.article).update(disease=other)
+
+        response = self.client.get(self.url, {"disease": self.disease.code, "level": "province"})
+
+        self.assertEqual(response.json()["timeline"], [])
+
+    def test_fact_hidden_when_primary_location_rejected(self):
+        ArticleLocation.objects.filter(article=self.fact.article).update(validation_status=ValidationStatus.REJECTED)
+
+        response = self.client.get(self.url, {"disease": self.disease.code, "level": "province"})
+
+        self.assertEqual(response.json()["timeline"], [])
+
+    def test_article_classified_as_other_type_is_not_mapped(self):
+        self.fact.article.raw_metadata = {"information_type_review": {"category": "prevention_response"}}
+        self.fact.article.save(update_fields=["raw_metadata"])
+
+        response = self.client.get(self.url, {"disease": self.disease.code, "level": "province"})
+
+        self.assertEqual(response.json()["timeline"], [])
 
     def test_page_hides_information_type_notice_when_all_confirmed(self):
         response = self.client.get(reverse("dashboard:spread-map"))
 
         self.assertEqual(response.context["awaiting_information_type"], 0)
-        self.assertNotContains(response, "Jenis Informasi-nya belum dikonfirmasi")
+        self.assertNotContains(response, "belum dikonfirmasi Jenis Informasi-nya")

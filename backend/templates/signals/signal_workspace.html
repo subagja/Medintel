@@ -23,6 +23,9 @@ details.signal-collapsible[open] > summary .signal-caret{transform:rotate(90deg)
             <div class="text-secondary mt-1">
                 Bentuk sinyal dari artikel tervalidasi, lalu konfirmasi judgement analis sebelum assessment ancaman.
             </div>
+            <div class="text-secondary small mt-1">
+                Sinyal adalah indikasi awal dari pemberitaan media daring sebagai pelengkap SKDR: bukan data kasus resmi dan bukan dasar penetapan KLB.
+            </div>
         </div>
     </div>
 </div>
@@ -226,10 +229,33 @@ details.signal-collapsible[open] > summary .signal-caret{transform:rotate(90deg)
     <div class="col-lg-5">
         <div class="card">
             <div class="card-header"><h3 class="card-title">Daftar Sinyal</h3></div>
+            <div class="card-body border-bottom py-2">
+                <form method="get" class="row g-2" id="signal-filter-form">
+                    <input type="hidden" name="mode" value="signals">
+                    <div class="col-12">
+                        <input type="search" name="q" value="{{ signal_filters.q }}" class="form-control form-control-sm" placeholder="Cari kode, penyakit, atau wilayah">
+                    </div>
+                    <div class="col-6">
+                        <select name="status" class="form-select form-select-sm" aria-label="Status">
+                            <option value="">Semua status</option>
+                            {% for value, label in signal_status_choices %}
+                                <option value="{{ value }}" {% if signal_filters.status == value %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <input type="date" name="date" value="{{ signal_filters.date }}" class="form-control form-control-sm" aria-label="Tanggal terbit artikel" title="Tanggal terbit artikel">
+                    </div>
+                    <div class="col-12 d-flex gap-2">
+                        <button type="submit" class="btn btn-sm btn-primary">Cari</button>
+                        {% if signal_filters.q or signal_filters.status or signal_filters.date %}<a href="?mode=signals" class="btn btn-sm btn-outline-secondary">Reset</a>{% endif %}
+                    </div>
+                </form>
+            </div>
             <div class="list-group list-group-flush signal-scroll">
                 {% for signal in signal_rows %}
                     <a
-                        href="?mode=signals&signal={{ signal.id }}"
+                        href="?mode=signals&signal={{ signal.id }}{% if signal_filters.q %}&q={{ signal_filters.q|urlencode }}{% endif %}{% if signal_filters.status %}&status={{ signal_filters.status }}{% endif %}{% if signal_filters.date %}&date={{ signal_filters.date }}{% endif %}"
                         class="list-group-item list-group-item-action {% if selected_signal and signal.id == selected_signal.id %}active{% endif %}"
                     >
                         <div class="d-flex justify-content-between gap-2">
@@ -240,13 +266,14 @@ details.signal-collapsible[open] > summary .signal-caret{transform:rotate(90deg)
                         </div>
                         <div class="mt-1">{{ signal.title }}</div>
                         <div class="small opacity-75 mt-1">{{ signal.primary_disease }} · {{ signal.primary_location }}</div>
+                        <div class="small opacity-75">Artikel terbit {% for relation in signal.signal_articles.all %}{{ relation.article.published_at|date:"d M Y" }}{% if not forloop.last %}, {% endif %}{% empty %}-{% endfor %}</div>
                         <div class="mt-2">
                             <span class="badge {% if signal.evidence_mode == 'qualitative' %}bg-purple-lt{% else %}bg-green-lt{% endif %}">{{ signal.get_evidence_mode_display }}</span>
                             <span class="badge bg-purple-lt">{{ signal.get_event_classification_display }}</span>
                         </div>
                     </a>
                 {% empty %}
-                    <div class="empty py-5"><p class="empty-title">Belum ada sinyal</p></div>
+                    <div class="empty py-5"><p class="empty-title">{% if signal_filters.q or signal_filters.status or signal_filters.date %}Tidak ada sinyal yang cocok dengan pencarian{% else %}Belum ada sinyal{% endif %}</p></div>
                 {% endfor %}
             </div>
         </div>
@@ -282,7 +309,43 @@ details.signal-collapsible[open] > summary .signal-caret{transform:rotate(90deg)
                         <div class="col-md-4"><div class="text-secondary small">Lokasi</div><div class="fw-semibold">{{ selected_signal.primary_location }}</div></div>
                         <div class="col-md-4"><div class="text-secondary small">Skor sistem</div><div class="fw-semibold">{{ selected_signal.system_score|floatformat:2|default:"-" }}</div></div>
                     </div>
+                    {% if current_assessment and current_assessment.threat_score is not None %}
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-4"><div class="text-secondary small">Tingkat ancaman</div><div class="fw-semibold">{{ current_assessment.get_threat_level_display }} ({{ current_assessment.threat_score|floatformat:2 }})</div></div>
+                            <div class="col-md-4"><div class="text-secondary small">Tingkat keyakinan</div><div class="fw-semibold">{{ current_assessment.get_recommended_confidence_display }}</div></div>
+                            <div class="col-md-4"><div class="text-secondary small">Status tindak lanjut</div><div class="fw-semibold">{% if current_assessment.follow_up_decision %}{{ current_assessment.get_follow_up_decision_display }}{% else %}Belum ditetapkan (saran: {{ current_assessment.get_follow_up_suggestion_display }}){% endif %}</div></div>
+                        </div>
+                    {% endif %}
 
+                    <h3 class="h4">Bukti dan Kebutuhan Intelijen</h3>
+                    <div class="alert alert-secondary py-2 small">
+                        <div>Isi di bawah adalah informasi yang <strong>diberitakan artikel</strong>, bukan data epidemiologi resmi.
+                        Unsur bertanda <em>Belum tersedia</em> perlu diverifikasi.</div>
+                    </div>
+                    {% for row in evidence_rows %}
+                        <div class="card card-sm mb-2 signal-evidence"><div class="card-body">
+                            <div class="d-flex justify-content-between gap-2">
+                                <div class="fw-semibold">{{ row.article.title }}</div>
+                                <a class="btn btn-sm btn-outline-primary" href="{% url 'dashboard:article-extraction-detail' row.article.id %}">Buka artikel sumber</a>
+                            </div>
+                            <div class="small text-secondary mb-2">{{ row.article.source.name }} · {{ row.relation.get_support_type_display }}{% if row.article.url %} · <a href="{{ row.article.url }}" target="_blank" rel="noopener noreferrer">tautan asli</a>{% endif %}</div>
+                            <dl class="row small mb-0">
+                                <dt class="col-sm-5">Waktu terbit</dt><dd class="col-sm-7">{{ row.published_at|date:"d M Y H:i"|default:"Belum tersedia" }}</dd>
+                                <dt class="col-sm-5">Penyakit</dt><dd class="col-sm-7">{{ row.disease }}</dd>
+                                <dt class="col-sm-5">Lokasi (tingkat wilayah)</dt><dd class="col-sm-7">{{ row.location }}{% if row.location_level %} <span class="text-secondary">({{ row.location_level }})</span>{% endif %}</dd>
+                                <dt class="col-sm-5">Kasus diberitakan</dt><dd class="col-sm-7">{{ row.case_count }}</dd>
+                                <dt class="col-sm-5">Kematian diberitakan</dt><dd class="col-sm-7">{{ row.death_count }}</dd>
+                                <dt class="col-sm-5">Perkembangan</dt><dd class="col-sm-7">{{ row.trend }}</dd>
+                                <dt class="col-sm-5">Tanggal kejadian</dt><dd class="col-sm-7">{{ row.event_date }}</dd>
+                            </dl>
+                            {% if row.missing %}
+                                <div class="small text-warning mt-2">Belum tersedia: {{ row.missing|join:", " }}.</div>
+                            {% endif %}
+                        </div></div>
+                    {% empty %}<div class="alert alert-warning">Belum ada artikel pendukung.</div>{% endfor %}
+
+                    <hr>
+                    <h3 class="h4">Keputusan analis</h3>
                     <div class="row g-3">
                         {% for field in review_form %}
                             <div class="{% if field.name == 'title' or field.name == 'summary' or field.name == 'classification_basis' or field.name == 'analyst_judgement' or field.name == 'implication' or field.name == 'recommended_action' or field.name == 'information_gaps' or field.name == 'review_notes' %}col-12{% else %}col-md-6{% endif %}">
@@ -292,15 +355,6 @@ details.signal-collapsible[open] > summary .signal-caret{transform:rotate(90deg)
                             </div>
                         {% endfor %}
                     </div>
-
-                    <hr>
-                    <h3 class="h4">Bukti dan Kebutuhan Intelijen</h3>
-                    {% for relation in selected_signal.signal_articles.all %}
-                        <div class="card card-sm mb-2"><div class="card-body">
-                            <div class="fw-semibold">{{ relation.article.title }}</div>
-                            <div class="small text-secondary">{{ relation.article.source.name }} · {{ relation.get_support_type_display }}</div>
-                        </div></div>
-                    {% empty %}<div class="alert alert-warning">Belum ada artikel pendukung.</div>{% endfor %}
 
                     {% for relation in selected_signal.signal_requirements.all %}
                         <div class="alert alert-info py-2 mb-2">

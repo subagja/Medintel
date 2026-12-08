@@ -77,12 +77,122 @@ def _signals():
         )
         .prefetch_related(
             "signal_articles__article__source",
+            "signal_articles__article__facts__disease",
+            "signal_articles__article__facts__location",
             "signal_indicators__indicator__indicator_type",
             "signal_requirements__requirement",
             "histories__changed_by",
         )
         .order_by("-last_updated_at")
     )
+
+
+def _filter_signals(queryset, filters):
+    """Pencarian daftar sinyal: kata kunci (kode, judul, penyakit, lokasi),
+    status, dan tanggal terbit artikel pendukung."""
+    from datetime import date as date_cls
+
+    from django.db.models import Q
+
+    text = filters.get("q")
+    if text:
+        for word in text.split():
+            queryset = queryset.filter(
+                Q(code__icontains=word)
+                | Q(title__icontains=word)
+                | Q(primary_disease__name__icontains=word)
+                | Q(primary_location__name__icontains=word)
+            )
+    status = filters.get("status")
+    if status:
+        queryset = queryset.filter(status=status)
+    raw_date = filters.get("date")
+    if raw_date:
+        try:
+            day = date_cls.fromisoformat(raw_date)
+        except ValueError:
+            filters["date"] = ""
+        else:
+            queryset = queryset.filter(
+                signal_articles__article__published_at__date=day
+            ).distinct()
+    return queryset
+
+
+MISSING = "Belum tersedia"
+
+LOCATION_LEVEL_LABELS = {
+    "country": "tingkat negara",
+    "province": "tingkat provinsi",
+    "regency": "tingkat kabupaten/kota",
+    "city": "tingkat kabupaten/kota",
+    "district": "tingkat kecamatan",
+    "village": "tingkat desa/kelurahan",
+}
+
+
+def _evidence_rows(signal):
+    """Isi artikel sumber per sinyal, dengan unsur kosong ditandai
+    'Belum tersedia' sebagai kebutuhan verifikasi."""
+    rows = []
+    for relation in signal.signal_articles.all():
+        article = relation.article
+        facts = [
+            fact
+            for fact in article.facts.all()
+            if fact.validation_status != "rejected"
+            and (
+                not signal.primary_disease_id
+                or fact.disease_id == signal.primary_disease_id
+            )
+        ]
+        fact = facts[0] if facts else None
+        location = (fact.location if fact and fact.location_id else None) or (
+            signal.primary_location
+        )
+        level = LOCATION_LEVEL_LABELS.get(
+            getattr(location, "administrative_level", ""), ""
+        )
+        missing = []
+
+        def value(raw, label):
+            if raw in (None, ""):
+                missing.append(label)
+                return MISSING
+            return raw
+
+        rows.append(
+            {
+                "relation": relation,
+                "article": article,
+                "published_at": article.published_at,
+                "disease": value(
+                    fact.disease.name if fact and fact.disease_id else (
+                        signal.primary_disease.name
+                        if signal.primary_disease_id
+                        else None
+                    ),
+                    "penyakit",
+                ),
+                "location": value(location.name if location else None, "lokasi"),
+                "location_level": level,
+                "case_count": value(fact.case_count if fact else None, "jumlah kasus"),
+                "death_count": value(fact.death_count if fact else None, "jumlah kematian"),
+                "trend": (
+                    fact.get_trend_display()
+                    if fact and fact.trend and fact.trend != "unknown"
+                    else value(None, "perkembangan/tren")
+                ),
+                "event_date": value(
+                    fact.event_date.strftime("%d-%m-%Y")
+                    if fact and fact.event_date
+                    else None,
+                    "tanggal kejadian",
+                ),
+                "missing": missing,
+            }
+        )
+    return rows
 
 
 def _workspace_url(*, mode: str, article_id=None, signal_id=None) -> str:
@@ -132,7 +242,12 @@ def signal_workspace(request: HttpRequest) -> HttpResponse:
         if not candidate.is_ready:
             blocked_rows.append(candidate)
 
-    signal_rows = _signals()[:100]
+    signal_filters = {
+        "q": (request.GET.get("q") or "").strip(),
+        "status": (request.GET.get("status") or "").strip(),
+        "date": (request.GET.get("date") or "").strip(),
+    }
+    signal_rows = _filter_signals(_signals(), signal_filters)[:100]
 
     selected_candidate = None
     selected_signal = None
@@ -440,6 +555,18 @@ def signal_workspace(request: HttpRequest) -> HttpResponse:
             "candidate_rows": candidate_rows,
             "blocked_rows": blocked_rows,
             "signal_rows": signal_rows,
+            "signal_filters": signal_filters,
+            "signal_status_choices": Signal.Status.choices,
+            "current_assessment": (
+                selected_signal.assessments.filter(is_current=True)
+                .order_by("-version")
+                .first()
+                if selected_signal
+                else None
+            ),
+            "evidence_rows": (
+                _evidence_rows(selected_signal) if selected_signal else []
+            ),
             "selected_candidate": selected_candidate,
             "selected_signal": selected_signal,
             "formation_form": formation_form,

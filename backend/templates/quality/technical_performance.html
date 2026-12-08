@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-header mb-3">
+    <div class="row align-items-center">
+        <div class="col">
+            <div class="page-pretitle">Pengumpulan & Pengolahan</div>
+            <h2 class="page-title">Kinerja Teknis</h2>
+            <div class="text-secondary mt-1">
+                Metrik teknis prototipe untuk evaluasi (Bab III 3.1.5 dan 3.2.5): keberhasilan pengumpulan,
+                mutu ekstraksi, keputusan analis, dan jeda waktu dari artikel terbit sampai tampil.
+                Angka tidak ditafsirkan sebagai akurasi epidemiologis.
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-sm-4">
+                <label class="form-label">Dari</label>
+                <input type="date" name="date_from" value="{{ period_start|date:'Y-m-d' }}" class="form-control">
+            </div>
+            <div class="col-sm-4">
+                <label class="form-label">Sampai</label>
+                <input type="date" name="date_to" value="{{ period_end|date:'Y-m-d' }}" class="form-control">
+            </div>
+            <div class="col-sm-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Tampilkan</button>
+                <a class="btn btn-outline-secondary" href="?date_from={{ period_start|date:'Y-m-d' }}&date_to={{ period_end|date:'Y-m-d' }}&format=csv">Unduh CSV</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% for section in sections %}
+<div class="card mb-3">
+    <div class="card-header"><h3 class="card-title">{{ section.title }}</h3></div>
+    <div class="table-responsive">
+        <table class="table table-vcenter card-table">
+            <thead><tr><th>Metrik</th><th class="text-end">Nilai</th><th>Satuan</th><th class="text-end">Pembilang / Penyebut</th><th>Catatan</th></tr></thead>
+            <tbody>
+                {% for metric in section.metrics %}
+                <tr>
+                    <td>{{ metric.label }}</td>
+                    <td class="text-end fw-semibold">{{ metric.display }}</td>
+                    <td class="text-secondary">{% if metric.value is not None %}{{ metric.unit }}{% endif %}</td>
+                    <td class="text-end text-secondary">{% if metric.denominator is not None %}{{ metric.numerator }} / {{ metric.denominator }}{% endif %}</td>
+                    <td class="small text-secondary">{{ metric.note }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

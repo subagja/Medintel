@@ -749,36 +749,50 @@ QUALITY_SCORE_CHOICES = [
 ]
 
 
+def _threat_choices(component):
+    from .services.threat import THREAT_RUBRIC
+
+    return [
+        (value, f"{value} - {THREAT_RUBRIC[component][value]}")
+        for value in (1, 2, 3)
+    ]
+
+
 class SignalThreatAssessmentForm(forms.Form):
-    urgency_score = forms.TypedChoiceField(
-        label="Urgensi penanganan",
-        choices=SCORE_1_TO_5_CHOICES,
+    threat_disease_character = forms.TypedChoiceField(
+        label="Karakter penyakit (35%)",
+        choices=lambda: _threat_choices("disease_character"),
         coerce=int,
         widget=forms.Select(attrs={"class": "form-select"}),
     )
-    impact_score = forms.TypedChoiceField(
-        label="Potensi dampak",
-        choices=SCORE_1_TO_5_CHOICES,
+    threat_magnitude = forms.TypedChoiceField(
+        label="Besaran kejadian (25%)",
+        choices=lambda: _threat_choices("magnitude"),
         coerce=int,
         widget=forms.Select(attrs={"class": "form-select"}),
     )
-    geographic_scope_score = forms.TypedChoiceField(
-        label="Cakupan geografis",
-        choices=SCORE_1_TO_5_CHOICES,
+    threat_development = forms.TypedChoiceField(
+        label="Perkembangan kejadian (20%)",
+        choices=lambda: _threat_choices("development"),
         coerce=int,
         widget=forms.Select(attrs={"class": "form-select"}),
     )
-    development_speed_score = forms.TypedChoiceField(
-        label="Kecepatan perkembangan",
-        choices=SCORE_1_TO_5_CHOICES,
+    threat_regional_context = forms.TypedChoiceField(
+        label="Konteks wilayah (20%)",
+        choices=lambda: _threat_choices("regional_context"),
         coerce=int,
         widget=forms.Select(attrs={"class": "form-select"}),
     )
-    vulnerability_score = forms.TypedChoiceField(
-        label="Kerentanan sasaran",
-        choices=SCORE_1_TO_5_CHOICES,
-        coerce=int,
-        widget=forms.Select(attrs={"class": "form-select"}),
+    threat_direct_high = forms.BooleanField(
+        label="Terapkan aturan langsung-tinggi (kasus pertama di Indonesia / perhatian kedaruratan internasional)",
+        required=False,
+        widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
+    )
+    threat_direct_high_reason = forms.CharField(
+        label="Alasan aturan langsung-tinggi",
+        required=False,
+        strip=True,
+        widget=forms.TextInput(attrs={"class": "form-control"}),
     )
     information_completeness_score = forms.TypedChoiceField(
         label="Kelengkapan informasi",
@@ -838,6 +852,17 @@ class SignalThreatAssessmentForm(forms.Form):
             attrs={"class": "form-control", "rows": 2}
         ),
     )
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("threat_direct_high") and not cleaned.get(
+            "threat_direct_high_reason"
+        ):
+            self.add_error(
+                "threat_direct_high_reason",
+                "Tuliskan alasan penerapan aturan langsung-tinggi.",
+            )
+        return cleaned
+
     apply_recommendation_now = forms.BooleanField(
         label="Langsung terima rekomendasi prioritas & keyakinan",
         help_text=(
@@ -852,6 +877,17 @@ class SignalThreatAssessmentForm(forms.Form):
 
 
 class ApplyAssessmentRecommendationForm(forms.Form):
+    follow_up_decision = forms.ChoiceField(
+        label="Tindak lanjut yang Anda pilih",
+        required=False,
+        choices=[
+            ("close", "Ditutup"),
+            ("monitor", "Dipantau"),
+            ("verify", "Perlu verifikasi (telusuri sumber tambahan/resmi)"),
+            ("report", "Dilaporkan"),
+        ],
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
     decision_notes = forms.CharField(
         label="Dasar keputusan analis",
         strip=True,

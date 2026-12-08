@@ -19,6 +19,11 @@ SCORE_0_TO_1_VALIDATORS = [
 ]
 
 
+SCORE_1_TO_3_VALIDATORS = [
+    MinValueValidator(1),
+    MaxValueValidator(3),
+]
+
 SCORE_1_TO_5_VALIDATORS = [
     MinValueValidator(1),
     MaxValueValidator(5),
@@ -627,6 +632,17 @@ class SignalAssessment(models.Model):
         HIGH = "high", "Tinggi"
         CRITICAL = "critical", "Kritis"
 
+    class ThreatLevel(models.TextChoices):
+        LOW = "low", "Rendah"
+        MEDIUM = "medium", "Sedang"
+        HIGH = "high", "Tinggi"
+
+    class FollowUp(models.TextChoices):
+        CLOSE = "close", "Ditutup"
+        MONITOR = "monitor", "Dipantau"
+        VERIFY = "verify", "Perlu verifikasi"
+        REPORT = "report", "Dilaporkan"
+
     class RecommendedConfidence(models.TextChoices):
         LOW = "low", "Rendah"
         MEDIUM = "medium", "Sedang"
@@ -662,27 +678,113 @@ class SignalAssessment(models.Model):
 
     urgency_score = models.PositiveSmallIntegerField(
         validators=SCORE_1_TO_5_VALIDATORS,
+        null=True,
+        blank=True,
         help_text="Seberapa cepat sinyal memerlukan perhatian.",
     )
 
     impact_score = models.PositiveSmallIntegerField(
         validators=SCORE_1_TO_5_VALIDATORS,
+        null=True,
+        blank=True,
         help_text="Besarnya potensi dampak kesehatan atau operasional.",
     )
 
     geographic_scope_score = models.PositiveSmallIntegerField(
         validators=SCORE_1_TO_5_VALIDATORS,
+        null=True,
+        blank=True,
         help_text="Luas cakupan geografis kejadian.",
     )
 
     development_speed_score = models.PositiveSmallIntegerField(
         validators=SCORE_1_TO_5_VALIDATORS,
+        null=True,
+        blank=True,
         help_text="Kecepatan perkembangan atau perubahan kejadian.",
     )
 
     vulnerability_score = models.PositiveSmallIntegerField(
         validators=SCORE_1_TO_5_VALIDATORS,
+        null=True,
+        blank=True,
         help_text="Kerentanan kelompok atau wilayah terdampak.",
+    )
+
+    # --- Skor ancaman model instrumen penelitian (4 komponen, nilai 1-3) ---
+    threat_disease_character = models.PositiveSmallIntegerField(
+        validators=SCORE_1_TO_3_VALIDATORS,
+        null=True,
+        blank=True,
+        help_text="Karakter penyakit (bobot 35%).",
+    )
+
+    threat_magnitude = models.PositiveSmallIntegerField(
+        validators=SCORE_1_TO_3_VALIDATORS,
+        null=True,
+        blank=True,
+        help_text="Besaran kejadian (bobot 25%).",
+    )
+
+    threat_development = models.PositiveSmallIntegerField(
+        validators=SCORE_1_TO_3_VALIDATORS,
+        null=True,
+        blank=True,
+        help_text="Perkembangan kejadian (bobot 20%).",
+    )
+
+    threat_regional_context = models.PositiveSmallIntegerField(
+        validators=SCORE_1_TO_3_VALIDATORS,
+        null=True,
+        blank=True,
+        help_text="Konteks wilayah (bobot 20%).",
+    )
+
+    threat_score = models.FloatField(
+        null=True,
+        blank=True,
+        help_text="Skor ancaman 1,00-3,00.",
+    )
+
+    threat_level = models.CharField(
+        max_length=10,
+        choices=ThreatLevel.choices,
+        blank=True,
+        db_index=True,
+    )
+
+    threat_direct_high = models.BooleanField(
+        default=False,
+        help_text="Tingkat ancaman ditetapkan tinggi oleh aturan langsung-tinggi.",
+    )
+
+    threat_direct_high_reason = models.TextField(
+        blank=True,
+    )
+
+    follow_up_suggestion = models.CharField(
+        max_length=10,
+        choices=FollowUp.choices,
+        blank=True,
+        help_text="Saran tindak lanjut dari matriks ancaman x keyakinan.",
+    )
+
+    follow_up_matrix_text = models.CharField(
+        max_length=80,
+        blank=True,
+        help_text="Bunyi sel matriks ancaman x keyakinan (Tabel 6).",
+    )
+
+    confidence_basis = models.TextField(
+        blank=True,
+        help_text="Dasar tingkat keyakinan (jenis/jumlah sumber, kelengkapan).",
+    )
+
+    follow_up_decision = models.CharField(
+        max_length=10,
+        choices=FollowUp.choices,
+        blank=True,
+        help_text="Tindak lanjut yang dipilih analis saat menerapkan assessment.",
     )
 
     source_reliability_score = models.FloatField(

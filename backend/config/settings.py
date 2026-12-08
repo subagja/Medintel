@@ -109,6 +109,7 @@ INSTALLED_APPS = [
     "apps.requirements",
     "apps.assessments",
     "apps.quality",
+    "apps.uat",
     "apps.dashboard.apps.DashboardConfig",
 ]
 
@@ -178,6 +179,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "apps.uat.context_processors.uat_mode",
             ],
         },
     },

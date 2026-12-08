@@ -86,7 +86,7 @@
             </div>
         </div>
         <div class="col-auto">
-            <a href="{% url 'dashboard:location-list' %}" class="btn btn-outline-secondary btn-sm">Kembali</a>
+            <a href="{% url 'dashboard:threat-map' %}" class="btn btn-outline-primary btn-sm">Lihat Peta Ancaman</a>
         </div>
     </div>
 </div>
@@ -105,7 +105,7 @@
             <div class="col-md-5">
                 <label class="form-label small">Penyakit</label>
                 <select class="form-select" id="spread-disease-select">
-                    <option value="">Pilih penyakit</option>
+                    <option value="">Semua penyakit (gabungan)</option>
                     {% for disease in diseases %}
                         <option value="{{ disease.code }}">{{ disease.name }}</option>
                     {% endfor %}
@@ -137,10 +137,16 @@
     </div>
 </div>
 
+<div class="alert alert-info py-2 small mb-3" id="spread-location-level-note"><div>
+    <strong>Tingkat lokasi:</strong> warna dan penanda peta mewakili wilayah administratif yang disebut artikel
+    (provinsi atau kabupaten/kota sesuai pilihan Level Wilayah), bukan alamat atau titik lokasi kejadian.
+    Angka kasus dan kematian adalah angka yang diberitakan media, bukan angka resmi.
+</div></div>
+
 {% if awaiting_information_type %}
-<div class="alert alert-warning mb-3" role="status">
-    {{ awaiting_information_type }} artikel tervalidasi berisi angka kasus belum tampil karena Jenis Informasi-nya belum dikonfirmasi.
-    Konfirmasi sebagai <strong>Kejadian penyakit</strong> di <a href="{% url 'dashboard:article-validation' %}">Validasi Artikel</a> agar masuk peta.
+<div class="alert alert-info mb-3" role="status">
+    <div>{{ awaiting_information_type }} artikel tervalidasi berisi angka kasus belum dikonfirmasi Jenis Informasi-nya. Artikel ini tetap ditampilkan di peta karena fakta kasusnya sudah divalidasi.
+    Konfirmasi sebagai <strong>Kejadian penyakit</strong> di <a href="{% url 'dashboard:article-validation' %}">Validasi Artikel</a> untuk melengkapi data.</div>
 </div>
 {% endif %}
 {% if not diseases %}
@@ -159,6 +165,33 @@
     </div>
 </div>
 
+<div class="row row-cards mb-3" id="spread-kpis">
+    <div class="col-6 col-lg-3">
+        <div class="card card-sm"><div class="card-body">
+            <div class="text-secondary small" id="spread-kpi-case-label">Kasus terlapor</div>
+            <div class="h2 mb-0" id="spread-kpi-cases">—</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card card-sm"><div class="card-body">
+            <div class="text-secondary small" id="spread-kpi-death-label">Kematian terlapor</div>
+            <div class="h2 mb-0 text-danger" id="spread-kpi-deaths">—</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card card-sm"><div class="card-body">
+            <div class="text-secondary small">Wilayah terdampak</div>
+            <div class="h2 mb-0" id="spread-kpi-regions">—</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card card-sm"><div class="card-body">
+            <div class="text-secondary small">Artikel pendukung</div>
+            <div class="h2 mb-0" id="spread-kpi-articles">—</div>
+        </div></div>
+    </div>
+</div>
+
 <div class="card">
     <div class="card-body">
         <div id="spread-map-canvas"></div>
@@ -166,7 +199,7 @@
         <div class="mt-3">
             <div class="d-flex justify-content-between text-secondary small mb-1">
                 <span id="spread-date-start"></span>
-                <span class="fw-semibold" id="spread-date-current">Pilih penyakit untuk mulai</span>
+                <span class="fw-semibold" id="spread-date-current">Memuat data…</span>
                 <span id="spread-date-end"></span>
             </div>
             <input
@@ -187,17 +220,17 @@
         <div>
             <h3 class="card-title">Ringkasan Sebaran</h3>
             <div class="text-secondary small" id="spread-summary-period">
-                Pilih penyakit untuk melihat lokasi kasus.
+                Memuat ringkasan…
             </div>
         </div>
     </div>
-    <div class="table-responsive">
+    <div class="table-responsive" style="max-height: 520px; overflow-y: auto;">
         <table class="table table-vcenter card-table mb-0">
-            <thead>
+            <thead class="sticky-top bg-body">
                 <tr>
                     <th>Wilayah</th>
-                    <th class="text-end" id="spread-summary-case-heading">Kasus Terlapor</th>
-                    <th class="text-end" id="spread-summary-death-heading">Kematian</th>
+                    <th class="text-end" id="spread-summary-case-heading">Kasus Diberitakan</th>
+                    <th class="text-end" id="spread-summary-death-heading">Kematian Diberitakan</th>
                     <th class="text-end">Artikel</th>
                     <th>Sumber</th>
                 </tr>
@@ -492,6 +525,37 @@
         }[severity] || "#206bc4";
     }
 
+    function setKpi(id, value) {
+        var element = document.getElementById(id);
+        if (element) element.textContent = value;
+    }
+
+    function updateKpis(rows) {
+        var cases = 0, deaths = 0, articles = 0, hasCases = false;
+        rows.forEach(function (row) {
+            var entry = row.entry;
+            if (entry.reported_case_count !== undefined) {
+                cases += entry.reported_case_count || 0;
+                hasCases = true;
+            } else if (entry.latest_case_count) {
+                cases += entry.latest_case_count;
+                hasCases = true;
+            }
+            deaths += entry.reported_death_count || 0;
+            articles += entry.article_count || 0;
+        });
+        setKpi("spread-kpi-cases", hasCases ? numberFormatter.format(cases) : "—");
+        setKpi("spread-kpi-deaths", currentScope === "global" ? "—" : numberFormatter.format(deaths));
+        setKpi("spread-kpi-regions", numberFormatter.format(rows.length));
+        setKpi("spread-kpi-articles", numberFormatter.format(articles));
+    }
+
+    function resetKpis() {
+        ["spread-kpi-cases", "spread-kpi-deaths", "spread-kpi-regions", "spread-kpi-articles"].forEach(function (id) {
+            setKpi(id, "0");
+        });
+    }
+
     function renderSummary(frame) {
         var rows = Object.keys(frame.locations).map(function (code) {
             return {
@@ -505,6 +569,8 @@
             }
             return right.entry.reported_case_count - left.entry.reported_case_count;
         });
+
+        updateKpis(rows);
 
         summaryPeriod.textContent = "Periode " + frame.period_start +
             " s.d. " + frame.period_end +
@@ -539,12 +605,16 @@
             return;
         }
 
-        summaryCaseHeading.textContent = "Kasus Terlapor";
-        summaryDeathHeading.textContent = "Kematian";
+        summaryCaseHeading.textContent = "Kasus Diberitakan";
+        summaryDeathHeading.textContent = "Kematian Diberitakan";
         summaryBody.innerHTML = rows.map(function (row) {
             var entry = row.entry;
             return "<tr>" +
-                "<td><strong>" + escapeHtml(row.name) + "</strong></td>" +
+                "<td><strong>" + escapeHtml(row.name) + "</strong>" +
+                    ((entry.diseases || []).length && !diseaseSelect.value
+                        ? '<div class="text-secondary small">' + escapeHtml(entry.diseases.join(", ")) + "</div>"
+                        : "") +
+                "</td>" +
                 '<td class="text-end">' + escapeHtml(numberFormatter.format(entry.reported_case_count || 0)) + "</td>" +
                 '<td class="text-end">' + escapeHtml(numberFormatter.format(entry.reported_death_count || 0)) + "</td>" +
                 '<td class="text-end">' + escapeHtml(numberFormatter.format(entry.article_count || 0)) + "</td>" +
@@ -659,23 +729,6 @@
 
     function loadAndRender() {
         var disease = diseaseSelect.value;
-        if (currentScope === "domestic" && !disease) {
-            if (geoLayer) {
-                map.removeLayer(geoLayer);
-                geoLayer = null;
-            }
-            dateCurrent.textContent = "Pilih penyakit untuk mulai";
-            dateStart.textContent = "";
-            dateEnd.textContent = "";
-            metricTitle.textContent = "Akumulasi Kasus Terlapor dari Artikel Tervalidasi";
-            metricDescription.textContent = "Pilih penyakit untuk memuat peta Indonesia.";
-            summaryPeriod.textContent = "Pilih penyakit untuk melihat lokasi kasus.";
-            summaryBody.innerHTML = '<tr><td colspan="5" class="spread-summary-empty">Belum ada data yang dipilih.</td></tr>';
-            slider.disabled = true;
-            playBtn.disabled = true;
-            return;
-        }
-
         stopPlayback();
         var geojsonPromise = currentScope === "domestic"
             ? loadGeojson(currentLevel)
@@ -722,6 +775,7 @@
                     ? "Belum ada lokasi luar negeri dengan koordinat dan artikel tervalidasi."
                     : "Tidak ada fakta kasus tervalidasi untuk pilihan ini.";
                 summaryBody.innerHTML = '<tr><td colspan="5" class="spread-summary-empty">Tidak ada data.</td></tr>';
+                resetKpis();
             }
         }).catch(function (error) {
             dateCurrent.textContent = "Data peta gagal dimuat.";
@@ -773,18 +827,16 @@
             btn.classList.add("active");
             currentScope = btn.getAttribute("data-map-scope");
             levelControl.classList.toggle("d-none", currentScope === "global");
-            diseaseSelect.options[0].textContent = currentScope === "global"
-                ? "Semua penyakit"
-                : "Pilih penyakit";
+
             modeButtons[0].textContent = currentScope === "global"
                 ? "Akumulasi Artikel"
                 : "Akumulasi Kasus";
             summaryCaseHeading.textContent = currentScope === "global"
                 ? "Angka Kasus Terbaru"
-                : "Kasus Terlapor";
+                : "Kasus Diberitakan";
             summaryDeathHeading.textContent = currentScope === "global"
                 ? "Tren"
-                : "Kematian";
+                : "Kematian Diberitakan";
             if (currentScope === "global") {
                 map.setView([18, 5], 2);
             } else {
@@ -819,9 +871,8 @@
     if (presetDisease && Array.prototype.some.call(diseaseSelect.options, function (option) { return option.value === presetDisease; })) {
         diseaseSelect.value = presetDisease;
         loadAndRender();
-    } else if (diseaseSelect.options.length > 1) {
-        // Langsung tampilkan penyakit pertama supaya peta tidak terlihat kosong.
-        diseaseSelect.selectedIndex = 1;
+    } else {
+        // Default: gabungan semua penyakit supaya seluruh data tervalidasi terlihat.
         loadAndRender();
     }
 })();

@@ -24,6 +24,13 @@ logger = logging.getLogger(__name__)
 
 
 def build_crawler_for_collection_job(job: CollectionJob):
+    from apps.uat.mode import uat_enabled
+
+    if uat_enabled():
+        # Mode UAT: putar ulang korpus beku, tanpa akses internet.
+        from apps.uat.replay_crawler import build_frozen_crawler
+
+        return build_frozen_crawler(job)
     session = job.session
     article_limit = (
         session.article_limit
