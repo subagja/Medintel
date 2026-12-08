@@ -20,6 +20,16 @@ from .services import (
     create_signal_assessment,
     sync_signal_evaluations_from_information_balance,
 )
+from .services.threat import (
+    DIRECT_HIGH_RULE_TEXT,
+    FOLLOW_UP_EXPLANATIONS,
+    THREAT_AID_NOTICE,
+    THREAT_COMPONENT_LABELS,
+    THREAT_CONFIDENCE_MATRIX,
+    THREAT_LEVEL_LABELS,
+    FOLLOW_UP_LABELS,
+    suggest_threat_components,
+)
 
 
 ASSESSABLE_SIGNAL_STATUSES = (
@@ -28,12 +38,17 @@ ASSESSABLE_SIGNAL_STATUSES = (
     Signal.Status.ESCALATED,
 )
 
+THREAT_FORM_FIELDS = (
+    "threat_disease_character",
+    "threat_magnitude",
+    "threat_development",
+    "threat_regional_context",
+    "threat_direct_high",
+    "threat_direct_high_reason",
+)
+
 ASSESSMENT_FORM_FIELDS = (
-    "urgency_score",
-    "impact_score",
-    "geographic_scope_score",
-    "development_speed_score",
-    "vulnerability_score",
+    *THREAT_FORM_FIELDS,
     "information_completeness_score",
     "evidence_consistency_score",
     "analytical_judgement",
@@ -71,19 +86,97 @@ def _assessable_signals():
     )
 
 
+def _threat_suggestion_initial(signal: Signal) -> dict:
+    suggestion = suggest_threat_components(signal)
+    return {
+        "threat_disease_character": suggestion.components["disease_character"],
+        "threat_magnitude": suggestion.components["magnitude"],
+        "threat_development": suggestion.components["development"],
+        "threat_regional_context": suggestion.components["regional_context"],
+        "threat_direct_high": suggestion.direct_high,
+        "threat_direct_high_reason": suggestion.direct_high_reason,
+    }
+
+
+def _threat_context(signal, assessment) -> dict:
+    from .services.threat import THREAT_RUBRIC, THREAT_WEIGHTS
+
+    levels = ("high", "medium", "low")
+    confidences = ("high", "medium", "low")
+    context = {
+        "threat_aid_notice": THREAT_AID_NOTICE,
+        "direct_high_rule": DIRECT_HIGH_RULE_TEXT,
+        "threat_rubric_rows": [
+            {
+                "label": THREAT_COMPONENT_LABELS[key],
+                "weight": round(weight * 100),
+                "v1": THREAT_RUBRIC[key][1],
+                "v2": THREAT_RUBRIC[key][2],
+                "v3": THREAT_RUBRIC[key][3],
+            }
+            for key, weight in THREAT_WEIGHTS.items()
+        ],
+        "threat_matrix_rows": [
+            {
+                "label": THREAT_LEVEL_LABELS[level],
+                "cells": [
+                    FOLLOW_UP_LABELS[THREAT_CONFIDENCE_MATRIX[(level, conf)]]
+                    for conf in confidences
+                ],
+            }
+            for level in levels
+        ],
+        "follow_up_explanation": (
+            FOLLOW_UP_EXPLANATIONS.get(assessment.follow_up_suggestion, "")
+            if assessment
+            else ""
+        ),
+        "threat_suggestion": None,
+        "threat_suggestion_reasons": [],
+    }
+    if signal is not None:
+        suggestion = suggest_threat_components(signal)
+        reasons = [
+            f"{THREAT_COMPONENT_LABELS[key]} = {suggestion.components[key]}: "
+            f"{suggestion.reasons.get(key, '')}"
+            for key in THREAT_WEIGHTS
+        ]
+        if suggestion.direct_high:
+            reasons.append(
+                f"Aturan langsung-tinggi berlaku: {suggestion.direct_high_reason}"
+            )
+        context["threat_suggestion"] = suggestion
+        context["threat_suggestion_reasons"] = reasons
+    return context
+
+
 def _assessment_initial(signal: Signal, assessment):
-    if assessment:
+    if assessment and assessment.threat_disease_character is not None:
         return {
             field_name: getattr(assessment, field_name)
             for field_name in ASSESSMENT_FORM_FIELDS
         }
 
-    return {
-        "analytical_judgement": signal.analyst_judgement,
-        "implications": signal.implication,
-        "recommended_actions": signal.recommended_action,
-        "limitations": signal.information_gaps,
-    }
+    initial = _threat_suggestion_initial(signal)
+    if assessment:
+        initial.update(
+            {
+                field_name: getattr(assessment, field_name)
+                for field_name in ASSESSMENT_FORM_FIELDS
+                if field_name not in THREAT_FORM_FIELDS
+            }
+        )
+        return initial
+
+    initial.update(
+        {
+            "analytical_judgement": signal.analyst_judgement,
+            "implications": signal.implication,
+            "recommended_actions": signal.recommended_action,
+            "limitations": signal.information_gaps,
+        }
+    )
+    return initial
 
 
 def _create_assessment(request, signal, form):
@@ -97,15 +190,12 @@ def _create_assessment(request, signal, form):
         signal=signal,
         assessor=actor,
         assessment_input=SignalAssessmentInput(
-            urgency_score=cleaned["urgency_score"],
-            impact_score=cleaned["impact_score"],
-            geographic_scope_score=cleaned[
-                "geographic_scope_score"
-            ],
-            development_speed_score=cleaned[
-                "development_speed_score"
-            ],
-            vulnerability_score=cleaned["vulnerability_score"],
+            threat_disease_character=cleaned["threat_disease_character"],
+            threat_magnitude=cleaned["threat_magnitude"],
+            threat_development=cleaned["threat_development"],
+            threat_regional_context=cleaned["threat_regional_context"],
+            threat_direct_high=cleaned["threat_direct_high"],
+            threat_direct_high_reason=cleaned["threat_direct_high_reason"],
             information_completeness_score=cleaned[
                 "information_completeness_score"
             ],
@@ -157,7 +247,16 @@ def threat_assessment_workspace(
                 current_assessment,
             )
         )
-        decision_form = ApplyAssessmentRecommendationForm()
+        decision_form = ApplyAssessmentRecommendationForm(
+            initial={
+                "follow_up_decision": (
+                    current_assessment.follow_up_suggestion
+                    if current_assessment
+                    and current_assessment.follow_up_suggestion
+                    else "verify"
+                )
+            }
+        )
 
         if request.method == "POST":
             action = request.POST.get("action")
@@ -233,6 +332,9 @@ def threat_assessment_workspace(
                             notes=decision_form.cleaned_data[
                                 "decision_notes"
                             ],
+                            follow_up_decision=decision_form.cleaned_data[
+                                "follow_up_decision"
+                            ],
                         )
                     except ValidationError as exc:
                         decision_form.add_error(None, exc)
@@ -303,5 +405,6 @@ def threat_assessment_workspace(
             "decision_form": decision_form,
             "recommendation_applied": recommendation_applied,
             "summary": summary,
+            **_threat_context(selected_signal, current_assessment),
         },
     )

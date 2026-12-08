@@ -126,11 +126,10 @@ class ThreatAssessmentWorkspaceTests(TestCase):
         return {
             "action": "create_assessment",
             "signal_id": str(self.signal.pk),
-            "urgency_score": "3",
-            "impact_score": "3",
-            "geographic_scope_score": "2",
-            "development_speed_score": "2",
-            "vulnerability_score": "3",
+            "threat_disease_character": "2",
+            "threat_magnitude": "2",
+            "threat_development": "2",
+            "threat_regional_context": "2",
             "information_completeness_score": "0.6",
             "evidence_consistency_score": "0.8",
             "analytical_judgement": (

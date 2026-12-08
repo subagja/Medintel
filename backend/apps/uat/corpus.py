@@ -64,9 +64,12 @@ SOURCES = (
 # warned           : + Peringatan Dini diterbitkan.
 # recommended      : + Rekomendasi Intelijen ditetapkan (disetujui).
 # closed_warning   : peringatan diterbitkan lalu ditutup (riwayat).
+# merged           : artikel tervalidasi lalu digabung ke sinyal yang sudah ada
+#                    (artikel lanjutan; tidak membentuk sinyal baru).
 STAGES = (
     "inbox",
     "validated",
+    "merged",
     "signal",
     "signal_validated",
     "assessed",
@@ -89,12 +92,12 @@ def _a(**kwargs):
     return kwargs
 
 
-# Skor assessment yang dipakai pada skenario (skala 1-5 + 0-1).
-SCORES_CRITICAL = dict(urgency=5, impact=5, scope=4, speed=5, vulnerability=4, completeness=0.8, consistency=0.8)
-SCORES_HIGH = dict(urgency=4, impact=4, scope=4, speed=3, vulnerability=4, completeness=0.8, consistency=0.8)
-SCORES_HIGH_UAT = dict(urgency=4, impact=4, scope=3, speed=4, vulnerability=3, completeness=0.8, consistency=0.8)
-SCORES_MEDIUM = dict(urgency=3, impact=3, scope=3, speed=3, vulnerability=3, completeness=0.7, consistency=0.7)
-SCORES_LOW = dict(urgency=2, impact=2, scope=1, speed=2, vulnerability=2, completeness=0.6, consistency=0.6)
+# Assessment memakai skor ancaman model instrumen (4 komponen, nilai 1-3).
+# Nilai komponen diambil dari saran sistem (suggest_threat_components) lalu
+# ditimpa oleh `override` bila analis menilai lain. completeness/consistency
+# dipakai untuk skor keyakinan (terpisah dari skor ancaman).
+def threat(completeness=0.8, consistency=0.8, **override):
+    return dict(completeness=completeness, consistency=consistency, override=override)
 
 
 # --------------------------------------------------------------------------
@@ -161,7 +164,7 @@ ARTICLES = (
     # ---- Riwayat: peringatan yang sudah ditutup
     _a(
         key="BG-05", source="uat-dinkes", days_ago=13, stage="closed_warning", issued_days_ago=12,
-        scores=SCORES_MEDIUM,
+        scores=threat(completeness=0.7, consistency=0.7),
         title="Malaria di Kabupaten Jayapura: 64 kasus dalam sebulan",
         content=(
             "SENTANI - Dinas Kesehatan Kabupaten Jayapura mencatat 64 kasus "
@@ -172,9 +175,9 @@ ARTICLES = (
         analyst=dict(category="case_event", admiralty=("A", 2), disease="malaria",
                      location="91.03", fact=dict(case_count=64, death_count=None, trend="increasing")),
     ),
-    # ---- UAT-02..06: kotak masuk Validasi Artikel
+    # ---- LT-01..05: latar, kotak masuk Validasi Artikel (bahan butir ahli)
     _a(
-        key="UAT-02", source="uat-warta", days_ago=1, stage="inbox",
+        key="LT-01", source="uat-warta", days_ago=1, stage="inbox",
         title="Kasus DBD di Surabaya melonjak, dua anak meninggal",
         content=(
             "SURABAYA - Dinas Kesehatan Kota Surabaya mencatat 120 kasus demam "
@@ -186,7 +189,7 @@ ARTICLES = (
         ai_category="case_event",
     ),
     _a(
-        key="UAT-03", source="uat-dinkes", days_ago=1, stage="inbox",
+        key="LT-02", source="uat-dinkes", days_ago=1, stage="inbox",
         title="Empat kasus rabies di Kabupaten Sikka, tiga meninggal",
         content=(
             "MAUMERE - Dinas Kesehatan Kabupaten Sikka, Nusa Tenggara Timur, "
@@ -198,7 +201,7 @@ ARTICLES = (
         ai_category="case_event",
     ),
     _a(
-        key="UAT-04", source="uat-kabar", days_ago=1, stage="inbox",
+        key="LT-03", source="uat-kabar", days_ago=1, stage="inbox",
         title="Tips menjaga daya tahan tubuh saat musim hujan",
         content=(
             "JAKARTA - Musim hujan identik dengan cuaca lembap. Ahli gizi "
@@ -209,7 +212,7 @@ ARTICLES = (
         ai_category="uncertain",
     ),
     _a(
-        key="UAT-05", source="uat-warta", days_ago=2, stage="inbox",
+        key="LT-04", source="uat-warta", days_ago=2, stage="inbox",
         title="Cakupan imunisasi campak-rubella di Kabupaten Bogor capai 92 persen",
         content=(
             "BOGOR - Dinas Kesehatan Kabupaten Bogor menyebut cakupan "
@@ -220,7 +223,7 @@ ARTICLES = (
         ai_category="prevention_response",
     ),
     _a(
-        key="UAT-06", source="uat-forum", days_ago=1, stage="inbox",
+        key="LT-05", source="uat-forum", days_ago=1, stage="inbox",
         title="Warga Garut resah, isu banyak warga diare usai hajatan",
         content=(
             "Beredar pesan berantai bahwa puluhan warga di Kabupaten Garut "
@@ -230,9 +233,9 @@ ARTICLES = (
         ),
         ai_category="uncertain",
     ),
-    # ---- UAT-07: artikel valid, siap dibentuk sinyal oleh penguji
+    # ---- LT-06: artikel valid, siap dibentuk sinyal
     _a(
-        key="UAT-07", source="uat-dinkes", days_ago=2, stage="validated",
+        key="LT-06", source="uat-dinkes", days_ago=2, stage="validated",
         title="Leptospirosis di Kota Semarang: 14 kasus, 2 meninggal",
         content=(
             "SEMARANG - Dinas Kesehatan Kota Semarang mencatat 14 kasus "
@@ -244,9 +247,10 @@ ARTICLES = (
         analyst=dict(category="case_event", admiralty=("A", 2), disease="leptospirosis",
                      location="33.74", fact=dict(case_count=14, death_count=2, trend="unknown")),
     ),
-    # ---- UAT-08: sinyal DBD Kota Bandung sudah ada + artikel lanjutan
+    # ---- K-05 (UAT 05): sinyal DBD Kota Bandung + artikel lanjutan yang
+    # sudah digabung ke sinyal yang sama (kejadian lanjutan).
     _a(
-        key="UAT-08A", source="uat-kabar", days_ago=6, stage="signal_validated",
+        key="K-05", source="uat-kabar", days_ago=6, stage="signal_validated",
         title="Kasus DBD di Kota Bandung meningkat jadi 40 kasus",
         content=(
             "BANDUNG - Kasus demam berdarah dengue di Kota Bandung meningkat "
@@ -258,7 +262,7 @@ ARTICLES = (
                      location="32.73", fact=dict(case_count=40, death_count=None, trend="increasing")),
     ),
     _a(
-        key="UAT-08B", source="uat-dinkes", days_ago=3, stage="validated",
+        key="K-05B", source="uat-dinkes", days_ago=3, stage="merged",
         title="Dinkes Kota Bandung: kasus DBD bertambah menjadi 52",
         content=(
             "BANDUNG - Dinas Kesehatan Kota Bandung mencatat 52 kasus demam "
@@ -269,9 +273,9 @@ ARTICLES = (
         analyst=dict(category="case_event", admiralty=("A", 2), disease="demam-berdarah-dengue",
                      location="32.73", fact=dict(case_count=52, death_count=None, trend="increasing")),
     ),
-    # ---- UAT-09: sinyal Perlu Ditinjau yang layak divalidasi
+    # ---- K-03 (UAT 03): sinyal Perlu Ditinjau, bukti kuat -> kunci: Tervalidasi
     _a(
-        key="UAT-09", source="uat-dinkes", days_ago=3, stage="signal",
+        key="K-03", source="uat-dinkes", days_ago=3, stage="signal",
         title="Tiga kasus difteri di Kabupaten Garut, satu anak meninggal",
         content=(
             "GARUT - Dinas Kesehatan Kabupaten Garut mengonfirmasi 3 kasus "
@@ -283,9 +287,9 @@ ARTICLES = (
         analyst=dict(category="case_event", admiralty=("A", 1), disease="difteri",
                      location="32.05", fact=dict(case_count=3, death_count=1, trend="new_occurrence")),
     ),
-    # ---- UAT-10: sinyal Perlu Ditinjau dengan bukti lemah (layak ditolak)
+    # ---- K-01 (UAT 01): sinyal Perlu Ditinjau yang harus ditemukan peserta
     _a(
-        key="UAT-10", source="uat-warta", days_ago=5, stage="signal",
+        key="K-01", source="uat-warta", days_ago=5, stage="signal",
         title="Lima warga Depok diduga terserang chikungunya",
         content=(
             "DEPOK - Lima warga di satu RW di Kota Depok diduga terserang "
@@ -297,9 +301,10 @@ ARTICLES = (
         analyst=dict(category="case_event", admiralty=("C", 3), disease="chikungunya",
                      location="32.76", fact=dict(case_count=5, death_count=None, trend="unknown")),
     ),
-    # ---- UAT-11 & UAT-12: sinyal tervalidasi, menunggu assessment penguji
+    # ---- K-02 (UAT 02): sinyal tervalidasi, ditelusuri ke artikel sumber;
+    # LT-07: sinyal tervalidasi latar
     _a(
-        key="UAT-11", source="uat-kabar", days_ago=4, stage="signal_validated",
+        key="K-02", source="uat-kabar", days_ago=4, stage="signal_validated",
         title="Kasus campak di Kota Makassar meningkat jadi 37 kasus",
         content=(
             "MAKASSAR - Dinas Kesehatan Kota Makassar mencatat 37 kasus campak "
@@ -311,7 +316,7 @@ ARTICLES = (
                      location="73.71", fact=dict(case_count=37, death_count=None, trend="increasing")),
     ),
     _a(
-        key="UAT-12", source="uat-warta", days_ago=3, stage="signal_validated",
+        key="LT-07", source="uat-warta", days_ago=3, stage="signal_validated",
         title="18 warga Cianjur dirawat karena diare akut",
         content=(
             "CIANJUR - Sebanyak 18 warga Kabupaten Cianjur dirawat di puskesmas "
@@ -322,10 +327,29 @@ ARTICLES = (
         analyst=dict(category="case_event", admiralty=("B", 3), disease="diare-akut",
                      location="32.03", fact=dict(case_count=18, death_count=None, trend="unknown")),
     ),
-    # ---- UAT-13: assessment Kritis sudah diterapkan, menunggu penerbitan PD
+    # ---- K-04 (UAT 04): assessment selesai, rekomendasi BELUM diterapkan.
+    # Ancaman tinggi (rabies + kematian, aturan langsung-tinggi) tetapi
+    # keyakinan rendah (forum warga, belum ada keterangan resmi).
     _a(
-        key="UAT-13", source="uat-dinkes", days_ago=2, stage="assessed",
-        scores=SCORES_CRITICAL,
+        key="K-04", source="uat-forum", days_ago=2, stage="assessed",
+        apply_recommendation=False,
+        scores=threat(completeness=0.4, consistency=0.4),
+        title="Warga Manggarai Barat meninggal, diduga rabies setelah digigit anjing",
+        content=(
+            "LABUAN BAJO - Seorang warga Kabupaten Manggarai Barat meninggal "
+            "dunia, diduga akibat rabies setelah digigit anjing dua pekan lalu. "
+            "Keluarga menyebut korban sempat demam dan takut air. Ini kematian "
+            "pertama yang diduga rabies di desa tersebut tahun ini. Belum ada "
+            "keterangan resmi dari puskesmas maupun dinas kesehatan setempat."
+        ),
+        ai_category="case_event",
+        analyst=dict(category="case_event", admiralty=("D", 4), disease="rabies",
+                     location="53.15", fact=dict(case_count=1, death_count=1, trend="new_occurrence")),
+    ),
+    # ---- LT-08: assessment ancaman tinggi diterapkan, menunggu penerbitan PD
+    _a(
+        key="LT-08", source="uat-dinkes", days_ago=2, stage="assessed",
+        scores=threat(),
         title="Antraks meluas di Kabupaten Demak, 12 kasus dan 2 meninggal",
         content=(
             "DEMAK - Dinas Kesehatan Kabupaten Demak mencatat 12 kasus antraks "
@@ -337,10 +361,10 @@ ARTICLES = (
         analyst=dict(category="case_event", admiralty=("A", 2), disease="antraks",
                      location="33.21", fact=dict(case_count=12, death_count=2, trend="spreading")),
     ),
-    # ---- UAT-14: Peringatan Dini Tinggi sudah terbit, menunggu rekomendasi
+    # ---- LT-09: Peringatan Dini Tinggi sudah terbit, menunggu rekomendasi
     _a(
-        key="UAT-14", source="uat-dinkes", days_ago=6, stage="warned", issued_days_ago=5,
-        scores=SCORES_HIGH,
+        key="LT-09", source="uat-dinkes", days_ago=6, stage="warned", issued_days_ago=5,
+        scores=threat(regional_context=3),
         title="Pertusis di Kabupaten Bandung: 22 kasus, satu bayi meninggal",
         content=(
             "SOREANG - Dinas Kesehatan Kabupaten Bandung melaporkan 22 kasus "
@@ -351,10 +375,10 @@ ARTICLES = (
         analyst=dict(category="case_event", admiralty=("A", 2), disease="pertusis",
                      location="32.04", fact=dict(case_count=22, death_count=1, trend="increasing")),
     ),
-    # ---- UAT-15: PD Waspada + rekomendasi disetujui, siap dibuat laporan
+    # ---- LT-10: PD Waspada + rekomendasi disetujui, siap dibuat laporan
     _a(
-        key="UAT-15", source="uat-kabar", days_ago=8, stage="recommended", issued_days_ago=7,
-        scores=SCORES_MEDIUM,
+        key="LT-10", source="uat-kabar", days_ago=8, stage="recommended", issued_days_ago=7,
+        scores=threat(completeness=0.7, consistency=0.7),
         title="Kasus DBD di Kota Bekasi meningkat jadi 75 kasus",
         content=(
             "BEKASI - Kasus demam berdarah dengue di Kota Bekasi meningkat "
@@ -370,7 +394,7 @@ ARTICLES = (
 
 
 # --------------------------------------------------------------------------
-# Korpus koleksi (UAT-01): BELUM ada di database; diputar ulang oleh crawler
+# Korpus koleksi: BELUM ada di database; diputar ulang oleh crawler
 # beku ketika penguji menjalankan Koleksi Terpadu pada mode UAT.
 # --------------------------------------------------------------------------
 INCOMING_ARTICLES = (
@@ -410,16 +434,17 @@ INCOMING_ARTICLES = (
             "kesehatan ibu dan anak."
         ),
     ),
-    # Duplikat: URL sama dengan artikel UAT-09 yang sudah ada.
+    # Duplikat: URL sama dengan artikel latar LT-06 yang sudah ada
+    # (bukan kasus K, sehingga kasus uji tidak tersentuh koleksi).
     _a(
-        key="IN-05", source="uat-dinkes", days_ago=3,
-        url=_url("dinkes.uat.example", "uat-09"),
-        title="Tiga kasus difteri di Kabupaten Garut, satu anak meninggal",
+        key="IN-05", source="uat-dinkes", days_ago=2,
+        url=_url("dinkes.uat.example", "lt-06"),
+        title="Leptospirosis di Kota Semarang: 14 kasus, 2 meninggal",
         content=(
-            "GARUT - Dinas Kesehatan Kabupaten Garut mengonfirmasi 3 kasus "
-            "difteri pada anak usia sekolah, satu di antaranya meninggal "
-            "dunia. Penyelidikan epidemiologi dan pemberian profilaksis kepada "
-            "kontak erat sedang dilakukan."
+            "SEMARANG - Dinas Kesehatan Kota Semarang mencatat 14 kasus "
+            "leptospirosis pascabanjir, dua di antaranya meninggal dunia. "
+            "Warga diminta memakai sepatu bot saat membersihkan rumah dan "
+            "segera berobat bila demam."
         ),
     ),
     # Ditolak: URL halaman indeks/tag, bukan artikel (di luar pola allow).

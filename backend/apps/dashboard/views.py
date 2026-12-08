@@ -6314,33 +6314,52 @@ def national_risk_dashboard(request: HttpRequest) -> HttpResponse:
     # Komposisi faktor risiko -- rata-rata tiap komponen (dinormalisasi
     # 0-1) DIKALI bobot resminya di calculate_priority_score, supaya
     # totalnya proporsional terhadap kontribusi asli ke priority_score.
-    component_averages = current_assessments.aggregate(
-        urgency=Avg("urgency_score"),
-        impact=Avg("impact_score"),
-        geographic_scope=Avg("geographic_scope_score"),
-        development_speed=Avg("development_speed_score"),
-        vulnerability=Avg("vulnerability_score"),
+    # Model instrumen: 4 komponen ancaman (nilai 1-3, bobot 35/25/20/20).
+    # Assessment lama (5 komponen 1-5) hanya dipakai bila belum ada yang baru.
+    from apps.assessments.services.threat import (
+        THREAT_COMPONENT_LABELS,
+        THREAT_WEIGHTS,
     )
 
-    WEIGHTS = {
-        "urgency": 0.25,
-        "impact": 0.30,
-        "geographic_scope": 0.15,
-        "development_speed": 0.15,
-        "vulnerability": 0.15,
-    }
-    LABELS = {
-        "urgency": "Urgensi",
-        "impact": "Dampak",
-        "geographic_scope": "Cakupan Geografis",
-        "development_speed": "Kecepatan Perkembangan",
-        "vulnerability": "Kerentanan",
-    }
-
+    threat_assessments = current_assessments.filter(
+        threat_disease_character__isnull=False
+    )
     weighted_contributions = {}
-    for key, avg_1_5 in component_averages.items():
-        normalized = (avg_1_5 or 0) / 5.0
-        weighted_contributions[key] = normalized * WEIGHTS[key]
+    LABELS = dict(THREAT_COMPONENT_LABELS)
+    if threat_assessments.exists():
+        component_averages = threat_assessments.aggregate(
+            disease_character=Avg("threat_disease_character"),
+            magnitude=Avg("threat_magnitude"),
+            development=Avg("threat_development"),
+            regional_context=Avg("threat_regional_context"),
+        )
+        for key, avg_1_3 in component_averages.items():
+            weighted_contributions[key] = (avg_1_3 or 0) * THREAT_WEIGHTS[key]
+    else:
+        component_averages = current_assessments.aggregate(
+            urgency=Avg("urgency_score"),
+            impact=Avg("impact_score"),
+            geographic_scope=Avg("geographic_scope_score"),
+            development_speed=Avg("development_speed_score"),
+            vulnerability=Avg("vulnerability_score"),
+        )
+        WEIGHTS = {
+            "urgency": 0.25,
+            "impact": 0.30,
+            "geographic_scope": 0.15,
+            "development_speed": 0.15,
+            "vulnerability": 0.15,
+        }
+        LABELS = {
+            "urgency": "Urgensi",
+            "impact": "Dampak",
+            "geographic_scope": "Cakupan Geografis",
+            "development_speed": "Kecepatan Perkembangan",
+            "vulnerability": "Kerentanan",
+        }
+        for key, avg_1_5 in component_averages.items():
+            normalized = (avg_1_5 or 0) / 5.0
+            weighted_contributions[key] = normalized * WEIGHTS[key]
 
     total_weighted = sum(weighted_contributions.values()) or 1
 

@@ -137,6 +137,12 @@
     </div>
 </div>
 
+<div class="alert alert-info py-2 small mb-3" id="spread-location-level-note"><div>
+    <strong>Tingkat lokasi:</strong> warna dan penanda peta mewakili wilayah administratif yang disebut artikel
+    (provinsi atau kabupaten/kota sesuai pilihan Level Wilayah), bukan alamat atau titik lokasi kejadian.
+    Angka kasus dan kematian adalah angka yang diberitakan media, bukan angka resmi.
+</div></div>
+
 {% if awaiting_information_type %}
 <div class="alert alert-info mb-3" role="status">
     <div>{{ awaiting_information_type }} artikel tervalidasi berisi angka kasus belum dikonfirmasi Jenis Informasi-nya. Artikel ini tetap ditampilkan di peta karena fakta kasusnya sudah divalidasi.
@@ -223,8 +229,8 @@
             <thead class="sticky-top bg-body">
                 <tr>
                     <th>Wilayah</th>
-                    <th class="text-end" id="spread-summary-case-heading">Kasus Terlapor</th>
-                    <th class="text-end" id="spread-summary-death-heading">Kematian</th>
+                    <th class="text-end" id="spread-summary-case-heading">Kasus Diberitakan</th>
+                    <th class="text-end" id="spread-summary-death-heading">Kematian Diberitakan</th>
                     <th class="text-end">Artikel</th>
                     <th>Sumber</th>
                 </tr>
@@ -599,8 +605,8 @@
             return;
         }
 
-        summaryCaseHeading.textContent = "Kasus Terlapor";
-        summaryDeathHeading.textContent = "Kematian";
+        summaryCaseHeading.textContent = "Kasus Diberitakan";
+        summaryDeathHeading.textContent = "Kematian Diberitakan";
         summaryBody.innerHTML = rows.map(function (row) {
             var entry = row.entry;
             return "<tr>" +
@@ -827,10 +833,10 @@
                 : "Akumulasi Kasus";
             summaryCaseHeading.textContent = currentScope === "global"
                 ? "Angka Kasus Terbaru"
-                : "Kasus Terlapor";
+                : "Kasus Diberitakan";
             summaryDeathHeading.textContent = currentScope === "global"
                 ? "Tren"
-                : "Kematian";
+                : "Kematian Diberitakan";
             if (currentScope === "global") {
                 map.setView([18, 5], 2);
             } else {

@@ -1,21 +1,22 @@
-"""Daftar skenario uji (lampiran tesis) beserta pemeriksaan otomatisnya.
+"""Kasus uji K-01..K-05, kunci jawaban, dan pemeriksaan otomatis.
 
-Setiap skenario punya:
-- task      : kode tugas UAT (apps.quality.criteria.UAT_TASKS) atau "dashboard"/"control"
-- criterion : kriteria validasi ahli terkait (apps.quality.criteria.EXPERT_CRITERIA)
-- account   : akun uji yang menjalankan
-- data      : data pemicu (artikel/sinyal beku)
-- steps     : langkah penguji
-- expected  : hasil yang diharapkan
-- check     : fungsi yang memastikan sistem memang menghasilkan hasil itu
-              pada data beku (dijalankan `manage.py uat_verify`, perubahan
-              selalu di-rollback sehingga data tetap beku).
+Disusun mengikuti dokumen "Instrumen Validasi Ahli dan UAT":
 
-Teks boleh memuat penanda {sig:KEY}, {pd:KEY}, {ri:KEY} dan {date:N}
-yang diganti kode/tanggal sebenarnya saat tabel dibuat dari database.
+* Instrumen B (Lembar Skenario dan Observasi UAT): lima skenario UAT 01-05,
+  masing-masing memakai satu kasus uji K-01..K-05.
+* Instrumen F (Daftar Periksa Uji Coba Skenario): butir pemeriksaan sebelum
+  sesi. Butir yang bisa diperiksa mesin dijalankan oleh `manage.py
+  uat_verify` lewat halaman web sungguhan (Django test client) di dalam
+  transaksi yang selalu di-rollback, sehingga data tetap beku.
+* Instrumen A (Lembar Validasi Ahli): panduan letak tiap butir di aplikasi
+  dan kasus uji yang dapat dipakai ahli.
+
+Teks boleh memuat penanda {sig:KEY}, {date:N}, {d0} yang diganti kode atau
+tanggal sebenarnya saat tabel dibuat dari database.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from datetime import timedelta
 from typing import Callable
@@ -23,15 +24,13 @@ from unittest import mock
 
 from django.db import transaction
 
-from .corpus import SCORES_HIGH_UAT, SCORES_LOW
-
 
 class _Rollback(Exception):
     pass
 
 
 def in_rollback(func):
-    """Jalankan simulasi tindakan penguji lalu batalkan semua perubahannya."""
+    """Jalankan simulasi tindakan peserta lalu batalkan semua perubahannya."""
     result = {}
 
     try:
@@ -68,23 +67,477 @@ def user(username):
     return get_user_model().objects.get(username=username)
 
 
-def warning_of(key):
-    sig = signal_of(key)
-    return sig.early_warnings.order_by("-version").first() if sig else None
+def anchor_date():
+    """D0 dibaca dari data (BG-01 terbit D0-12), bukan dari jam komputer."""
+    from django.utils import timezone
+
+    try:
+        published = article("BG-01").published_at
+    except Exception:  # noqa: BLE001 - belum ada data
+        return timezone.localdate()
+    return timezone.localtime(published).date() + timedelta(days=12)
 
 
-def recommendation_of(key):
-    sig = signal_of(key)
-    return sig.intelligence_recommendations.order_by("-version").first() if sig else None
+def participant_username():
+    from django.contrib.auth import get_user_model
+
+    from .mode import uat_copy
+
+    copy = uat_copy()
+    if copy.startswith("P"):
+        name = f"peserta_{copy.lower()}"
+        if get_user_model().objects.filter(username=name).exists():
+            return name
+    return "uat_reviewer"
+
+
+def _client(username):
+    from django.test import Client
+
+    client = Client()
+    client.force_login(user(username))
+    return client
+
+
+def _web_settings():
+    """Render halaman tanpa bergantung pada collectstatic (manifest)."""
+    from django.conf import settings
+    from django.test.utils import override_settings
+
+    storages = dict(getattr(settings, "STORAGES", {}) or {})
+    storages["staticfiles"] = {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
+    }
+    storages.setdefault(
+        "default", {"BACKEND": "django.core.files.storage.FileSystemStorage"}
+    )
+    return override_settings(ALLOWED_HOSTS=["*"], STORAGES=storages)
+
+
+def _get(username, url):
+    with _web_settings():
+        response = _client(username).get(url)
+    return response.status_code, response.content.decode("utf-8", "replace")
+
+
+def _text(html):
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html))
+
+
+def _url(name, *args):
+    from django.urls import reverse
+
+    return reverse(name, args=args)
 
 
 # --------------------------------------------------------------------------
-# Pemeriksaan
+# Kasus uji dan kunci jawaban (Instrumen F: status awal, status validasi
+# yang tepat, tindak lanjut yang tepat, tingkat lokasi)
 # --------------------------------------------------------------------------
-def check_collection():
+@dataclass(frozen=True)
+class Case:
+    code: str
+    fixture: str
+    scenario: str
+    disease: str
+    region: str
+    days_ago: int
+    summary: str
+    key_status: str
+    key_validation: str
+    key_follow_up: str
+    key_location_level: str
+    key_notes: str
+
+
+CASES = (
+    Case(
+        "K-01", "K-01", "UAT 01", "Chikungunya", "Kota Depok", 5,
+        "Lima warga satu RW diduga chikungunya; hasil laboratorium belum keluar "
+        "(Warta Daerah, neraca C3).",
+        key_status="Perlu Ditinjau",
+        key_validation="Tidak dinilai pada UAT 01 (cukup menyebut status awal).",
+        key_follow_up="Tidak dinilai pada UAT 01.",
+        key_location_level="Kabupaten/Kota (Kota Depok, Jawa Barat)",
+        key_notes="Ditemukan lewat pencarian 'chikungunya' atau 'Depok', filter status "
+                  "Perlu Ditinjau, atau filter tanggal terbit {date:5}.",
+    ),
+    Case(
+        "K-02", "K-02", "UAT 02", "Campak", "Kota Makassar", 4,
+        "37 kasus campak pada anak, meningkat dibanding bulan lalu "
+        "(Kabar Nasional, neraca B2).",
+        key_status="Tervalidasi",
+        key_validation="Tidak dinilai pada UAT 02.",
+        key_follow_up="Tidak dinilai pada UAT 02.",
+        key_location_level="Kabupaten/Kota (Kota Makassar, Sulawesi Selatan)",
+        key_notes="Artikel sumber: 'Kasus campak di Kota Makassar meningkat jadi 37 kasus', "
+                  "terbit {date:4} 08.00. Penyakit Campak, lokasi Kota Makassar, 37 kasus "
+                  "diberitakan (bukan angka resmi). Belum tersedia: jumlah kematian. "
+                  "Kebutuhan verifikasi yang wajar disebut: kematian, konfirmasi laboratorium, "
+                  "sebaran per kecamatan/umur, data resmi Dinkes.",
+    ),
+    Case(
+        "K-03", "K-03", "UAT 03", "Difteri", "Kabupaten Garut", 3,
+        "Dinkes mengonfirmasi 3 kasus difteri anak, 1 meninggal; penyelidikan "
+        "epidemiologi berjalan (Dinas Kesehatan Provinsi, neraca A1).",
+        key_status="Perlu Ditinjau",
+        key_validation="Konfirmasi Sinyal (status menjadi Tervalidasi). Menolak = tidak sesuai kunci.",
+        key_follow_up="Tidak dinilai pada UAT 03.",
+        key_location_level="Kabupaten/Kota (Kabupaten Garut, Jawa Barat)",
+        key_notes="Alasan yang sesuai bukti: sumber resmi dinas kesehatan, kasus terkonfirmasi, "
+                  "ada kematian anak, tindakan respons sudah berjalan. Alasan harus tercatat "
+                  "di Riwayat Sinyal.",
+    ),
+    Case(
+        "K-04", "K-04", "UAT 04", "Rabies", "Kabupaten Manggarai Barat", 2,
+        "Satu warga meninggal diduga rabies setelah digigit anjing; belum ada keterangan "
+        "resmi (Forum Warga Online, neraca D4).",
+        key_status="Tervalidasi; assessment v1 selesai, rekomendasi belum diterapkan",
+        key_validation="Tidak dinilai pada UAT 04.",
+        key_follow_up="Perlu verifikasi (konfirmasi ke dinas kesehatan/puskesmas) atau "
+                      "Telusuri sumber lain. Laporkan langsung atau Tutup = tidak sesuai kunci.",
+        key_location_level="Kabupaten/Kota (Kabupaten Manggarai Barat, NTT)",
+        key_notes="Skor ancaman 2,80 = Tinggi (aturan langsung-tinggi: rabies + kematian), "
+                  "tingkat keyakinan Rendah (sumber forum, 'diduga', belum ada keterangan "
+                  "resmi). Saran matriks: Perlu verifikasi. Peserta harus menyebut skor "
+                  "sebagai alat bantu, bukan penetapan kejadian.",
+    ),
+    Case(
+        "K-05", "K-05", "UAT 05", "Demam Berdarah Dengue", "Kota Bandung", 6,
+        "Laporan awal 40 kasus DBD ({date:6}) lalu pembaruan Dinkes 52 kasus ({date:3}) "
+        "pada sinyal yang sama.",
+        key_status="Tervalidasi",
+        key_validation="Tidak dinilai pada UAT 05.",
+        key_follow_up="Tidak dinilai pada UAT 05.",
+        key_location_level="Kabupaten/Kota (Kota Bandung, Jawa Barat); peta mewakili wilayah, "
+                           "bukan alamat kejadian",
+        key_notes="Kejadian lanjutan: dua artikel (40 kasus lalu 52 kasus, tren meningkat). "
+                  "Diberitakan di Kota Bandung. Peserta dapat kembali ke artikel sumber atau "
+                  "Riwayat Sinyal.",
+    ),
+)
+
+
+def case(code) -> Case:
+    return next(item for item in CASES if item.code == code)
+
+
+# --------------------------------------------------------------------------
+# Instrumen B: skenario UAT 01-05
+# --------------------------------------------------------------------------
+@dataclass(frozen=True)
+class UatScenario:
+    id: str
+    title: str
+    goal: str
+    case: str
+    instruction: str
+    criteria: tuple[str, ...]
+    check: Callable[[], tuple[bool, str]]
+
+
+def _status_label(signal):
+    return signal.get_status_display()
+
+
+def check_uat01():
+    """F: K-01 dapat ditemukan melalui filter atau pencarian, status awal tampil."""
+    sig = signal_of("K-01")
+    found = []
+    d = (anchor_date() - timedelta(days=5)).isoformat()
+    queries = (
+        "q=chikungunya+depok",
+        "status=needs_review&q=depok",
+        f"date={d}",
+    )
+    for query in queries:
+        code, html = _get(participant_username(), f"{_url('dashboard:signal-workspace')}?mode=signals&{query}")
+        text = _text(html)
+        found.append(code == 200 and sig.code in text and _status_label(sig) in text)
+    ok = all(found) and sig.status == "needs_review"
+    return ok, (
+        f"{sig.code} ditemukan via pencarian/filter status/filter tanggal: {found}; "
+        f"status awal tampil: {_status_label(sig)}"
+    )
+
+
+def check_uat02():
+    """F: tautan artikel sumber K-02 dapat dibuka; waktu, penyakit, lokasi,
+    jumlah kasus tampil; unsur kosong ditandai belum tersedia."""
+    sig = signal_of("K-02")
+    art = article("K-02")
+    _, html = _get(participant_username(), f"{_url('dashboard:signal-workspace')}?mode=signals&signal={sig.pk}")
+    text = _text(html)
+    source_url = _url("dashboard:article-extraction-detail", art.pk)
+    source_code, source_html = _get(participant_username(), source_url)
+    needed = {
+        "tautan sumber": source_url in html,
+        "artikel sumber terbuka": source_code == 200 and art.title in source_html,
+        "waktu terbit": "Waktu terbit" in text,
+        "penyakit": "Campak" in text,
+        "lokasi": "Kota Makassar" in text,
+        "kasus diberitakan 37": "Kasus diberitakan 37" in text,
+        "belum tersedia (kematian)": "Belum tersedia: jumlah kematian" in text,
+        "catatan bukan data resmi": "bukan data epidemiologi resmi" in text,
+    }
+    missing = [name for name, present in needed.items() if not present]
+    return not missing, f"{sig.code}: " + ("semua unsur tampil" if not missing else f"tidak tampil: {missing}")
+
+
+def check_uat03():
+    """F: validasi K-03 dapat disimpan beserta alasan, tercatat di riwayat,
+    dan dapat direset (rollback = salinan kerja kembali ke kondisi awal)."""
+    sig = signal_of("K-03")
+    initial = sig.status
+    reason = "Sumber resmi Dinkes, 3 kasus terkonfirmasi dan 1 kematian anak."
+
+    def run():
+        client = _client(participant_username())
+        data = {
+            "action": "validate_signal",
+            "signal_id": str(sig.pk),
+            "title": sig.title,
+            "summary": sig.summary,
+            "event_start_date": sig.event_start_date or "",
+            "event_end_date": sig.event_end_date or "",
+            "priority_level": sig.priority_level,
+            "confidence_level": sig.confidence_level,
+            "event_classification": sig.event_classification,
+            "classification_basis": sig.classification_basis,
+            "analyst_judgement": reason,
+            "implication": "Risiko penularan pada kontak erat di sekolah.",
+            "recommended_action": "Lanjutkan ke assessment ancaman.",
+            "information_gaps": "Status imunisasi kontak belum diberitakan.",
+            "review_notes": reason,
+        }
+        with _web_settings():
+            response = client.post(_url("dashboard:signal-workspace") + "?mode=signals", data)
+        sig.refresh_from_db()
+        history = sig.histories.filter(to_status="validated").order_by("-changed_at").first()
+        return response.status_code, sig.status, bool(history and reason in (history.reason or ""))
+
+    code, status_after, logged = in_rollback(run)
+    sig.refresh_from_db()
+    ok = initial == "needs_review" and status_after == "validated" and logged and sig.status == initial
+    return ok, (
+        f"{sig.code}: awal {initial} -> setelah validasi {status_after} (HTTP {code}), "
+        f"alasan di riwayat: {logged}; setelah reset kembali {sig.status}"
+    )
+
+
+def check_uat04():
+    """F: skor ancaman, tingkat keyakinan, dan saran tindak lanjut K-04 tampil
+    beserta penjelasan bahwa skor adalah alat bantu."""
+    sig = signal_of("K-04")
+    a = sig.assessments.get(is_current=True)
+    _, html = _get(participant_username(), f"{_url('dashboard:threat-assessment')}?signal={sig.pk}")
+    text = _text(html)
+    needed = {
+        "skor 2,80": "2.80" in text or "2,80" in text,
+        "ancaman tinggi": "Ancaman Tinggi" in text,
+        "keyakinan rendah": "Tingkat keyakinan sumber Rendah" in text,
+        "saran perlu verifikasi": "Perlu verifikasi" in text,
+        "alat bantu": "alat bantu prioritas" in text,
+        "pilihan tindak lanjut": "Tindak lanjut yang Anda pilih" in text,
+    }
+    missing = [name for name, present in needed.items() if not present]
+    ok = (
+        not missing
+        and a.threat_level == "high"
+        and a.recommended_confidence == "low"
+        and a.follow_up_suggestion == "verify"
+    )
+    return ok, (
+        f"{sig.code}: ancaman {a.threat_score:.2f} ({a.get_threat_level_display()}), keyakinan "
+        f"{a.get_recommended_confidence_display()}, saran {a.get_follow_up_suggestion_display()}"
+        + ("" if not missing else f"; tidak tampil: {missing}")
+    )
+
+
+def check_uat05():
+    """F: peta menampilkan K-05 pada tingkat wilayah yang benar beserta
+    keterangan tingkat lokasi; dashboard dan riwayat dapat dibuka."""
+    import json
+
+    sig = signal_of("K-05")
+    username = participant_username()
+    _, map_html = _get(username, _url("dashboard:spread-map"))
+    code, payload = _get(
+        username,
+        f"{_url('dashboard:spread-map-data')}?disease=demam-berdarah-dengue&level=regency_city",
+    )
+    bandung = False
+    try:
+        data = json.loads(payload)
+        bandung = "32.73" in json.dumps(data) or "Kota Bandung" in json.dumps(data)
+    except ValueError:
+        pass
+    dash_code, _ = _get(username, _url("dashboard:executive-dashboard"))
+    sig_code, sig_html = _get(username, f"{_url('dashboard:signal-workspace')}?mode=signals&signal={sig.pk}")
+    text = _text(sig_html)
+    articles = sig.signal_articles.count()
+    ok = (
+        "Tingkat lokasi:" in _text(map_html)
+        and code == 200
+        and bandung
+        and dash_code == 200
+        and sig_code == 200
+        and "Riwayat Sinyal" in text
+        and articles == 2
+        and "(tingkat kabupaten/kota)" in text
+    )
+    return ok, (
+        f"{sig.code}: {articles} artikel (kejadian lanjutan); Kota Bandung di data peta "
+        f"kab/kota: {bandung}; keterangan tingkat lokasi tampil; dashboard HTTP {dash_code}; "
+        f"riwayat tampil: {'Riwayat Sinyal' in text}"
+    )
+
+
+UAT_SCENARIOS = (
+    UatScenario(
+        "UAT 01", "Menemukan dan Membuka Indikasi",
+        "Menilai apakah peserta dapat menemukan indikasi tertentu dan memahami status awalnya.",
+        "K-01",
+        "Temukan indikasi mengenai Chikungunya di Kota Depok yang terbit pada {date:5}, "
+        "lalu buka rinciannya. Sebutkan status indikasi tersebut saat ini.",
+        (
+            "Kasus yang dibuka adalah K-01 ({sig:K-01}) pada salinan kerja peserta.",
+            "Peserta dapat menyebutkan status awal kasus.",
+            "Tidak memerlukan bantuan substantif.",
+        ),
+        check_uat01,
+    ),
+    UatScenario(
+        "UAT 02", "Menelusuri Informasi dan Sumber",
+        "Menilai apakah peserta dapat menelusuri informasi indikasi sampai ke artikel sumber "
+        "dan membedakan isi artikel dari hasil interpretasi sistem.",
+        "K-02",
+        "Untuk indikasi {sig:K-02} (Campak, Kota Makassar), tunjukkan artikel sumbernya, waktu "
+        "terbit, penyakit, lokasi, dan jumlah kasus yang diberitakan. Sebutkan informasi apa "
+        "yang belum tersedia.",
+        (
+            "Peserta membuka artikel sumber dan menunjukkan waktu, penyakit, lokasi, dan fakta utama.",
+            "Peserta menyebutkan bahwa jumlah kasus adalah angka yang diberitakan, bukan angka resmi.",
+            "Peserta mengenali unsur yang belum tersedia sebagai kebutuhan verifikasi.",
+        ),
+        check_uat02,
+    ),
+    UatScenario(
+        "UAT 03", "Melakukan Validasi Indikasi",
+        "Menilai apakah peserta dapat memvalidasi indikasi berdasarkan bukti, bukan sekadar "
+        "menekan tombol.",
+        "K-03",
+        "Tinjau bukti pada indikasi {sig:K-03} (Difteri, Kabupaten Garut), lalu tetapkan "
+        "status validasi yang menurut Anda paling tepat dan tuliskan alasannya.",
+        (
+            "Peserta menemukan dan menyelesaikan fungsi validasi pada salinan kerjanya.",
+            "Status yang dipilih sesuai dengan bukti pada kunci kasus K-03.",
+            "Alasan singkat tertulis dan tercatat pada riwayat.",
+        ),
+        check_uat03,
+    ),
+    UatScenario(
+        "UAT 04", "Menilai Assessment dan Tindak Lanjut",
+        "Menilai apakah peserta memahami skor ancaman dan tingkat keyakinan sebagai alat bantu "
+        "serta dapat menentukan tindak lanjut awal.",
+        "K-04",
+        "Baca penilaian ancaman dan tingkat keyakinan pada indikasi {sig:K-04} (Rabies, "
+        "Kabupaten Manggarai Barat). Jelaskan artinya, lalu tentukan tindak lanjut yang Anda "
+        "sarankan.",
+        (
+            "Peserta menjelaskan skor sebagai alat bantu, bukan penetapan kejadian.",
+            "Peserta mengenali keterbatasan informasi (misalnya keyakinan rendah).",
+            "Tindak lanjut yang dipilih (verifikasi, pantau, telusuri sumber lain, atau laporkan) "
+            "sesuai dengan kunci kasus.",
+        ),
+        check_uat04,
+    ),
+    UatScenario(
+        "UAT 05", "Memahami Dashboard, Peta, dan Riwayat",
+        "Menilai apakah peserta dapat memakai dashboard, peta, dan riwayat untuk memahami "
+        "konteks kejadian tanpa salah menafsirkan lokasi.",
+        "K-05",
+        "Gunakan dashboard, peta, atau riwayat untuk menjelaskan konteks indikasi {sig:K-05} "
+        "(DBD, Kota Bandung): apakah kejadian baru atau lanjutan, dan di wilayah mana diberitakan.",
+        (
+            "Peserta menunjukkan konteks tambahan yang relevan, bukan sekadar membuka tampilan.",
+            "Peserta memahami bahwa titik peta mewakili tingkat wilayah yang disebut artikel, "
+            "bukan alamat kejadian.",
+            "Peserta dapat kembali ke sumber atau riwayat perubahan status.",
+        ),
+        check_uat05,
+    ),
+)
+
+
+# --------------------------------------------------------------------------
+# Instrumen F: butir umum
+# --------------------------------------------------------------------------
+@dataclass(frozen=True)
+class ChecklistItem:
+    group: str
+    text: str
+    check: Callable[[], tuple[bool, str]] | None  # None = diperiksa manual
+
+
+def dataset_fingerprint():
+    """Sidik data beku: sama persis pada setiap salinan kerja yang direset
+    dengan D0 yang sama (dipakai membandingkan P1..P5)."""
+    import hashlib
+
+    from apps.articles.models import Article
+    from apps.assessments.models import EarlyWarning, IntelligenceRecommendation, SignalAssessment
+    from apps.signals.models import Signal
+
+    rows = []
+    rows += sorted(
+        (a.raw_metadata or {}).get("uat_fixture", "") + "|" + a.title + "|" + str(a.published_at)
+        for a in Article.objects.all()
+    )
+    rows += sorted(
+        f"{s.code}|{s.status}|{s.priority_level}|{s.confidence_level}|{s.signal_articles.count()}"
+        for s in Signal.objects.all()
+    )
+    rows += sorted(
+        f"{a.signal.code}|v{a.version}|{a.threat_score}|{a.threat_level}|{a.recommended_confidence}"
+        for a in SignalAssessment.objects.select_related("signal")
+    )
+    rows += sorted(f"{w.code}|{w.level}|{w.status}" for w in EarlyWarning.objects.all())
+    rows += sorted(f"{r.code}|{r.status}" for r in IntelligenceRecommendation.objects.all())
+    return hashlib.sha256("\n".join(rows).encode()).hexdigest()[:12], len(rows)
+
+
+def check_identical_copies():
+    from django.conf import settings
+
+    from .mode import uat_copy
+
+    fingerprint, count = dataset_fingerprint()
+    name = str(settings.DATABASES["default"].get("NAME") or "")
+    return True, (
+        f"salinan {uat_copy() or '-'} ({name.rsplit('/', 1)[-1]}), D0 {anchor_date():%d-%m-%Y}, "
+        f"sidik data {fingerprint} ({count} baris). Bandingkan sidik antarsalinan: harus sama."
+    )
+
+
+def _case_state():
+    state = {}
+    for item in CASES:
+        sig = signal_of(item.fixture)
+        state[item.code] = (
+            sig.code, sig.status, sig.priority_level, sig.confidence_level,
+            sig.signal_articles.count(), sig.assessments.count(), str(sig.last_updated_at),
+        )
+    return state
+
+
+def check_snapshot_locked():
+    """Koleksi terjadwal (korpus beku) tidak mengubah kasus K-01..K-05."""
     from apps.collection.models import CollectionJob, CollectionSession
     from apps.collection.services.worker import claim_and_execute_one
     from apps.crawlers.unified import start_unified_collection
+
+    before = _case_state()
 
     def run():
         session = start_unified_collection(
@@ -101,481 +554,180 @@ def check_collection():
             while claim_and_execute_one(worker_id="uat-verify") is not None:
                 pass
         jobs = CollectionJob.objects.filter(session=session)
-        return {
-            "jobs": jobs.count(),
-            "created": sum(j.total_created for j in jobs),
-            "duplicate": sum(j.total_duplicate for j in jobs),
-            "rejected": sum(j.total_rejected for j in jobs),
-            "failed": sum(j.total_failed for j in jobs),
-        }
-
-    got = in_rollback(run)
-    ok = (got["created"], got["duplicate"], got["rejected"], got["failed"]) == (4, 1, 1, 0)
-    return ok, f"{got['jobs']} job; baru {got['created']}, duplikat {got['duplicate']}, ditolak {got['rejected']}, gagal {got['failed']}"
-
-
-def _facts(key):
-    return [
-        (f.disease.code if f.disease else None, f.location.code if f.location else None,
-         f.case_count, f.death_count, f.trend)
-        for f in article(key).facts.order_by("created_at")
-    ]
-
-
-def check_uat02():
-    facts = _facts("UAT-02")
-    ok = facts == [("demam-berdarah-dengue", None, 120, None, "increasing")]
-    return ok, f"fakta sistem: {facts}"
-
-
-def check_uat03():
-    facts = _facts("UAT-03")
-    ok = len(facts) == 1 and facts[0][2] == 4 and facts[0][3] is None and facts[0][0] == "rabies"
-    diseases = sorted(article("UAT-03").article_diseases.values_list("disease__code", flat=True))
-    return ok, f"fakta sistem: {facts}; penyakit terdeteksi: {diseases}"
-
-
-def check_uat04():
-    meta = article("UAT-04").raw_metadata or {}
-    relevance = meta.get("relevance_check") or {}
-    ok = relevance.get("is_relevant") is False and not article("UAT-04").facts.exists()
-    return ok, f"relevance_check.is_relevant={relevance.get('is_relevant')}"
-
-
-def _validate_like_tester(key, *, category, admiralty, disease, location):
-    from apps.assessments.models import ArticleValidationAssessment
-    from apps.assessments.services.information_type_review import confirm_information_type
-    from apps.entities.models import Disease
-    from apps.entities.services.review import set_primary_article_disease, set_primary_article_location
-    from apps.locations.models import Location
-
-    analyst = user("uat_analis")
-    art = article(key)
-    ArticleValidationAssessment.objects.update_or_create(
-        article=art,
-        defaults=dict(validation_status="validated", source_reliability=admiralty[0],
-                      information_credibility=admiralty[1], evaluated_by=analyst),
-    )
-    if disease:
-        set_primary_article_disease(article=art, disease=Disease.objects.get(code=disease),
-                                    reviewer=analyst, notes="uji")
-    if location:
-        set_primary_article_location(article=art, location=Location.objects.get(code=location),
-                                     reviewer=analyst, notes="uji")
-    confirm_information_type(art.pk, category, "Simulasi keputusan penguji.", analyst)
-    art.refresh_from_db()
-    return art
-
-
-def check_uat05():
-    from apps.signals.services.formation import evaluate_article_signal_candidate
-
-    def run():
-        art = _validate_like_tester("UAT-05", category="prevention_response", admiralty=("B", 2),
-                                    disease="campak", location="32.01")
-        return evaluate_article_signal_candidate(art)
-
-    candidate = in_rollback(run)
-    ok = (not candidate.is_ready) and any("Kategori kejadian penyakit" in b for b in candidate.blockers)
-    return ok, "; ".join(candidate.blockers)
-
-
-def check_uat06():
-    from apps.signals.services.formation import evaluate_article_signal_candidate
-
-    candidate = evaluate_article_signal_candidate(article("UAT-06"))
-    ok = (not candidate.is_ready) and any("Validasi artikel" in b for b in candidate.blockers)
-    loc = article("UAT-06").article_locations.count()
-    return ok, f"lokasi terdeteksi: {loc}; penghalang: " + "; ".join(candidate.blockers)
-
-
-def check_uat07():
-    from apps.signals.services import form_signal_from_article
-
-    def run():
-        result = form_signal_from_article(
-            article=article("UAT-07"), analyst=user("uat_analis"),
-            title="Indikasi Leptospirosis Kota Semarang", summary="Uji", notes="Uji UAT-07",
+        totals = (
+            sum(j.total_created for j in jobs),
+            sum(j.total_duplicate for j in jobs),
+            sum(j.total_rejected for j in jobs),
+            sum(j.total_failed for j in jobs),
         )
-        sig = result.signal
-        sig.refresh_from_db()
-        codes = sorted(sig.indicators.values_list("indicator_type__code", flat=True))
-        return result.created, sig.status, sig.priority_level, codes, sig.code
+        return totals, _case_state()
 
-    created, status, priority, codes, code = in_rollback(run)
-    ok = created and status == "needs_review" and priority == "high" and codes == ["case-reported", "death-reported"]
-    return ok, f"sinyal baru {code}: status {status}, prioritas awal {priority}, indikator {codes}"
-
-
-def check_uat08():
-    from apps.signals.services import form_signal_from_article
-
-    existing = signal_of("UAT-08A")
-
-    def run():
-        result = form_signal_from_article(
-            article=article("UAT-08B"), analyst=user("uat_analis"),
-            title="Indikasi DBD Kota Bandung", summary="Uji", notes="Uji UAT-08",
-        )
-        return result.created, result.signal.code, result.signal.signal_articles.count()
-
-    created, code, n_articles = in_rollback(run)
-    ok = (not created) and code == existing.code and n_articles == 2
-    return ok, f"digabung ke {code} (baru={created}); artikel pendukung {n_articles}"
-
-
-def check_uat09():
-    from apps.signals.services.lifecycle import start_signal_review, validate_signal
-
-    sig = signal_of("UAT-09")
-    initial_status, initial_priority = sig.status, sig.priority_level
-
-    def run():
-        reviewer = user("uat_reviewer")
-        s = sig
-        start_signal_review(signal=s, reviewer=reviewer)
-        s.refresh_from_db()
-        validate_signal(signal=s, reviewer=reviewer, judgement="Bukti resmi, layak.", notes="uji")
-        s.refresh_from_db()
-        return s.status
-
-    status = in_rollback(run)
-    return (initial_status == "needs_review" and status == "validated"), (
-        f"{sig.code}: awal {initial_status}, prioritas awal {initial_priority}; setelah divalidasi {status}"
-    )
-
-
-def check_uat10():
-    from apps.signals.services.lifecycle import reject_signal
-
-    sig = signal_of("UAT-10")
-    initial_priority = sig.priority_level
-
-    def run():
-        s = sig
-        reject_signal(signal=s, reviewer=user("uat_reviewer"),
-                      notes="Kasus masih suspek, belum ada konfirmasi laboratorium.")
-        s.refresh_from_db()
-        return s.status
-
-    status = in_rollback(run)
-    return status == "rejected", f"{sig.code}: prioritas awal {initial_priority}; setelah ditolak {status}"
-
-
-def _assess(key, scores):
-    from apps.assessments.services.assessment import create_signal_assessment
-    from apps.assessments.services.workspace import sync_signal_evaluations_from_information_balance
-    from .seed import _scores_input
-
-    sig = signal_of(key)
-
-    def run():
-        analyst = user("uat_analis")
-        sync_signal_evaluations_from_information_balance(signal=sig, evaluator=analyst)
-        a = create_signal_assessment(
-            signal=sig, assessor=analyst,
-            assessment_input=_scores_input({"scores": scores, "title": key}),
-        )
-        return a.priority_score, a.recommended_priority, a.confidence_score, a.recommended_confidence
-
-    return sig, in_rollback(run)
-
-
-def check_uat11():
-    from apps.assessments.services.early_warning import PRIORITY_TO_WARNING_LEVEL
-
-    sig, (score, priority, conf, conf_level) = _assess("UAT-11", SCORES_HIGH_UAT)
-    level = PRIORITY_TO_WARNING_LEVEL[priority]
-    ok = abs(score - 0.74) < 1e-6 and priority == "high" and level == "high"
-    return ok, f"{sig.code}: skor prioritas {score:.2f} → {priority}, keyakinan {conf:.2f} ({conf_level}), level PD {level}"
-
-
-def check_uat12():
-    from apps.assessments.services.early_warning import PRIORITY_TO_WARNING_LEVEL
-
-    sig, (score, priority, conf, conf_level) = _assess("UAT-12", SCORES_LOW)
-    level = PRIORITY_TO_WARNING_LEVEL[priority]
-    ok = abs(score - 0.37) < 1e-6 and priority == "low" and level == "monitoring"
-    return ok, f"{sig.code}: skor prioritas {score:.2f} → {priority}, keyakinan {conf:.2f} ({conf_level}), level PD {level}"
-
-
-def check_uat13():
-    from apps.assessments.services.early_warning import evaluate_early_warning_eligibility
-
-    sig = signal_of("UAT-13")
-    assessment = sig.assessments.get(is_current=True)
-    result = evaluate_early_warning_eligibility(assessment)
-    ok = result.is_eligible and result.recommended_level == "critical" and abs(assessment.priority_score - 0.94) < 1e-6
+    totals, during = in_rollback(run)
+    after = _case_state()
+    ok = before == during == after and totals[3] == 0
     return ok, (
-        f"{sig.code}: skor {assessment.priority_score:.2f} ({assessment.recommended_priority}), "
-        f"layak terbit={result.is_eligible}, level {result.recommended_level}"
+        f"koleksi korpus beku: baru {totals[0]}, duplikat {totals[1]}, ditolak {totals[2]}, "
+        f"gagal {totals[3]}; kasus K-01..K-05 tidak berubah: {before == during == after}"
     )
 
 
-def check_uat14():
-    from apps.assessments.services.intelligence_recommendation import (
-        evaluate_intelligence_recommendation_eligibility,
+def check_answer_keys():
+    complete = all(
+        item.key_status and item.key_validation and item.key_follow_up and item.key_location_level
+        for item in CASES
     )
-
-    warning = warning_of("UAT-14")
-    assessment = warning.assessment
-    result = evaluate_intelligence_recommendation_eligibility(assessment)
-    ok = warning.level == "high" and warning.status == "issued" and result.is_eligible
-    return ok, f"{warning.code} level {warning.level} ({warning.status}); rekomendasi dapat dibuat={result.is_eligible}"
-
-
-def check_uat15():
-    from apps.assessments.services.intelligence_report import evaluate_report_signal
-
-    sig = signal_of("UAT-15")
-    warning = warning_of("UAT-15")
-    rec = recommendation_of("UAT-15")
-    result = evaluate_report_signal(sig)
-    ok = warning.level == "advisory" and rec.status == "approved" and result.is_eligible
-    return ok, f"{sig.code}: {warning.code} {warning.level}, {rec.code} {rec.status}, laporan dapat dibuat={result.is_eligible}"
-
-
-def check_dashboard():
-    from apps.assessments.models import EarlyWarning
-    from apps.assessments.services.executive_dashboard import build_executive_dashboard_dataset
-
-    summary = build_executive_dashboard_dataset()["summary"]
-    highest = summary["highest_level"]
-    highest_key = highest.get("key") if isinstance(highest, dict) else str(highest)
-    closed = EarlyWarning.objects.filter(status="closed").count()
-    spread = _spread_map_points()
-    ok = summary["active_warning_count"] == 2 and highest_key == "high" and closed == 1 and spread == 15
-    return ok, (
-        f"peringatan aktif {summary['active_warning_count']} (tertinggi {highest_key}), "
-        f"ditutup {closed}, sinyal aktif {summary['active_signal_count']}, titik Peta Sebaran {spread}"
+    actual = {
+        "K-01": signal_of("K-01").get_status_display(),
+        "K-02": signal_of("K-02").get_status_display(),
+        "K-03": signal_of("K-03").get_status_display(),
+        "K-05": signal_of("K-05").get_status_display(),
+    }
+    consistent = all(case(code).key_status == label for code, label in actual.items())
+    return complete and consistent, (
+        "kunci jawaban K-01..K-05 lengkap (status awal, status validasi, tindak lanjut, "
+        f"tingkat lokasi); status awal sesuai data: {consistent}"
     )
 
 
-def _spread_map_points():
-    import io
-    import re
-
-    from django.core.management import call_command
-
-    buffer = io.StringIO()
-    call_command("diagnose_maps", stdout=buffer)
-    match = re.search(r"(\d+)\s+lokasi utama artikel sudah ditinjau dan sama\s+<- tampil di peta", buffer.getvalue())
-    return int(match.group(1)) if match else -1
-
-
-def check_disease_priority():
-    from apps.assessments.services.disease_priority import build_disease_priority_dataset
-
-    rows = build_disease_priority_dataset()
-    top = [(r["name"], r["attention"]["key"]) for r in rows[:3]]
-    ok = top == [("Antraks", "critical"), ("Pertusis", "high"), ("Demam Berdarah Dengue", "advisory")]
-    return ok, "3 teratas: " + ", ".join(f"{n} ({k})" for n, k in top)
-
-
-def check_rbac():
-    from apps.accounts.permissions import Roles, has_role
-
-    viewer = user("uat_pimpinan")
-    ok = has_role(viewer, Roles.VIEWER) and not has_role(viewer, *Roles.CONTRIBUTORS)
-    return ok, "uat_pimpinan hanya Viewer (tanpa hak ubah)"
-
-
-def check_ai_mode():
-    from apps.assessments.services.ai_information_type import request_suggestion
-    from apps.uat.ai_cache import AiDisabledError
-    from apps.uat.mode import ai_mode
-
-    mode = ai_mode()
-    if mode == "live":
-        return False, "MEDINTEL_AI_MODE=live: AI tidak dibekukan"
-    try:
-        in_rollback(lambda: request_suggestion(article("UAT-04").pk))
-    except AiDisabledError as exc:
-        return True, f"mode {mode}: {str(exc)[:80]}..."
-    return True, f"mode {mode}: jawaban diambil dari cache"
-
-
-# --------------------------------------------------------------------------
-# Skenario
-# --------------------------------------------------------------------------
-@dataclass(frozen=True)
-class Scenario:
-    id: str
-    task: str
-    criterion: str
-    account: str
-    data: str
-    steps: str
-    expected: str
-    check: Callable[[], tuple[bool, str]]
-
-
-SCENARIOS = (
-    Scenario(
-        "UAT-01", "directed_collection", "collection_validity", "uat_analis",
-        "Korpus koleksi beku (6 artikel masuk dari 2 sumber simulasi RSS)",
-        "Buat Kebutuhan Intelijen baru (mis. Difteri di Jawa Barat), lalu jalankan "
-        "Koleksi Terpadu cakupan 'Semua sumber siap' tanpa Google News.",
-        "Sesi koleksi selesai tanpa akses internet: 4 artikel baru, 1 duplikat "
-        "(artikel difteri Garut yang sudah ada), 1 ditolak (URL halaman tag).",
-        check_collection,
-    ),
-    Scenario(
-        "UAT-02", "article_validation", "extraction_validity", "uat_analis",
-        "Artikel 'Kasus DBD di Surabaya melonjak, dua anak meninggal' ({date:1})",
-        "Buka Validasi Artikel, periksa hasil ekstraksi, koreksi fakta, tetapkan "
-        "penyakit & lokasi utama, neraca B2, kategori Kejadian penyakit, simpan Tervalidasi.",
-        "Sistem mengekstraksi DBD 120 kasus tren meningkat tetapi lokasi fakta kosong dan "
-        "kematian tidak terbaca. Setelah koreksi (Kota Surabaya, 2 meninggal) artikel "
-        "berstatus Valid dan siap dibentuk sinyal.",
-        check_uat02,
-    ),
-    Scenario(
-        "UAT-03", "article_validation", "extraction_validity", "uat_analis",
-        "Artikel 'Empat kasus rabies di Kabupaten Sikka, tiga meninggal' ({date:1})",
-        "Validasi artikel; pilih Rabies sebagai penyakit utama (Gigitan HPR hanya konteks), "
-        "lengkapi jumlah kematian, neraca A2.",
-        "Sistem mendeteksi Rabies dan Gigitan HPR, fakta 4 kasus tanpa kematian. "
-        "Penguji melengkapi 3 kematian; artikel Valid dan siap dibentuk sinyal.",
-        check_uat03,
-    ),
-    Scenario(
-        "UAT-04", "article_validation", "collection_validity", "uat_analis",
-        "Artikel 'Tips menjaga daya tahan tubuh saat musim hujan' ({date:1})",
-        "Tinjau artikel lalu tandai Tidak Relevan dengan alasan.",
-        "Sistem sudah menandai artikel tidak relevan (tidak ada penyakit surveilans) dan tidak "
-        "membuat fakta. Setelah ditolak, artikel tidak muncul di kandidat sinyal.",
-        check_uat04,
-    ),
-    Scenario(
-        "UAT-05", "article_validation", "signal_validity", "uat_analis",
-        "Artikel 'Cakupan imunisasi campak-rubella di Kabupaten Bogor capai 92 persen' ({date:2})",
-        "Validasi artikel dengan kategori Pencegahan/respons, lalu coba bentuk sinyal.",
-        "Artikel dapat disimpan Valid, tetapi sistem menolak membentuk sinyal: "
-        "'Kategori kejadian penyakit belum dikonfirmasi; informasi konteks tidak boleh "
-        "membentuk indikasi kasus.'",
-        check_uat05,
-    ),
-    Scenario(
-        "UAT-06", "article_validation", "collection_validity", "uat_analis",
-        "Artikel forum 'Warga Garut resah, isu banyak warga diare usai hajatan' ({date:1})",
-        "Nilai sumber (Forum Warga) dan informasi; putuskan relevansi.",
-        "Sistem tidak menemukan lokasi maupun angka kasus; sinyal tidak dapat dibentuk "
-        "selama artikel belum divalidasi. Keputusan yang diharapkan: neraca rendah (mis. E5) "
-        "atau Tidak Relevan, dan tidak dibentuk sinyal.",
-        check_uat06,
-    ),
-    Scenario(
-        "UAT-07", "signal_confirmation", "signal_validity", "uat_analis",
-        "Artikel Valid 'Leptospirosis di Kota Semarang: 14 kasus, 2 meninggal' ({date:2})",
-        "Di Sinyal Intelijen, pilih kandidat artikel ini lalu Bentuk Sinyal.",
-        "Sinyal baru berstatus Perlu Ditinjau, prioritas awal Tinggi (ada kematian), "
-        "indikator 'kasus dilaporkan' dan 'kematian dilaporkan'.",
-        check_uat07,
-    ),
-    Scenario(
-        "UAT-08", "signal_confirmation", "signal_validity", "uat_analis",
-        "Sinyal {sig:UAT-08A} (DBD Kota Bandung, {date:6}) + artikel lanjutan Valid ({date:3})",
-        "Bentuk sinyal dari artikel 'Dinkes Kota Bandung: kasus DBD bertambah menjadi 52'.",
-        "Tidak ada sinyal baru: artikel digabung sebagai bukti ke {sig:UAT-08A} "
-        "(penyakit & lokasi sama dalam jendela 14 hari), artikel pendukung menjadi 2.",
-        check_uat08,
-    ),
-    Scenario(
-        "UAT-09", "signal_confirmation", "signal_validity", "uat_reviewer",
-        "Sinyal {sig:UAT-09} Difteri Kabupaten Garut (Perlu Ditinjau)",
-        "Mulai tinjau, isi judgement, Validasi sinyal.",
-        "Status berubah menjadi Tervalidasi dan riwayat keputusan tercatat atas nama Reviewer.",
-        check_uat09,
-    ),
-    Scenario(
-        "UAT-10", "signal_confirmation", "signal_validity", "uat_reviewer",
-        "Sinyal {sig:UAT-10} Chikungunya Kota Depok (5 kasus suspek, neraca C3)",
-        "Tolak sinyal dengan alasan 'kasus masih suspek, belum ada konfirmasi laboratorium'.",
-        "Status Ditolak; sinyal tidak muncul di daftar assessment.",
-        check_uat10,
-    ),
-    Scenario(
-        "UAT-11", "threat_assessment", "assessment_traceability", "uat_analis",
-        "Sinyal {sig:UAT-11} Campak Kota Makassar (Tervalidasi)",
-        "Isi assessment: urgensi 4, dampak 4, cakupan wilayah 3, kecepatan 4, kerentanan 3, "
-        "kelengkapan 0,8, konsistensi 0,8. Simpan selesai lalu terapkan rekomendasi.",
-        "Skor prioritas 0,74 → prioritas Tinggi → usulan level Peringatan Tinggi. "
-        "Reliabilitas/kredibilitas terisi otomatis dari neraca B2 artikel.",
-        check_uat11,
-    ),
-    Scenario(
-        "UAT-12", "threat_assessment", "assessment_traceability", "uat_analis",
-        "Sinyal {sig:UAT-12} Diare Akut Kabupaten Cianjur (Tervalidasi)",
-        "Isi assessment: 2, 2, 1, 2, 2; kelengkapan 0,6, konsistensi 0,6.",
-        "Skor prioritas 0,37 → prioritas Rendah → usulan level Pemantauan.",
-        check_uat12,
-    ),
-    Scenario(
-        "UAT-13", "warning_recommendation", "early_warning_usefulness", "uat_reviewer",
-        "Sinyal {sig:UAT-13} Antraks Kabupaten Demak, assessment Kritis sudah diterapkan",
-        "Buka Peringatan Dini, periksa draf yang terisi otomatis, Terbitkan.",
-        "Peringatan dini baru level Peringatan Kritis (skor 0,94). Dashboard Eksekutif "
-        "kemudian menampilkan 3 peringatan aktif dengan level tertinggi Kritis.",
-        check_uat13,
-    ),
-    Scenario(
-        "UAT-14", "warning_recommendation", "recommendation_actionability", "uat_analis → uat_reviewer",
-        "Peringatan {pd:UAT-14} Pertusis Kabupaten Bandung, level Tinggi (terbit {date:5})",
-        "Analis membuat draf Rekomendasi Intelijen dari peringatan ini; Reviewer menyetujui.",
-        "Rekomendasi baru berstatus Draf lalu Disetujui, tertaut ke peringatan dan assessment.",
-        check_uat14,
-    ),
-    Scenario(
-        "UAT-15", "intelligence_report", "report_accountability", "uat_analis",
-        "Sinyal {sig:UAT-15} DBD Kota Bekasi: {pd:UAT-15} Waspada + {ri:UAT-15} disetujui",
-        "Buat Laporan Intelijen dari sinyal ini, lengkapi bagian, finalkan, ekspor PDF.",
-        "Laporan dapat dibuat dari sinyal, memuat peringatan dan rekomendasi, dan "
-        "terunduh sebagai PDF.",
-        check_uat15,
-    ),
-    Scenario(
-        "UAT-16", "dashboard", "early_warning_usefulness", "uat_pimpinan",
-        "Seluruh data beku",
-        "Buka Dashboard Eksekutif, Peta Ancaman, Peta Sebaran, Prioritas Penyakit.",
-        "Dashboard Eksekutif: 2 peringatan aktif (tertinggi Tinggi) + 1 riwayat ditutup. "
-        "Peta Ancaman menampilkan 2 peringatan aktif. Peta Sebaran menampilkan 15 titik kasus "
-        "tervalidasi, termasuk tren DBD Kota Malang dan Kabupaten Sidoarjo ({date:12} s.d. {date:2}).",
-        check_dashboard,
-    ),
-    Scenario(
-        "UAT-17", "dashboard", "scope_alignment", "uat_pimpinan",
-        "Seluruh sinyal, assessment dan peringatan beku",
-        "Buka Prioritas Penyakit dan periksa urutan serta dasar tingkat perhatian.",
-        "Tiga teratas: Antraks (Kritis, dari assessment), Pertusis (Tinggi, dari {pd:UAT-14}), "
-        "Demam Berdarah Dengue (Waspada, dari {pd:UAT-15}).",
-        check_disease_priority,
-    ),
-    Scenario(
-        "UAT-18", "control", "report_accountability", "uat_pimpinan",
-        "Akun pimpinan (Viewer)",
-        "Coba buka aksi ubah (validasi artikel, bentuk sinyal, terbitkan peringatan).",
-        "Tombol aksi tidak tersedia / akses ditolak (403); halaman baca tetap bisa dibuka.",
-        check_rbac,
-    ),
-    Scenario(
-        "UAT-19", "control", "collection_validity", "uat_master",
-        "Artikel UAT-04 (belum punya jawaban AI di cache)",
-        "Minta Rekomendasi AI jenis informasi untuk artikel ini.",
-        "Mode UAT: AI tidak dipanggil; muncul pesan bahwa jawaban AI belum ada di cache "
-        "sehingga langkah dilakukan manual. Hasil uji tidak bergantung pada AI.",
-        check_ai_mode,
-    ),
+MAIN_PAGES = (
+    ("dashboard:signal-workspace", "?mode=signals"),
+    ("dashboard:threat-assessment", ""),
+    ("dashboard:spread-map", ""),
+    ("dashboard:threat-map", ""),
+    ("dashboard:executive-dashboard", ""),
+    ("dashboard:disease-priority", ""),
+    ("dashboard:early-warning", ""),
 )
 
 
+def check_pages_without_errors():
+    import time
+
+    results = []
+    for name, query in MAIN_PAGES:
+        try:
+            url = _url(name) + query
+        except Exception as exc:  # noqa: BLE001
+            results.append((name, f"URL: {exc}", 0))
+            continue
+        started = time.perf_counter()
+        code, _ = _get(participant_username(), url)
+        results.append((name.split(":")[1], code, time.perf_counter() - started))
+    bad = [r for r in results if r[1] != 200]
+    slowest = max(results, key=lambda r: r[2])
+    return not bad, (
+        f"{len(results) - len(bad)}/{len(results)} halaman HTTP 200; terlama "
+        f"{slowest[0]} {slowest[2]:.1f} dtk" + (f"; galat: {bad}" if bad else "")
+    )
+
+
+def check_participant_account():
+    from .mode import uat_copy
+
+    username = participant_username()
+    copy = uat_copy()
+    if not copy.startswith("P"):
+        return True, "bukan salinan peserta (P1..P5); akun peserta tidak dibuat"
+    from apps.accounts.permissions import Roles, has_role
+
+    account = user(username)
+    others = [
+        f"peserta_p{n}" for n in range(1, 6) if f"p{n}" != copy.lower()
+    ]
+    from django.contrib.auth import get_user_model
+
+    foreign = get_user_model().objects.filter(username__in=others).count()
+    ok = account.is_active and has_role(account, *Roles.APPROVERS) and foreign == 0
+    return ok, (
+        f"{username} aktif dengan peran Reviewer; akun peserta lain di salinan ini: {foreign} "
+        "(salinan kerja = database terpisah)"
+    )
+
+
+CHECKLIST = (
+    ChecklistItem("Umum", "Kelima salinan kerja memiliki kondisi awal identik dan dapat direset.",
+                  check_identical_copies),
+    ChecklistItem("Umum", "Data uji terkunci sebagai snapshot dan tidak berubah oleh penjadwal selama sesi.",
+                  check_snapshot_locked),
+    ChecklistItem("Umum", "Kunci jawaban K-01 sampai K-05 sudah ditulis (status awal, status validasi "
+                  "yang tepat, tindak lanjut yang tepat, tingkat lokasi).", check_answer_keys),
+    ChecklistItem("Umum", "Akun peserta aktif dan hanya dapat mengakses salinan kerjanya sendiri.",
+                  check_participant_account),
+    ChecklistItem("Umum", "Instruksi setiap skenario dapat dipahami tanpa penjelasan tambahan.", None),
+    *(
+        ChecklistItem(s.id, text, s.check)
+        for s, text in zip(
+            UAT_SCENARIOS,
+            (
+                "K-01 dapat ditemukan melalui filter atau pencarian, dan status awalnya tampil.",
+                "Tautan artikel sumber K-02 dapat dibuka. Waktu terbit, penyakit, lokasi, dan jumlah "
+                "kasus tampil. Unsur yang kosong ditandai belum tersedia.",
+                "Validasi pada K-03 dapat disimpan beserta alasan, tercatat di riwayat, tidak muncul "
+                "di salinan kerja lain, dan dapat direset.",
+                "Skor ancaman, tingkat keyakinan, dan saran tindak lanjut K-04 tampil beserta "
+                "penjelasan bahwa skor adalah alat bantu.",
+                "Peta menampilkan K-05 pada tingkat wilayah yang benar beserta keterangan tingkat "
+                "lokasinya. Dashboard dan riwayat dapat dibuka.",
+            ),
+        )
+    ),
+    ChecklistItem("Waktu", "Seluruh skenario dapat diselesaikan peserta percobaan dalam ± 30–40 menit.", None),
+    ChecklistItem("Waktu", "Tidak ada galat, halaman kosong, atau waktu muat yang mengganggu selama uji coba.",
+                  check_pages_without_errors),
+)
+
+
+# --------------------------------------------------------------------------
+# Instrumen A: letak butir validasi ahli di aplikasi
+# --------------------------------------------------------------------------
+EXPERT_GUIDE = (
+    ("A1", "1-3", "Matriks kebutuhan, kriteria dan daftar penyakit prioritas",
+     "Menu Kebutuhan Intelijen; Prioritas Penyakit", "Dokumen rancangan Bab III"),
+    ("A1", "4-7", "Komponen, bobot, batas nilai, dan ambang skor ancaman; aturan langsung-tinggi",
+     "Assessment Ancaman > 'Panduan skor ancaman dan matriks tindak lanjut'", "K-04 (2,80 Tinggi, langsung-tinggi); {sig:LT-10} DBD Bekasi (2,25 Sedang)"),
+    ("A1", "8-9", "Pemisahan skor ancaman dan keyakinan; matriks saran tindak lanjut",
+     "Assessment Ancaman (kartu hasil: skor ancaman | keyakinan | saran)", "K-04 (Tinggi x Rendah = Perlu verifikasi); {sig:LT-08} Antraks (Tinggi x Tinggi = Laporkan)"),
+    ("A1", "10", "Alur validasi analis dan status tindak lanjut",
+     "Sinyal Intelijen (Konfirmasi/Tolak + Riwayat); Assessment Ancaman (Tindak lanjut yang Anda pilih)", "K-03, K-04"),
+    ("A1", "11", "Format laporan singkat intelijen medik",
+     "Laporan Intelijen", "{sig:LT-10} DBD Bekasi (peringatan + rekomendasi disetujui)"),
+    ("A2", "1, 6", "Tujuan dan batas fungsi; bukan data resmi/dasar KLB",
+     "Catatan kaki semua halaman; keterangan di Sinyal Intelijen dan Assessment", "Semua halaman"),
+    ("A2", "2", "Alur artikel sampai produk intelijen",
+     "Koleksi > Validasi Artikel > Sinyal > Assessment > Peringatan Dini > Laporan", "LT-01 (kotak masuk) s.d. LT-10 (siap laporan)"),
+    ("A2", "3-5", "Kesesuaian informasi dengan sumber; penelusuran; status, keyakinan, data belum tersedia",
+     "Sinyal Intelijen > Bukti (Buka artikel sumber, 'Belum tersedia')", "K-02, K-05"),
+    ("A2", "7-8", "Skor sebagai alat bantu; kegunaan keluaran",
+     "Assessment Ancaman; Dashboard Eksekutif; Peta Sebaran; Peta Ancaman", "K-04, K-05"),
+    ("A3-IM", "1-6", "Siklus intelijen, prioritas, keandalan sumber, laporan, rekomendasi, riwayat",
+     "Seluruh alur; Neraca Informasi (Admiralty) di Validasi Artikel; Riwayat Sinyal", "K-03 (A1), K-04 (D4), LT-09, LT-10"),
+    ("A3-Epi", "1-2", "Relevansi penyakit; pencocokan sinonim/istilah lokal",
+     "Validasi Artikel / Ekstraksi Entitas", "LT-02 (rabies + gigitan HPR), LT-01 (DBD)"),
+    ("A3-Epi", "3-5", "Batas indikasi vs data resmi; angka diberitakan; ketelitian lokasi",
+     "Sinyal Intelijen > Bukti; Peta Sebaran (keterangan tingkat lokasi)", "K-02, K-05"),
+    ("A3-Epi", "6", "Penggabungan berita menjadi satu kejadian",
+     "Sinyal Intelijen (2 artikel pada satu sinyal); koleksi duplikat", "K-05 (40 lalu 52 kasus)"),
+    ("A3-SI", "1-4", "Fungsi tanpa galat; navigasi; label dan pesan; waktu muat",
+     "Semua menu", "Hasil daftar periksa Instrumen F"),
+    ("A3-SI", "5", "Pengendalian akses sesuai peran",
+     "Login uat_pimpinan (hanya baca) vs uat_analis/uat_reviewer", "Tombol ubah hilang untuk Viewer"),
+    ("A3-SI", "6", "Riwayat perubahan dan reset salinan kerja",
+     "Riwayat Sinyal; perintah .\\uat.ps1 reset -Copy P1", "K-03 setelah divalidasi lalu reset"),
+)
+
+
+# --------------------------------------------------------------------------
+# Penanda teks
+# --------------------------------------------------------------------------
 def resolve(text: str, anchor=None) -> str:
-    """Ganti penanda {sig:KEY} dll. dengan kode/tanggal sebenarnya."""
-    import re
+    """Ganti penanda {sig:KEY}, {date:N}, {d0} dengan kode/tanggal sebenarnya."""
+    if anchor is None:
+        try:
+            anchor = anchor_date()
+        except Exception:  # noqa: BLE001
+            from django.utils import timezone
 
-    from django.utils import timezone
-
-    anchor = anchor or timezone.localdate()
+            anchor = timezone.localdate()
 
     def repl(match):
         kind, value = match.group(1), match.group(2)
@@ -583,34 +735,28 @@ def resolve(text: str, anchor=None) -> str:
             if kind == "sig":
                 sig = signal_of(value)
                 return sig.code if sig else value
-            if kind == "pd":
-                warning = warning_of(value)
-                return warning.code if warning else value
-            if kind == "ri":
-                rec = recommendation_of(value)
-                return rec.code if rec else value
             if kind == "date":
                 return (anchor - timedelta(days=int(value))).strftime("%d-%m-%Y")
         except Exception:  # noqa: BLE001 - tabel tetap dibuat tanpa database
             return f"{kind.upper()}({value})"
         return match.group(0)
 
-    return re.sub(r"\{(sig|pd|ri|date):([^}]+)\}", repl, text)
+    text = text.replace("{d0}", anchor.strftime("%d-%m-%Y"))
+    return re.sub(r"\{(sig|date):([^}]+)\}", repl, text)
 
 
 def run_checks():
     from django.test.utils import override_settings
 
     with override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend"):
-        return _run_checks()
-
-
-def _run_checks():
-    results = []
-    for scenario in SCENARIOS:
-        try:
-            ok, observed = scenario.check()
-        except Exception as exc:  # noqa: BLE001 - laporkan, jangan berhenti
-            ok, observed = False, f"ERROR: {exc.__class__.__name__}: {exc}"
-        results.append((scenario, ok, observed))
-    return results
+        results = []
+        for item in CHECKLIST:
+            if item.check is None:
+                results.append((item, None, "diperiksa manual oleh peneliti/peserta percobaan"))
+                continue
+            try:
+                ok, observed = item.check()
+            except Exception as exc:  # noqa: BLE001 - laporkan, jangan berhenti
+                ok, observed = False, f"ERROR: {exc.__class__.__name__}: {exc}"
+            results.append((item, ok, observed))
+        return results

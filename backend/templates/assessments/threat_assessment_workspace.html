@@ -180,10 +180,44 @@
                         </div>
                     </div>
                     <div class="card-body">
+                        <div class="alert alert-warning py-2 small mb-3">{{ threat_aid_notice }}</div>
+                        {% if current_assessment.threat_score is not None %}
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-4">
+                                    <div class="text-secondary small">Skor ancaman (1,00–3,00)</div>
+                                    <div class="h2 mb-0">{{ current_assessment.threat_score|floatformat:2 }}</div>
+                                    <span class="badge {% if current_assessment.threat_level == 'high' %}bg-orange-lt{% elif current_assessment.threat_level == 'medium' %}bg-yellow-lt{% else %}bg-green-lt{% endif %}">
+                                        Ancaman {{ current_assessment.get_threat_level_display }}
+                                    </span>
+                                    {% if current_assessment.threat_direct_high %}
+                                        <div class="small text-danger mt-1">Aturan langsung-tinggi: {{ current_assessment.threat_direct_high_reason }}</div>
+                                    {% endif %}
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="text-secondary small">Tingkat keyakinan sumber</div>
+                                    <div class="h2 mb-0">{{ current_assessment.get_recommended_confidence_display }}</div>
+                                    <div class="small text-secondary">Skor keyakinan {{ confidence_percent }}% (terpisah dari skor ancaman)</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="text-secondary small">Saran tindak lanjut (matriks)</div>
+                                    <div class="h2 mb-0">{{ current_assessment.get_follow_up_suggestion_display }}</div>
+                                    <div class="small text-secondary">{{ follow_up_explanation }}</div>
+                                </div>
+                            </div>
+                            <table class="table table-sm mb-4">
+                                <thead><tr><th>Komponen</th><th class="text-end">Bobot</th><th class="text-end">Nilai</th></tr></thead>
+                                <tbody>
+                                    <tr><td>Karakter penyakit</td><td class="text-end">35%</td><td class="text-end">{{ current_assessment.threat_disease_character }}</td></tr>
+                                    <tr><td>Besaran kejadian</td><td class="text-end">25%</td><td class="text-end">{{ current_assessment.threat_magnitude }}</td></tr>
+                                    <tr><td>Perkembangan kejadian</td><td class="text-end">20%</td><td class="text-end">{{ current_assessment.threat_development }}</td></tr>
+                                    <tr><td>Konteks wilayah</td><td class="text-end">20%</td><td class="text-end">{{ current_assessment.threat_regional_context }}</td></tr>
+                                </tbody>
+                            </table>
+                        {% else %}
                         <div class="row g-4 mb-4">
                             <div class="col-md-6">
                                 <div class="d-flex justify-content-between mb-1">
-                                    <span>Skor prioritas</span>
+                                    <span>Skor prioritas (model lama)</span>
                                     <strong>{{ priority_percent }}%</strong>
                                 </div>
                                 <div class="progress">
@@ -200,6 +234,7 @@
                                 </div>
                             </div>
                         </div>
+                        {% endif %}
 
                         <dl class="row mb-0">
                             <dt class="col-sm-4">Judgement analitis</dt>
@@ -218,6 +253,7 @@
                             <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
                                 <div>
                                     <div class="fw-semibold text-success">Rekomendasi telah dikonfirmasi analis</div>
+                                    {% if current_assessment.follow_up_decision %}<div class="small">Tindak lanjut dipilih: <strong>{{ current_assessment.get_follow_up_decision_display }}</strong></div>{% endif %}
                                     <div class="small text-secondary">Assessment aktif siap digunakan untuk pembentukan peringatan dini.</div>
                                 </div>
                                 <a href="{% url 'dashboard:early-warning' %}?assessment={{ current_assessment.id }}" class="btn btn-warning">
@@ -233,7 +269,10 @@
                                 {% for error in decision_form.non_field_errors %}
                                     <div class="alert alert-danger">{{ error }}</div>
                                 {% endfor %}
-                                <label class="form-label">{{ decision_form.decision_notes.label }}</label>
+                                <label class="form-label">{{ decision_form.follow_up_decision.label }}</label>
+                                {{ decision_form.follow_up_decision }}
+                                <div class="small text-secondary mb-3">Saran matriks: {{ current_assessment.get_follow_up_suggestion_display|default:"-" }}. Anda boleh memilih lain dengan alasan.</div>
+                                                                <label class="form-label">{{ decision_form.decision_notes.label }}</label>
                                 {{ decision_form.decision_notes }}
                                 {% for error in decision_form.decision_notes.errors %}
                                     <div class="invalid-feedback d-block">{{ error }}</div>
@@ -264,7 +303,7 @@
                                 {% if current_assessment %}Buat Versi Assessment Baru{% else %}Form Assessment Ancaman{% endif %}
                             </h3>
                             <div class="text-secondary small">
-                                Nilai 1–5 harus ditetapkan analis berdasarkan bukti yang tersedia.
+                                Nilai awal disarankan sistem dari isi artikel. Analis menetapkan nilai akhir 1–3 berdasarkan bukti.
                             </div>
                         </div>
                     </div>
@@ -274,26 +313,42 @@
                         {% endfor %}
 
                         <details class="alert alert-info mb-4">
-                            <summary class="fw-semibold">Panduan singkat pemberian skor</summary>
+                            <summary class="fw-semibold">Panduan skor ancaman dan matriks tindak lanjut</summary>
                             <div class="table-responsive mt-3">
-                                <table class="table table-sm table-vcenter mb-0">
+                                <table class="table table-sm table-vcenter mb-3">
                                     <thead>
-                                        <tr><th>Kriteria</th><th>Skor rendah</th><th>Skor sedang</th><th>Skor tinggi</th></tr>
+                                        <tr><th>Komponen (bobot)</th><th>Nilai 1</th><th>Nilai 2</th><th>Nilai 3</th></tr>
                                     </thead>
                                     <tbody>
-                                        <tr><td>Urgensi</td><td>Dapat dipantau rutin</td><td>Perlu perhatian dalam waktu dekat</td><td>Memerlukan perhatian segera</td></tr>
-                                        <tr><td>Dampak</td><td>Terbatas</td><td>Mengganggu layanan/kelompok tertentu</td><td>Berat dan meluas</td></tr>
-                                        <tr><td>Cakupan</td><td>Satu fasilitas/wilayah kecil</td><td>Beberapa kabupaten/provinsi</td><td>Lintas provinsi/nasional</td></tr>
-                                        <tr><td>Perkembangan</td><td>Stabil</td><td>Mulai meningkat</td><td>Meningkat cepat</td></tr>
-                                        <tr><td>Kerentanan</td><td>Kelompok relatif terlindungi</td><td>Ada kelompok rentan</td><td>Kerentanan tinggi dan luas</td></tr>
+                                        {% for row in threat_rubric_rows %}
+                                            <tr><td>{{ row.label }} ({{ row.weight }}%)</td><td>{{ row.v1 }}</td><td>{{ row.v2 }}</td><td>{{ row.v3 }}</td></tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                                <p class="small mb-2">Skor ancaman = jumlah nilai × bobot. Rendah 1,00–1,69; sedang 1,70–2,29; tinggi 2,30–3,00. {{ direct_high_rule }}</p>
+                                <table class="table table-sm table-vcenter mb-0">
+                                    <thead><tr><th>Ancaman \ Keyakinan</th><th>Tinggi</th><th>Sedang</th><th>Rendah</th></tr></thead>
+                                    <tbody>
+                                        {% for row in threat_matrix_rows %}
+                                            <tr><td>{{ row.label }}</td>{% for cell in row.cells %}<td>{{ cell }}</td>{% endfor %}</tr>
+                                        {% endfor %}
                                     </tbody>
                                 </table>
                             </div>
                         </details>
 
+                        {% if threat_suggestion %}
+                            <div class="small text-secondary mb-3">
+                                <div class="fw-semibold">Dasar saran nilai dari sistem:</div>
+                                <ul class="mb-0">
+                                    {% for reason in threat_suggestion_reasons %}<li>{{ reason }}</li>{% endfor %}
+                                </ul>
+                            </div>
+                        {% endif %}
+
                         <div class="row g-3 mb-4">
                             {% for field in assessment_form %}
-                                {% if field.name == 'urgency_score' or field.name == 'impact_score' or field.name == 'geographic_scope_score' or field.name == 'development_speed_score' or field.name == 'vulnerability_score' or field.name == 'information_completeness_score' or field.name == 'evidence_consistency_score' %}
+                                {% if field.name == 'threat_disease_character' or field.name == 'threat_magnitude' or field.name == 'threat_development' or field.name == 'threat_regional_context' or field.name == 'information_completeness_score' or field.name == 'evidence_consistency_score' %}
                                     <div class="col-md-6">
                                         <label class="form-label">{{ field.label }}</label>
                                         {{ field }}
@@ -301,6 +356,19 @@
                                     </div>
                                 {% endif %}
                             {% endfor %}
+                        </div>
+
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-4">
+                                <label class="form-check">
+                                    {{ assessment_form.threat_direct_high }}
+                                    <span class="form-check-label">{{ assessment_form.threat_direct_high.label }}</span>
+                                </label>
+                            </div>
+                            <div class="col-md-8">
+                                {{ assessment_form.threat_direct_high_reason }}
+                                {% for error in assessment_form.threat_direct_high_reason.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                            </div>
                         </div>
 
                         <div class="row g-3">
@@ -343,7 +411,7 @@
                             <div class="list-group-item">
                                 <div class="d-flex justify-content-between gap-2">
                                     <div class="fw-semibold">
-                                        Versi {{ assessment.version }} · {{ assessment.get_recommended_priority_display }} / {{ assessment.get_recommended_confidence_display }}
+                                        Versi {{ assessment.version }} · {% if assessment.threat_score is not None %}Ancaman {{ assessment.threat_score|floatformat:2 }} {{ assessment.get_threat_level_display }}{% else %}{{ assessment.get_recommended_priority_display }}{% endif %} / {{ assessment.get_recommended_confidence_display }}
                                     </div>
                                     <span class="badge {% if assessment.is_current %}bg-success-lt{% else %}bg-secondary-lt{% endif %}">
                                         {% if assessment.is_current %}Aktif{% else %}Digantikan{% endif %}

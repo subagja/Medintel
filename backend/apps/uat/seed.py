@@ -56,9 +56,25 @@ UAT_USERS = (
 )
 
 
-def seed_users(password: str) -> dict[str, object]:
+def participant_user(copy: str) -> UatUser | None:
+    """Akun peserta UAT untuk salinan kerja P1..P5 (hanya ada di salinan itu)."""
+    label = (copy or "").strip().upper()
+    if not label.startswith("P"):
+        return None
+    return UatUser(
+        f"peserta_{label.lower()}", "Peserta", label, Roles.REVIEWER,
+        f"Peserta UAT {label}: menelusuri, memvalidasi indikasi, menerapkan assessment",
+    )
+
+
+def users_for_copy(copy: str = ""):
+    participant = participant_user(copy)
+    return UAT_USERS + ((participant,) if participant else ())
+
+
+def seed_users(password: str, copy: str = "") -> dict[str, object]:
     users = {}
-    for spec in UAT_USERS:
+    for spec in users_for_copy(copy):
         group, _ = Group.objects.get_or_create(name=spec.role)
         user, _ = User.objects.update_or_create(
             username=spec.username,
@@ -302,28 +318,38 @@ def _validate_article(article, spec, analyst, anchor):
     return target
 
 
-def _scores_input(spec):
+def _scores_input(spec, signal):
+    """Assessment model instrumen: komponen ancaman dari saran sistem,
+    ditimpa nilai analis bila skenario menentukannya."""
     from apps.assessments.services.assessment import SignalAssessmentInput
+    from apps.assessments.services.threat import suggest_threat_components
 
     s = spec["scores"]
+    suggestion = suggest_threat_components(signal)
+    components = dict(suggestion.components)
+    override = dict(s.get("override") or {})
+    direct_high = override.pop("direct_high", suggestion.direct_high)
+    direct_reason = override.pop("direct_high_reason", suggestion.direct_high_reason)
+    components.update(override)
     return SignalAssessmentInput(
-        urgency_score=s["urgency"],
-        impact_score=s["impact"],
-        geographic_scope_score=s["scope"],
-        development_speed_score=s["speed"],
-        vulnerability_score=s["vulnerability"],
+        threat_disease_character=components["disease_character"],
+        threat_magnitude=components["magnitude"],
+        threat_development=components["development"],
+        threat_regional_context=components["regional_context"],
+        threat_direct_high=direct_high,
+        threat_direct_high_reason=direct_reason,
         information_completeness_score=s["completeness"],
         evidence_consistency_score=s["consistency"],
         analytical_judgement=(
-            f"Berdasarkan bukti terverifikasi, situasi {spec['title'].lower()} "
-            "memerlukan perhatian sesuai skor assessment."
+            f"Berdasarkan bukti yang tersedia, situasi {spec['title'].lower()} "
+            "dinilai sesuai skor ancaman; skor hanya alat bantu prioritas."
         ),
         implications="Berpotensi menambah beban layanan kesehatan setempat.",
         recommended_actions=(
             "Konfirmasi data kepada dinas kesehatan setempat dan pantau "
-            "perkembangan kasus harian."
+            "perkembangan pemberitaan."
         ),
-        assumptions="Angka kasus merujuk periode pelaporan pada artikel.",
+        assumptions="Angka kasus merujuk angka yang diberitakan artikel.",
         limitations="Belum tersedia data pembanding dari sumber resmi lain.",
     )
 
@@ -365,6 +391,9 @@ def seed_articles(*, anchor, users, report: SeedReport):
 
     analyst = users["uat_analis"]
     reviewer = users["uat_reviewer"]
+    participant = next(
+        (u for name, u in users.items() if name.startswith("peserta_")), None
+    )
     tz = timezone.get_current_timezone()
 
     def at(days_ago, hour=10):
@@ -386,8 +415,21 @@ def seed_articles(*, anchor, users, report: SeedReport):
             continue
 
         _validate_article(article, spec, analyst, anchor)
-        if stage < _stage_index("signal"):
+        if stage < _stage_index("merged"):
             report.log(f"{key}: artikel tervalidasi")
+            continue
+        if spec["stage"] == "merged":
+            formation = form_signal_from_article(
+                article=article,
+                analyst=analyst,
+                title=f"Indikasi {spec['title']}",
+                summary=article.content_text[:600],
+                notes=f"Artikel lanjutan skenario {key}.",
+            )
+            if formation.created:
+                raise ValidationError(f"{key}: artikel lanjutan seharusnya digabung, bukan sinyal baru.")
+            report.signals[key] = formation.signal
+            report.log(f"{key}: artikel lanjutan digabung ke {formation.signal.code}")
             continue
 
         formation = form_signal_from_article(
@@ -401,10 +443,15 @@ def seed_articles(*, anchor, users, report: SeedReport):
         _backdate(Signal, signal.pk, created_at=at(spec["days_ago"], 11))
         report.signals[key] = signal
         signal.refresh_from_db()
-        assign_signal(signal=signal, analyst=reviewer, assigned_by=analyst,
-                      notes="Ditugaskan ke Reviewer untuk konfirmasi.")
-        if stage < _stage_index("signal_validated"):
-            report.log(f"{key}: sinyal {signal.code} perlu ditinjau (ditugaskan ke uat_reviewer)")
+        # Sinyal yang berhenti di "Perlu Ditinjau" ditugaskan ke peserta pada
+        # salinan kerja P1..P5 (agar peserta dapat memvalidasinya), selain
+        # itu ke uat_reviewer.
+        stops_at_review = stage < _stage_index("signal_validated")
+        assignee = participant if (stops_at_review and participant) else reviewer
+        assign_signal(signal=signal, analyst=assignee, assigned_by=analyst,
+                      notes="Ditugaskan untuk konfirmasi.")
+        if stops_at_review:
+            report.log(f"{key}: sinyal {signal.code} perlu ditinjau (ditugaskan ke {assignee.username})")
             continue
 
         signal.refresh_from_db()
@@ -425,13 +472,21 @@ def seed_articles(*, anchor, users, report: SeedReport):
         signal.refresh_from_db()
         sync_signal_evaluations_from_information_balance(signal=signal, evaluator=analyst)
         assessment = create_signal_assessment(
-            signal=signal, assessor=analyst, assessment_input=_scores_input(spec),
+            signal=signal, assessor=analyst, assessment_input=_scores_input(spec, signal),
         )
+        report.assessments[key] = assessment
+        if not spec.get("apply_recommendation", True):
+            report.log(
+                f"{key}: assessment {signal.code} ancaman {assessment.threat_score:.2f} "
+                f"({assessment.threat_level}), keyakinan {assessment.recommended_confidence}, "
+                f"belum diterapkan"
+            )
+            continue
         apply_assessment_recommendation(
             assessment=assessment, analyst=analyst,
             notes=f"Rekomendasi assessment diterapkan untuk skenario {key}.",
+            follow_up_decision=assessment.follow_up_suggestion,
         )
-        report.assessments[key] = assessment
         if stage < _stage_index("warned"):
             report.log(f"{key}: assessment {assessment.recommended_priority} diterapkan pada {signal.code}")
             continue
@@ -499,17 +554,17 @@ def seed_articles(*, anchor, users, report: SeedReport):
     return report
 
 
-def seed_dataset(*, anchor, password) -> SeedReport:
+def seed_dataset(*, anchor, password, copy: str = "") -> SeedReport:
     from django.test.utils import override_settings
 
     # Notifikasi seed tidak boleh mengirim email sungguhan.
     with override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend"):
-        return _seed_dataset(anchor=anchor, password=password)
+        return _seed_dataset(anchor=anchor, password=password, copy=copy)
 
 
-def _seed_dataset(*, anchor, password) -> SeedReport:
+def _seed_dataset(*, anchor, password, copy="") -> SeedReport:
     report = SeedReport(anchor=anchor)
-    users = seed_users(password)
+    users = seed_users(password, copy)
     seed_sources()
     seed_articles(anchor=anchor, users=users, report=report)
     return report

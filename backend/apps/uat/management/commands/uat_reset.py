@@ -103,18 +103,21 @@ class Command(BaseCommand):
             call_command(*command, verbosity=0, stdout=open(os.devnull, "w"))
 
         self.stdout.write("4/4 Akun uji, sumber dan skenario beku...")
-        from apps.uat.seed import UAT_USERS, seed_dataset
+        from apps.uat.mode import uat_copy
+        from apps.uat.seed import seed_dataset, users_for_copy
 
-        report = seed_dataset(anchor=anchor, password=password)
+        copy = uat_copy()
+        report = seed_dataset(anchor=anchor, password=password, copy=copy)
         for line in report.lines:
             self.stdout.write(f"   - {line}")
         self.stdout.write("")
         self.stdout.write("Akun uji (password sama untuk semua):")
-        for user in UAT_USERS:
+        for user in users_for_copy(copy):
             self.stdout.write(f"   {user.username:<13} {user.role:<9} {user.purpose}")
         self.stdout.write(
             self.style.SUCCESS(
-                f"Data UAT siap. D0 = {anchor}. Cek dengan: python manage.py uat_verify"
+                f"Data UAT siap{(' (salinan ' + copy + ')') if copy else ''}. D0 = {anchor}. "
+                "Cek dengan: python manage.py uat_verify"
             )
         )
 
