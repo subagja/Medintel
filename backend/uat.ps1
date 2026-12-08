@@ -1,20 +1,26 @@
 # Episteme-ID - Mode UAT / validasi ahli (data beku)
 #
 # Pemakaian (dari folder backend):
-#   .\uat.ps1 reset      # hapus DB UAT lalu isi ulang data beku (D0 = hari ini)
-#   .\uat.ps1 server     # jalankan web + worker koleksi pada mode UAT
-#   .\uat.ps1 verify     # cek otomatis 19 skenario terhadap data beku
-#   .\uat.ps1 tabel      # buat uat\SKENARIO_UAT.md dan .csv (lampiran)
+#   .\uat.ps1 reset -Copy P1     # reset salinan kerja peserta P1 (D0 = hari ini)
+#   .\uat.ps1 reset-semua        # reset P1..P5 sekaligus (D0 sama untuk semua)
+#   .\uat.ps1 server -Copy P1    # jalankan salinan P1 (port 8001; P2 = 8002, dst.)
+#   .\uat.ps1 verify -Copy P1    # daftar periksa Instrumen F untuk salinan P1
+#   .\uat.ps1 tabel              # skenario, kunci jawaban, panduan ahli ke uat\
 #   .\uat.ps1 reset -AnchorDate 2026-12-10   # kunci D0 ke tanggal tertentu
 #
-# Database UAT terpisah (uat\uat.sqlite3), jadi data kerja di Postgres
-# tidak tersentuh. Hentikan server sebelum reset.
+# Salinan kerja: P1..P5 untuk peserta UAT (akun peserta_p1..peserta_p5 hanya
+# ada di salinannya sendiri), AHLI untuk validasi ahli, tanpa -Copy = salinan
+# umum (uat\uat.sqlite3). Setiap salinan adalah database SQLite terpisah, jadi
+# validasi di satu salinan tidak muncul di salinan lain, dan data kerja di
+# Postgres tidak tersentuh. Hentikan server salinan itu sebelum reset.
 param(
     [Parameter(Position = 0)]
-    [ValidateSet("reset", "server", "verify", "tabel")]
+    [ValidateSet("reset", "reset-semua", "server", "verify", "tabel")]
     [string]$Action = "reset",
+    [ValidateSet("", "P1", "P2", "P3", "P4", "P5", "AHLI")]
+    [string]$Copy = "",
     [string]$AnchorDate = "",
-    [string]$Port = "8000"
+    [string]$Port = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -23,29 +29,50 @@ $python = Join-Path $backend "..\venv\Scripts\python.exe"
 if (-not (Test-Path $python)) {
     throw "Python virtual environment tidak ditemukan: $python"
 }
-
-$dbPath = (Join-Path $backend "uat\uat.sqlite3") -replace "\\", "/"
-$env:MEDINTEL_UAT_MODE = "1"
-if (-not $env:MEDINTEL_AI_MODE) { $env:MEDINTEL_AI_MODE = "replay" }
-$env:DATABASE_URL = "sqlite:///$dbPath"
-$env:AUTO_INTEGRATED_PROCESSING = "false"
 Set-Location $backend
 
+function Use-Copy([string]$name) {
+    $file = if ($name) { "uat_$($name.ToLower()).sqlite3" } else { "uat.sqlite3" }
+    $dbPath = (Join-Path $backend "uat\$file") -replace "\\", "/"
+    $env:MEDINTEL_UAT_MODE = "1"
+    if (-not $env:MEDINTEL_AI_MODE) { $env:MEDINTEL_AI_MODE = "replay" }
+    $env:MEDINTEL_UAT_COPY = $name
+    $env:DATABASE_URL = "sqlite:///$dbPath"
+    $env:AUTO_INTEGRATED_PROCESSING = "false"
+}
+
+function Reset-Copy([string]$name, [string]$anchor) {
+    Use-Copy $name
+    $label = if ($name) { $name } else { "umum" }
+    Write-Host "=== Reset salinan kerja $label ==="
+    $resetArgs = @("manage.py", "uat_reset", "--yes", "--anchor-date", $anchor)
+    & $python @resetArgs
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    & $python manage.py uat_verify
+    & $python manage.py uat_scenarios --with-results
+}
+
+$anchor = if ($AnchorDate) { $AnchorDate } else { (Get-Date).ToString("yyyy-MM-dd") }
+
 switch ($Action) {
-    "reset" {
-        $resetArgs = @("manage.py", "uat_reset", "--yes")
-        if ($AnchorDate) { $resetArgs += @("--anchor-date", $AnchorDate) }
-        & $python @resetArgs
-        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-        & $python manage.py uat_verify
-        & $python manage.py uat_scenarios --with-results
+    "reset" { Reset-Copy $Copy $anchor }
+    "reset-semua" {
+        foreach ($name in @("P1", "P2", "P3", "P4", "P5")) { Reset-Copy $name $anchor }
+        Write-Host "Bandingkan 'sidik data' di uat\DAFTAR_PERIKSA_F_P1..P5.md: harus sama."
     }
     "server" {
-        Start-Process powershell.exe -WorkingDirectory $backend `
-            -ArgumentList "-NoExit", "-Command", "& '$python' manage.py run_collection_worker"
-        Write-Host "Mode UAT aktif. Buka http://127.0.0.1:$Port (akun: uat_analis, uat_reviewer, ...)"
+        Use-Copy $Copy
+        if (-not $Port) {
+            $Port = switch ($Copy) {
+                "P1" { "8001" } "P2" { "8002" } "P3" { "8003" } "P4" { "8004" } "P5" { "8005" }
+                "AHLI" { "8010" } default { "8000" }
+            }
+        }
+        $account = if ($Copy -like "P*") { "peserta_$($Copy.ToLower())" } else { "uat_analis, uat_reviewer, pakar_1 ..." }
+        Write-Host "Mode UAT aktif, salinan $Copy. Buka http://127.0.0.1:$Port (akun: $account)"
+        Write-Host "Worker koleksi sengaja tidak dijalankan: data kasus K-01..K-05 tetap beku selama sesi."
         & $python manage.py runserver $Port
     }
-    "verify" { & $python manage.py uat_verify }
-    "tabel" { & $python manage.py uat_scenarios --with-results }
+    "verify" { Use-Copy $Copy; & $python manage.py uat_verify }
+    "tabel" { Use-Copy $Copy; & $python manage.py uat_scenarios --with-results }
 }

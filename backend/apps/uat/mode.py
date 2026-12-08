@@ -25,3 +25,8 @@ def ai_mode() -> str:
     if value in AI_MODES:
         return value
     return "replay" if uat_enabled() else "live"
+
+
+def uat_copy() -> str:
+    """Label salinan kerja (MEDINTEL_UAT_COPY), mis. P1..P5 atau AHLI."""
+    return os.environ.get("MEDINTEL_UAT_COPY", "").strip().upper()

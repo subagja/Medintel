@@ -1,82 +1,168 @@
-"""Ekspor tabel skenario UAT/validasi ahli (Markdown + CSV) untuk lampiran.
+"""Ekspor bahan instrumen dari data beku ke folder uat/.
 
-    python manage.py uat_scenarios                 # pakai kode dari database
-    python manage.py uat_scenarios --with-results  # + kolom hasil verifikasi
+    python manage.py uat_scenarios                 # skenario, kunci, panduan ahli
+    python manage.py uat_scenarios --with-results  # + hasil daftar periksa Instrumen F
+
+Berkas:
+- SKENARIO_UAT.md / .csv      Instrumen B: UAT 01-05 dengan kasus dan instruksi
+                              terisi (boleh dibawa observer; tanpa kunci).
+- KUNCI_JAWABAN_UAT.md        Kunci kasus K-01..K-05 (hanya untuk peneliti).
+- PANDUAN_VALIDASI_AHLI.md    Instrumen A: letak tiap butir di aplikasi.
+- DAFTAR_PERIKSA_F[_Px].md    Instrumen F: hasil pemeriksaan otomatis.
 """
 import csv
 from pathlib import Path
 
 from django.conf import settings
 from django.core.management.base import BaseCommand
-from django.utils import timezone
 
-from apps.quality.criteria import EXPERT_CRITERIA, UAT_TASKS
-from apps.uat.scenarios import SCENARIOS, resolve, run_checks
-from apps.uat.seed import UAT_USERS
+from apps.uat.mode import uat_copy
+from apps.uat.scenarios import (
+    CASES,
+    EXPERT_GUIDE,
+    UAT_SCENARIOS,
+    anchor_date,
+    dataset_fingerprint,
+    resolve,
+    run_checks,
+    signal_of,
+)
+from apps.uat.seed import users_for_copy
 
-TASK_LABELS = dict(UAT_TASKS) | {
-    "dashboard": "Membaca dashboard, peta dan prioritas",
-    "control": "Kontrol akses dan konsistensi uji",
-}
-CRITERION_LABELS = {c["code"]: c["label"] for c in EXPERT_CRITERIA}
+
+def _cell(value):
+    return str(value).replace("|", "/").replace("\n", " ")
+
+
+def _table(headers, rows):
+    lines = ["| " + " | ".join(headers) + " |", "|" + "---|" * len(headers)]
+    lines += ["| " + " | ".join(_cell(v) for v in row) + " |" for row in rows]
+    return lines
 
 
 class Command(BaseCommand):
-    help = "Ekspor tabel skenario uji (Markdown dan CSV) ke folder uat/."
+    help = "Ekspor skenario UAT, kunci jawaban, panduan ahli, dan daftar periksa ke uat/."
 
     def add_arguments(self, parser):
         parser.add_argument("--output-dir", default=str(Path(settings.BASE_DIR) / "uat"))
         parser.add_argument("--with-results", action="store_true",
-                            help="Jalankan verifikasi dan tambahkan kolom hasil.")
+                            help="Jalankan daftar periksa Instrumen F dan simpan hasilnya.")
 
     def handle(self, *args, **options):
         out = Path(options["output_dir"])
         out.mkdir(parents=True, exist_ok=True)
-        results = {}
-        if options["with_results"]:
-            results = {s.id: (ok, observed) for s, ok, observed in run_checks()}
+        anchor = anchor_date()
+        header = (
+            f"Data beku D0 = {anchor:%d-%m-%Y} (tanggal reset). Semua artikel dan sumber "
+            "adalah simulasi (*.uat.example), bukan berita nyata."
+        )
 
+        # ---------------- Instrumen B
         rows = []
-        for s in SCENARIOS:
-            row = {
-                "ID": s.id,
-                "Tugas UAT": TASK_LABELS.get(s.task, s.task),
-                "Kriteria validasi ahli": CRITERION_LABELS.get(s.criterion, s.criterion),
-                "Akun": s.account,
-                "Data pemicu": resolve(s.data),
-                "Langkah penguji": resolve(s.steps),
-                "Hasil yang diharapkan": resolve(s.expected),
-            }
-            if results:
-                ok, observed = results[s.id]
-                row["Verifikasi sistem"] = ("Sesuai" if ok else "TIDAK SESUAI") + f": {observed}"
-            row["Hasil penguji (diisi)"] = ""
-            rows.append(row)
-
+        for s in UAT_SCENARIOS:
+            sig = signal_of(s.case)
+            rows.append({
+                "Skenario": f"{s.id}. {s.title}",
+                "Tujuan": s.goal,
+                "Kasus uji": f"{s.case} ({sig.code if sig else '-'})",
+                "Instruksi kepada peserta": "“" + resolve(s.instruction, anchor) + "”",
+                "Kriteria berhasil": " • ".join(resolve(c, anchor) for c in s.criteria),
+            })
         csv_path = out / "SKENARIO_UAT.csv"
         with csv_path.open("w", newline="", encoding="utf-8-sig") as handle:
             writer = csv.DictWriter(handle, fieldnames=list(rows[0]), delimiter=";")
             writer.writeheader()
             writer.writerows(rows)
-
         md = [
-            "# Skenario Uji Validasi Ahli dan UAT Episteme-ID",
+            "# Instrumen B. Skenario UAT Episteme-ID (data beku)",
             "",
-            f"Dibuat {timezone.localdate():%d-%m-%Y} dari data beku (D0 = tanggal reset). "
-            "Semua artikel dan sumber adalah simulasi.",
+            header,
             "",
-            "## Akun uji",
+            "Isi instruksi sudah disesuaikan dengan kasus uji pada salinan kerja. "
+            "Kunci jawaban ada di KUNCI_JAWABAN_UAT.md (jangan diberikan kepada peserta).",
             "",
-            "| Akun | Peran | Kegunaan |",
-            "|---|---|---|",
+            "## Akun",
+            "",
         ]
-        md += [f"| {u.username} | {u.role} | {u.purpose} |" for u in UAT_USERS]
-        md += ["", "## Skenario", ""]
-        headers = [h for h in rows[0] if h != "Hasil penguji (diisi)"] + ["Hasil penguji (diisi)"]
-        md.append("| " + " | ".join(headers) + " |")
-        md.append("|" + "---|" * len(headers))
-        for row in rows:
-            md.append("| " + " | ".join(str(row[h]).replace("|", "/").replace("\n", " ") for h in headers) + " |")
-        md_path = out / "SKENARIO_UAT.md"
-        md_path.write_text("\n".join(md) + "\n", encoding="utf-8")
-        self.stdout.write(self.style.SUCCESS(f"Tabel skenario: {md_path} dan {csv_path}"))
+        md += _table(
+            ["Akun", "Peran", "Kegunaan"],
+            [(u.username, u.role, u.purpose) for u in users_for_copy("P1")],
+        )
+        md += [
+            "",
+            "Akun peserta_p1 .. peserta_p5 hanya ada di salinan kerjanya sendiri "
+            "(P1..P5 memakai database terpisah).",
+            "",
+            "## Skenario",
+            "",
+        ]
+        md += _table(list(rows[0]), [list(r.values()) for r in rows])
+        (out / "SKENARIO_UAT.md").write_text("\n".join(md) + "\n", encoding="utf-8")
+
+        # ---------------- Kunci jawaban
+        keys = [
+            "# Kunci Jawaban Kasus Uji K-01 sampai K-05",
+            "",
+            "**Hanya untuk peneliti/observer. Jangan diperlihatkan kepada peserta.**",
+            "",
+            header,
+            "",
+        ]
+        for item in CASES:
+            sig = signal_of(item.fixture)
+            keys += [
+                f"## {item.code} ({item.scenario}) – {item.disease}, {item.region}",
+                "",
+                f"- Indikasi: **{sig.code if sig else '-'}**, artikel terbit {resolve('{date:' + str(item.days_ago) + '}', anchor)}",
+                f"- Ringkasan bukti: {resolve(item.summary, anchor)}",
+                f"- Status awal: **{item.key_status}**",
+                f"- Status validasi yang tepat: {item.key_validation}",
+                f"- Tindak lanjut yang tepat: {item.key_follow_up}",
+                f"- Tingkat lokasi: {item.key_location_level}",
+                f"- Catatan kunci: {resolve(item.key_notes, anchor)}",
+                "",
+            ]
+        (out / "KUNCI_JAWABAN_UAT.md").write_text("\n".join(keys) + "\n", encoding="utf-8")
+
+        # ---------------- Instrumen A
+        guide = [
+            "# Panduan Butir Validasi Ahli (Instrumen A) di Episteme-ID",
+            "",
+            header,
+            "",
+            "Ahli masuk dengan akun pakar_1 / pakar_2 / pakar_3 (peran Reviewer) atau "
+            "uat_pimpinan untuk melihat tampilan hanya-baca.",
+            "",
+        ]
+        guide += _table(
+            ["Bagian", "Butir", "Yang dinilai", "Letak di aplikasi", "Kasus uji / contoh data"],
+            [(b, n, what, where, resolve(example, anchor)) for b, n, what, where, example in EXPERT_GUIDE],
+        )
+        (out / "PANDUAN_VALIDASI_AHLI.md").write_text("\n".join(guide) + "\n", encoding="utf-8")
+
+        written = ["SKENARIO_UAT.md", "SKENARIO_UAT.csv", "KUNCI_JAWABAN_UAT.md", "PANDUAN_VALIDASI_AHLI.md"]
+
+        # ---------------- Instrumen F
+        if options["with_results"]:
+            copy = uat_copy()
+            fingerprint, _ = dataset_fingerprint()
+            lines = [
+                f"# Instrumen F. Daftar Periksa Uji Coba Skenario{(' – salinan ' + copy) if copy else ''}",
+                "",
+                header,
+                f"Sidik data: `{fingerprint}` (harus sama di semua salinan yang direset dengan D0 yang sama).",
+                "",
+            ]
+            table_rows = []
+            for item, ok, observed in run_checks():
+                status = "Manual" if ok is None else ("Lolos" if ok else "BELUM LOLOS")
+                table_rows.append((item.group, item.text, status, observed, "[  ]", "[  ]"))
+            lines += _table(
+                ["Skenario", "Butir pemeriksaan", "Cek otomatis", "Hasil sistem", "Peneliti", "Percobaan"],
+                table_rows,
+            )
+            name = f"DAFTAR_PERIKSA_F{('_' + copy) if copy else ''}.md"
+            (out / name).write_text("\n".join(lines) + "\n", encoding="utf-8")
+            written.append(name)
+
+        self.stdout.write(self.style.SUCCESS(f"Ditulis ke {out}: " + ", ".join(written)))

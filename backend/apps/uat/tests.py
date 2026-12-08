@@ -62,24 +62,29 @@ class UatModeTests(TestCase):
                 cached_parse(mode="off", call_live=lambda: None, **kwargs)
 
 
+UAT_P1_ENV = dict(UAT_ENV, MEDINTEL_UAT_COPY="P1")
+
+
 @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
 class FrozenDatasetTests(TestCase):
-    """Data beku harus selalu menghasilkan hasil yang diharapkan tiap skenario."""
+    """Data beku salinan kerja P1 harus lolos daftar periksa Instrumen F."""
 
     @classmethod
     def setUpTestData(cls):
-        with mock.patch.dict(os.environ, UAT_ENV):
+        with mock.patch.dict(os.environ, UAT_P1_ENV):
             for command in MASTER_SEEDS:
                 call_command(*command, verbosity=0, stdout=open(os.devnull, "w"))
             from apps.uat.seed import seed_dataset
 
-            cls.report = seed_dataset(anchor=date(2026, 12, 8), password="Uji-Episteme-2026")
+            cls.report = seed_dataset(
+                anchor=date(2026, 12, 8), password="Uji-Episteme-2026", copy="P1"
+            )
 
     def test_seeded_codes_are_stable(self):
         from apps.assessments.models import EarlyWarning, IntelligenceRecommendation
         from apps.signals.models import Signal
 
-        self.assertEqual(Signal.objects.count(), 9)
+        self.assertEqual(Signal.objects.count(), 10)
         self.assertEqual(
             list(EarlyWarning.objects.order_by("code").values_list("code", "level", "status")),
             [
@@ -90,24 +95,31 @@ class FrozenDatasetTests(TestCase):
         )
         self.assertEqual(IntelligenceRecommendation.objects.get().status, "approved")
 
-    def test_all_scenarios_match_expectations(self):
+    def test_case_keys(self):
+        codes = {key: sig.code for key, sig in self.report.signals.items()}
+        self.assertEqual(
+            [codes[k] for k in ("K-01", "K-02", "K-03", "K-04", "K-05")],
+            ["SIG-2026-0004", "SIG-2026-0005", "SIG-2026-0003", "SIG-2026-0007", "SIG-2026-0002"],
+        )
+        k04 = self.report.assessments["K-04"]
+        k04.refresh_from_db()
+        self.assertEqual(
+            (k04.threat_score, k04.threat_level, k04.threat_direct_high,
+             k04.recommended_confidence, k04.follow_up_suggestion),
+            (2.8, "high", True, "low", "verify"),
+        )
+        self.assertEqual(self.report.signals["K-05"].signal_articles.count(), 2)
+        # Kasus K-01 dan K-03 ditugaskan ke peserta salinan ini.
+        self.report.signals["K-03"].refresh_from_db()
+        self.assertEqual(self.report.signals["K-03"].assigned_to.username, "peserta_p1")
+
+    def test_checklist_f_passes(self):
         from apps.uat.scenarios import run_checks
 
-        with mock.patch.dict(os.environ, UAT_ENV):
+        with mock.patch.dict(os.environ, UAT_P1_ENV):
             failures = [
-                f"{s.id}: {observed}" for s, ok, observed in run_checks() if not ok
+                f"{item.group} {item.text}: {observed}"
+                for item, ok, observed in run_checks()
+                if ok is False
             ]
         self.assertEqual(failures, [])
-
-    def test_seed_is_repeatable(self):
-        """Dua kali seed di database kosong menghasilkan kode yang sama."""
-        from apps.signals.models import Signal
-
-        codes = {
-            key: sig.code for key, sig in self.report.signals.items()
-        }
-        self.assertEqual(codes["UAT-09"], "SIG-2026-0003")
-        self.assertEqual(codes["UAT-13"], "SIG-2026-0007")
-        self.assertEqual(
-            Signal.objects.get(code="SIG-2026-0003").status, "needs_review"
-        )

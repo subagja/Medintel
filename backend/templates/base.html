@@ -31,7 +31,7 @@
             {% include "includes/topbar.html" %}
             {% if UAT_MODE %}
                 <div class="alert alert-warning rounded-0 mb-0 py-2 text-center" role="status">
-                    <strong>Mode UAT / validasi ahli:</strong> data simulasi beku, koleksi memakai korpus tetap, AI: {{ UAT_AI_MODE }}.
+                    <strong>Mode UAT / validasi ahli{% if UAT_COPY %} · salinan kerja {{ UAT_COPY }}{% endif %}:</strong> data simulasi beku, koleksi memakai korpus tetap, AI: {{ UAT_AI_MODE }}.
                 </div>
             {% endif %}
 

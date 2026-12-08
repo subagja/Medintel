@@ -1,66 +1,70 @@
 # Data beku untuk Validasi Ahli dan UAT
 
-Folder ini berisi semua yang dibutuhkan untuk menjalankan Episteme-ID dengan
-data uji yang **selalu sama** setiap kali di-reset.
+Data uji ini mengikuti dokumen *Instrumen Validasi Ahli dan UAT* (Instrumen A–F)
+dan **selalu sama** setiap kali di-reset.
 
 ## Cara pakai (laptop Windows, dari folder `backend`)
 
 ```powershell
-.\uat.ps1 reset     # hapus DB UAT, isi ulang data beku, verifikasi, buat tabel
-.\uat.ps1 server    # web + worker koleksi pada mode UAT (http://127.0.0.1:8000)
-.\uat.ps1 verify    # cek otomatis 19 skenario
-.\uat.ps1 tabel     # perbarui SKENARIO_UAT.md / .csv
+.\uat.ps1 reset-semua          # reset salinan kerja P1..P5 sekaligus (D0 = hari ini)
+.\uat.ps1 server -Copy P1      # salinan peserta P1 di http://127.0.0.1:8001
+.\uat.ps1 reset -Copy P1       # reset ulang satu salinan setelah sesinya
+.\uat.ps1 reset -Copy AHLI     # salinan untuk validasi ahli (port 8010)
+.\uat.ps1 verify -Copy P1      # daftar periksa Instrumen F
+.\uat.ps1 tabel                # skenario, kunci jawaban, panduan ahli
 ```
 
-Hentikan server sebelum `reset`. Database UAT terpisah (`uat/uat.sqlite3`,
-tidak di-commit), jadi data kerja di Postgres tidak tersentuh. Perintah
-`uat_reset` menolak berjalan bila nama database tidak mengandung `uat`.
+- **Salinan kerja** = database SQLite terpisah (`uat/uat_p1.sqlite3` dst., tidak
+  di-commit). Validasi peserta P1 tidak muncul di salinan lain, dan data kerja
+  di Postgres tidak tersentuh. `uat_reset` menolak berjalan bila nama database
+  tidak mengandung `uat`.
+- Akun `peserta_p1` .. `peserta_p5` (peran Reviewer) hanya ada di salinannya
+  sendiri. Kasus K-01 dan K-03 ditugaskan ke peserta itu.
+- Server UAT tidak menjalankan worker koleksi, jadi kasus K-01..K-05 tidak
+  berubah selama sesi.
+- Password semua akun: `Episteme-UAT-2026` (ganti lewat `MEDINTEL_UAT_PASSWORD`).
 
-Password semua akun uji: `Episteme-UAT-2026` (ganti lewat
-`MEDINTEL_UAT_PASSWORD` atau `--password`, wajib diganti bila dipakai online).
+## Kasus uji (Instrumen B)
 
-## Isi data
+| Kasus | Skenario | Indikasi | Keadaan setelah reset |
+|---|---|---|---|
+| K-01 | UAT 01 Menemukan dan membuka indikasi | SIG-xxxx-0004 Chikungunya Kota Depok | Perlu Ditinjau |
+| K-02 | UAT 02 Menelusuri informasi dan sumber | SIG-xxxx-0005 Campak Kota Makassar | Tervalidasi; kematian belum diberitakan |
+| K-03 | UAT 03 Melakukan validasi indikasi | SIG-xxxx-0003 Difteri Kab. Garut | Perlu Ditinjau; bukti kuat (kunci: dikonfirmasi) |
+| K-04 | UAT 04 Menilai assessment dan tindak lanjut | SIG-xxxx-0007 Rabies Kab. Manggarai Barat | Ancaman 2,80 Tinggi, keyakinan Rendah, saran Perlu verifikasi; belum diterapkan |
+| K-05 | UAT 05 Dashboard, peta, dan riwayat | SIG-xxxx-0002 DBD Kota Bandung | Tervalidasi; 2 artikel (40 lalu 52 kasus) = kejadian lanjutan |
 
-- 4 sumber simulasi (`*.uat.example`) dan 20 artikel simulasi. Semua teks
-  diakhiri catatan "bukan berita nyata"; jangan disajikan sebagai data surveilans.
-- Tanggal relatif terhadap **D0** (tanggal reset), sehingga grafik "7 hari
-  terakhir", tren, dan peta tampil sama kapan pun pengujian dilakukan.
-  Kunci D0 ke tanggal tertentu dengan `.\uat.ps1 reset -AnchorDate 2026-12-10`.
-- Artikel dimasukkan lewat ingestion dan extractor rule-based sistem, lalu
-  dimajukan ke tahapnya dengan service aplikasi yang sama dengan halaman web.
-  Hasilnya, kode yang terbentuk selalu sama:
+Data latar (LT-xx, BG-xx) mengisi kotak masuk validasi, peta, dashboard, dan
+riwayat: Malaria Jayapura (peringatan ditutup), Antraks Demak (ancaman tinggi),
+Pertusis Kab. Bandung (peringatan Tinggi), DBD Bekasi (peringatan Waspada +
+rekomendasi disetujui), tren DBD Malang/Sidoarjo, dan artikel inbox.
+`xxxx` = tahun saat reset. Semua sumber dan artikel adalah simulasi
+(`*.uat.example`); jangan disajikan sebagai data surveilans.
 
-| Kode | Isi | Keadaan setelah reset |
-|---|---|---|
-| SIG-xxxx-0001 / PD-xxxx-0001 | Malaria Kab. Jayapura | Peringatan Waspada, sudah ditutup (riwayat) |
-| SIG-xxxx-0002 | DBD Kota Bandung | Tervalidasi (target penggabungan UAT-08) |
-| SIG-xxxx-0003 | Difteri Kab. Garut | Perlu Ditinjau (UAT-09) |
-| SIG-xxxx-0004 | Chikungunya Kota Depok | Perlu Ditinjau, bukti lemah (UAT-10) |
-| SIG-xxxx-0005 | Campak Kota Makassar | Tervalidasi, menunggu assessment (UAT-11) |
-| SIG-xxxx-0006 | Diare Akut Kab. Cianjur | Tervalidasi, menunggu assessment (UAT-12) |
-| SIG-xxxx-0007 | Antraks Kab. Demak | Assessment Kritis diterapkan, PD belum terbit (UAT-13) |
-| SIG-xxxx-0008 / PD-xxxx-0002 | Pertusis Kab. Bandung | Peringatan Tinggi aktif (UAT-14) |
-| SIG-xxxx-0009 / PD-xxxx-0003 / RI-xxxx-0001 | DBD Kota Bekasi | Peringatan Waspada + rekomendasi disetujui (UAT-15) |
+## Skor ancaman (model instrumen)
 
-`xxxx` = tahun saat reset.
+Empat komponen bernilai 1–3: karakter penyakit 35%, besaran kejadian 25%,
+perkembangan kejadian 20%, konteks wilayah 20%. Rendah 1,00–1,69; sedang
+1,70–2,29; tinggi 2,30–3,00; aturan langsung-tinggi. Skor ancaman terpisah dari
+tingkat keyakinan sumber; matriks keduanya memberi saran tindak lanjut.
+Semua batas, rubrik, dan isi matriks ada di
+`apps/assessments/services/threat.py` agar mudah disamakan dengan Bab III.
+
+## Berkas yang dibuat `uat_scenarios`
+
+- `SKENARIO_UAT.md` / `.csv`: Instrumen B dengan kasus dan instruksi terisi.
+- `KUNCI_JAWABAN_UAT.md`: kunci K-01..K-05 (hanya untuk peneliti).
+- `PANDUAN_VALIDASI_AHLI.md`: letak tiap butir Instrumen A di aplikasi.
+- `DAFTAR_PERIKSA_F_Px.md`: hasil pemeriksaan otomatis Instrumen F per salinan,
+  termasuk "sidik data" untuk memastikan kelima salinan identik.
 
 ## Mode UAT
 
 `MEDINTEL_UAT_MODE=1` (diset otomatis oleh `uat.ps1`):
 
 - **Koleksi**: tidak ada akses internet. Koleksi Terpadu memutar ulang korpus
-  beku (`apps/uat/corpus.py`, `INCOMING_ARTICLES`) melalui ingestion sungguhan:
-  selalu 4 baru, 1 duplikat, 1 ditolak.
+  beku (`apps/uat/corpus.py`, `INCOMING_ARTICLES`): selalu 4 baru, 1 duplikat,
+  1 ditolak, tanpa menyentuh kasus K.
 - **AI** (`MEDINTEL_AI_MODE`, bawaan `replay`): jawaban diambil dari
-  `uat/ai_cache.json`; bila belum ada, AI tidak dipanggil dan langkah dilakukan
-  manual. Untuk merekam jawaban sekali: `MEDINTEL_AI_MODE=record` (butuh
-  `ANTHROPIC_API_KEY`), lalu commit `ai_cache.json`. `off` mematikan AI total.
-- Pita kuning "Mode UAT" tampil di semua halaman.
-
-## Berkas
-
-- `SKENARIO_UAT.md` / `.csv`: tabel skenario (data pemicu, langkah, hasil yang
-  diharapkan, hasil verifikasi sistem, kolom isian penguji) untuk lampiran.
-- `ai_cache.json`: cache jawaban AI.
-- Kode: `apps/uat/` (`corpus.py` data, `seed.py` pembentuk data,
-  `scenarios.py` skenario + pemeriksaan otomatis).
+  `uat/ai_cache.json`; bila belum ada, AI tidak dipanggil.
+- Pita kuning "Mode UAT · salinan kerja Px" tampil di semua halaman.
