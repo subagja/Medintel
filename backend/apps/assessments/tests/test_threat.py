@@ -41,6 +41,10 @@ class ThreatScoreTests(SimpleTestCase):
         for threat in ("low", "medium", "high"):
             for confidence in ("low", "medium", "high"):
                 self.assertIn((threat, confidence), THREAT_CONFIDENCE_MATRIX)
+        # Naskah Bab III Tabel 6.
         self.assertEqual(follow_up_for("high", "high"), "report")
         self.assertEqual(follow_up_for("high", "low"), "verify")
-        self.assertEqual(follow_up_for("medium", "low"), "trace")
+        self.assertEqual(follow_up_for("medium", "low"), "monitor")
+        self.assertEqual(follow_up_for("low", "high"), "monitor")
+        self.assertEqual(follow_up_for("low", "low"), "close")
+        self.assertEqual(THREAT_CONFIDENCE_MATRIX[("medium", "low")][0], "Diverifikasi bila berulang")

@@ -196,12 +196,12 @@
                                 <div class="col-md-4">
                                     <div class="text-secondary small">Tingkat keyakinan sumber</div>
                                     <div class="h2 mb-0">{{ current_assessment.get_recommended_confidence_display }}</div>
-                                    <div class="small text-secondary">Skor keyakinan {{ confidence_percent }}% (terpisah dari skor ancaman)</div>
+                                    <div class="small text-secondary">{{ current_assessment.confidence_basis|default:"" }} Dinilai terpisah dari skor ancaman.</div>
                                 </div>
                                 <div class="col-md-4">
                                     <div class="text-secondary small">Saran tindak lanjut (matriks)</div>
-                                    <div class="h2 mb-0">{{ current_assessment.get_follow_up_suggestion_display }}</div>
-                                    <div class="small text-secondary">{{ follow_up_explanation }}</div>
+                                    <div class="h2 mb-0">{{ current_assessment.follow_up_matrix_text|default:current_assessment.get_follow_up_suggestion_display }}</div>
+                                    <div class="small text-secondary">Status tindak lanjut yang disarankan: <strong>{{ current_assessment.get_follow_up_suggestion_display }}</strong>. {{ follow_up_explanation }}</div>
                                 </div>
                             </div>
                             <table class="table table-sm mb-4">
@@ -271,7 +271,7 @@
                                 {% endfor %}
                                 <label class="form-label">{{ decision_form.follow_up_decision.label }}</label>
                                 {{ decision_form.follow_up_decision }}
-                                <div class="small text-secondary mb-3">Saran matriks: {{ current_assessment.get_follow_up_suggestion_display|default:"-" }}. Anda boleh memilih lain dengan alasan.</div>
+                                <div class="small text-secondary mb-3">Saran matriks: {{ current_assessment.follow_up_matrix_text|default:"-" }} ({{ current_assessment.get_follow_up_suggestion_display|default:"-" }}). Saran bersifat bantuan; Anda boleh memilih lain dengan alasan.</div>
                                                                 <label class="form-label">{{ decision_form.decision_notes.label }}</label>
                                 {{ decision_form.decision_notes }}
                                 {% for error in decision_form.decision_notes.errors %}
@@ -326,6 +326,7 @@
                                     </tbody>
                                 </table>
                                 <p class="small mb-2">Skor ancaman = jumlah nilai × bobot. Rendah 1,00–1,69; sedang 1,70–2,29; tinggi 2,30–3,00. {{ direct_high_rule }}</p>
+                                <p class="small mb-2"><strong>Tingkat keyakinan:</strong> {{ confidence_rule }}</p>
                                 <table class="table table-sm table-vcenter mb-0">
                                     <thead><tr><th>Ancaman \ Keyakinan</th><th>Tinggi</th><th>Sedang</th><th>Rendah</th></tr></thead>
                                     <tbody>

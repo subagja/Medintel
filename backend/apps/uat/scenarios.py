@@ -11,7 +11,7 @@ Disusun mengikuti dokumen "Instrumen Validasi Ahli dan UAT":
 * Instrumen A (Lembar Validasi Ahli): panduan letak tiap butir di aplikasi
   dan kasus uji yang dapat dipakai ahli.
 
-Teks boleh memuat penanda {sig:KEY}, {date:N}, {d0} yang diganti kode atau
+Teks boleh memuat penanda {sig:KEY}, {date:N}, {pub:KEY}, {d0} yang diganti kode atau
 tanggal sebenarnya saat tabel dibuat dari database.
 """
 from __future__ import annotations
@@ -141,79 +141,97 @@ class Case:
     scenario: str
     disease: str
     region: str
-    days_ago: int
     summary: str
     key_status: str
     key_validation: str
     key_follow_up: str
     key_location_level: str
     key_notes: str
+    real: bool = True
 
 
+# K-01..K-05 adalah artikel nyata dari database penelitian; isi beritanya
+# dimuat dari berkas lokal (lihat apps/uat/corpus.py).
 CASES = (
     Case(
-        "K-01", "K-01", "UAT 01", "Chikungunya", "Kota Depok", 5,
-        "Lima warga satu RW diduga chikungunya; hasil laboratorium belum keluar "
-        "(Warta Daerah, neraca C3).",
+        "K-01", "K-01", "UAT 01", "Demam Berdarah Dengue", "Kota Denpasar",
+        "193 kasus DBD di Kota Denpasar Januari s.d. Oktober 2026 menurut data Dinas "
+        "Kesehatan, tanpa kematian yang disebut, menurun dibanding periode yang sama 2025; "
+        "artikel berisi imbauan waspada musim hujan (Bali Post, neraca B2).",
         key_status="Perlu Ditinjau",
         key_validation="Tidak dinilai pada UAT 01 (cukup menyebut status awal).",
         key_follow_up="Tidak dinilai pada UAT 01.",
-        key_location_level="Kabupaten/Kota (Kota Depok, Jawa Barat)",
-        key_notes="Ditemukan lewat pencarian 'chikungunya' atau 'Depok', filter status "
-                  "Perlu Ditinjau, atau filter tanggal terbit {date:5}.",
+        key_location_level="Kabupaten/Kota (Kota Denpasar, Bali)",
+        key_notes="Ditemukan lewat pencarian 'DBD Denpasar' atau 'Denpasar', filter status "
+                  "Perlu Ditinjau, atau filter tanggal terbit {pub:K-01}.",
     ),
     Case(
-        "K-02", "K-02", "UAT 02", "Campak", "Kota Makassar", 4,
-        "37 kasus campak pada anak, meningkat dibanding bulan lalu "
-        "(Kabar Nasional, neraca B2).",
+        "K-02", "K-02", "UAT 02", "Demam Berdarah Dengue", "Kota Administrasi Jakarta Barat",
+        "Suku Dinas Kesehatan Jakarta Barat mencatat 1.538 kasus DBD sejak Januari "
+        "sampai 30 Juli 2026 (ANTARA, neraca B2).",
         key_status="Tervalidasi",
         key_validation="Tidak dinilai pada UAT 02.",
         key_follow_up="Tidak dinilai pada UAT 02.",
-        key_location_level="Kabupaten/Kota (Kota Makassar, Sulawesi Selatan)",
-        key_notes="Artikel sumber: 'Kasus campak di Kota Makassar meningkat jadi 37 kasus', "
-                  "terbit {date:4} 08.00. Penyakit Campak, lokasi Kota Makassar, 37 kasus "
-                  "diberitakan (bukan angka resmi). Belum tersedia: jumlah kematian. "
-                  "Kebutuhan verifikasi yang wajar disebut: kematian, konfirmasi laboratorium, "
-                  "sebaran per kecamatan/umur, data resmi Dinkes.",
+        key_location_level="Kabupaten/Kota (Kota Administrasi Jakarta Barat, DKI Jakarta)",
+        key_notes="Artikel sumber: 'Jakbar catat 1.538 kasus DBD hingga Juli 2026' (ANTARA), "
+                  "terbit {pub:K-02}. Penyakit DBD, lokasi Jakarta Barat, 1.538 kasus "
+                  "diberitakan (angka kumulatif Januari s.d. 30 Juli 2026 yang dikutip media, "
+                  "bukan laporan resmi yang diterima langsung). Belum tersedia: jumlah kematian, "
+                  "arah tren (artikel tidak menyatakan naik atau turun). Kebutuhan verifikasi "
+                  "yang wajar disebut: kematian, tren mingguan, sebaran per kecamatan, data "
+                  "resmi Dinkes DKI.",
     ),
     Case(
-        "K-03", "K-03", "UAT 03", "Difteri", "Kabupaten Garut", 3,
-        "Dinkes mengonfirmasi 3 kasus difteri anak, 1 meninggal; penyelidikan "
-        "epidemiologi berjalan (Dinas Kesehatan Provinsi, neraca A1).",
+        "K-03", "K-03", "UAT 03", "Demam Berdarah Dengue", "Kota Pekanbaru",
+        "534 kasus DBD Januari s.d. Juli 2026 dan 1 kematian, disebut ada peningkatan; "
+        "angka per kecamatan dikutip dari Dinas Kesehatan Kota Pekanbaru "
+        "(Media Indonesia, neraca B2).",
         key_status="Perlu Ditinjau",
         key_validation="Konfirmasi Sinyal (status menjadi Tervalidasi). Menolak = tidak sesuai kunci.",
         key_follow_up="Tidak dinilai pada UAT 03.",
-        key_location_level="Kabupaten/Kota (Kabupaten Garut, Jawa Barat)",
-        key_notes="Alasan yang sesuai bukti: sumber resmi dinas kesehatan, kasus terkonfirmasi, "
-                  "ada kematian anak, tindakan respons sudah berjalan. Alasan harus tercatat "
-                  "di Riwayat Sinyal.",
+        key_location_level="Kabupaten/Kota (Kota Pekanbaru, Riau)",
+        key_notes="Alasan yang sesuai bukti: angka dikutip dari pejabat Dinas Kesehatan, ada "
+                  "rincian per kecamatan, ada 1 kematian, dan disebut ada peningkatan kasus. "
+                  "Catatan: kalimat pertama artikel tidak terkait (sisa halaman saat "
+                  "dikoleksi); peserta yang menyebutnya sebagai keterbatasan data dinilai "
+                  "tepat. Alasan harus tercatat di Riwayat Sinyal.",
     ),
     Case(
-        "K-04", "K-04", "UAT 04", "Rabies", "Kabupaten Manggarai Barat", 2,
-        "Satu warga meninggal diduga rabies setelah digigit anjing; belum ada keterangan "
-        "resmi (Forum Warga Online, neraca D4).",
+        "K-04", "K-04", "UAT 04", "Rabies", "Kabupaten Buleleng",
+        "Seorang anak di Kabupaten Buleleng meninggal dengan dugaan (suspek) rabies; belum "
+        "ada konfirmasi laboratorium dan anjing penggigit tidak diperiksa; enam warga lain "
+        "digigit atau kontak erat dan sudah diberi VAR (Bali Post, mengutip Kepala Dinas "
+        "Kesehatan; neraca B3).",
         key_status="Tervalidasi; assessment v1 selesai, rekomendasi belum diterapkan",
         key_validation="Tidak dinilai pada UAT 04.",
-        key_follow_up="Perlu verifikasi (konfirmasi ke dinas kesehatan/puskesmas) atau "
-                      "Telusuri sumber lain. Laporkan langsung atau Tutup = tidak sesuai kunci.",
-        key_location_level="Kabupaten/Kota (Kabupaten Manggarai Barat, NTT)",
-        key_notes="Skor ancaman 2,80 = Tinggi (aturan langsung-tinggi: rabies + kematian), "
-                  "tingkat keyakinan Rendah (sumber forum, 'diduga', belum ada keterangan "
-                  "resmi). Saran matriks: Perlu verifikasi. Peserta harus menyebut skor "
-                  "sebagai alat bantu, bukan penetapan kejadian.",
+        key_follow_up="Perlu verifikasi (konfirmasi laboratorium dan data resmi Dinas "
+                      "Kesehatan, telusuri sumber lain). Dipantau saja, Ditutup, atau "
+                      "Dilaporkan tanpa verifikasi = tidak sesuai kunci.",
+        key_location_level="Kabupaten/Kota (Kabupaten Buleleng, Bali); desa dan kecamatan "
+                           "disebut artikel, peta tetap tingkat kabupaten",
+        key_notes="Skor ancaman 2,40 = Tinggi (karakter 3 rabies, besaran 3 ada kematian, "
+                  "perkembangan 2 kejadian baru, konteks wilayah 1). Tingkat keyakinan Sedang "
+                  "(satu media arus utama, belum ada sumber resmi kedua). Matriks Tabel 6: "
+                  "'Segera ditelaah dan diverifikasi' = Perlu verifikasi. Peserta harus "
+                  "menyebut skor sebagai alat bantu, bukan penetapan kejadian; keterbatasan: "
+                  "suspek, belum terkonfirmasi laboratorium.",
     ),
     Case(
-        "K-05", "K-05", "UAT 05", "Demam Berdarah Dengue", "Kota Bandung", 6,
-        "Laporan awal 40 kasus DBD ({date:6}) lalu pembaruan Dinkes 52 kasus ({date:3}) "
-        "pada sinyal yang sama.",
+        "K-05", "K-05", "UAT 05", "Rabies", "Kabupaten Jembrana",
+        "Agustus 2026: 54 kasus rabies positif pada hewan penular rabies (HPR) di lima "
+        "kecamatan dan satu warga meninggal suspek rabies ({pub:K-05}); November 2026: "
+        "88 kasus positif pada HPR sepanjang 2026 dan dua warga Desa Melaya digigit "
+        "anjing yang positif rabies ({pub:K-05B}). Dua artikel Bali Post pada sinyal yang sama.",
         key_status="Tervalidasi",
         key_validation="Tidak dinilai pada UAT 05.",
         key_follow_up="Tidak dinilai pada UAT 05.",
-        key_location_level="Kabupaten/Kota (Kota Bandung, Jawa Barat); peta mewakili wilayah, "
+        key_location_level="Kabupaten/Kota (Kabupaten Jembrana, Bali); peta mewakili wilayah, "
                            "bukan alamat kejadian",
-        key_notes="Kejadian lanjutan: dua artikel (40 kasus lalu 52 kasus, tren meningkat). "
-                  "Diberitakan di Kota Bandung. Peserta dapat kembali ke artikel sumber atau "
-                  "Riwayat Sinyal.",
+        key_notes="Kejadian lanjutan: artikel November dikaitkan analis ke sinyal Agustus "
+                  "(selisih sekitar tiga bulan, di luar penggabungan otomatis 14 hari). Kasus "
+                  "hewan naik dari 54 menjadi 88 dalam tahun yang sama (judul artikel 'turun' "
+                  "membandingkan dengan 116 pada 2025). Angka 54/88 adalah kasus pada hewan, "
+                  "bukan manusia. Peserta dapat kembali ke artikel sumber atau Riwayat Sinyal.",
     ),
 )
 
@@ -240,14 +258,20 @@ def _status_label(signal):
     return signal.get_status_display()
 
 
+# Kata kunci pencarian K-01 (penyakit, wilayah).
+K01_SEARCH = ("dbd", "denpasar")
+
+
 def check_uat01():
     """F: K-01 dapat ditemukan melalui filter atau pencarian, status awal tampil."""
+    from django.utils import timezone
+
     sig = signal_of("K-01")
     found = []
-    d = (anchor_date() - timedelta(days=5)).isoformat()
+    d = timezone.localtime(article("K-01").published_at).date().isoformat()
     queries = (
-        "q=chikungunya+depok",
-        "status=needs_review&q=depok",
+        "q=" + "+".join(K01_SEARCH),
+        f"status=needs_review&q={K01_SEARCH[-1]}",
         f"date={d}",
     )
     for query in queries:
@@ -266,6 +290,8 @@ def check_uat02():
     jumlah kasus tampil; unsur kosong ditandai belum tersedia."""
     sig = signal_of("K-02")
     art = article("K-02")
+    fact = art.facts.exclude(validation_status="rejected").filter(disease=sig.primary_disease).first()
+    cases = fact.case_count if fact else None
     _, html = _get(participant_username(), f"{_url('dashboard:signal-workspace')}?mode=signals&signal={sig.pk}")
     text = _text(html)
     source_url = _url("dashboard:article-extraction-detail", art.pk)
@@ -274,9 +300,12 @@ def check_uat02():
         "tautan sumber": source_url in html,
         "artikel sumber terbuka": source_code == 200 and art.title in source_html,
         "waktu terbit": "Waktu terbit" in text,
-        "penyakit": "Campak" in text,
-        "lokasi": "Kota Makassar" in text,
-        "kasus diberitakan 37": "Kasus diberitakan 37" in text,
+        "penyakit": sig.primary_disease.name in text,
+        "lokasi": sig.primary_location.name in text,
+        f"kasus diberitakan {cases}": cases is not None and (
+            f"Kasus diberitakan {cases}" in text
+            or f"Kasus diberitakan {cases:,}".replace(",", ".") in text
+        ),
         "belum tersedia (kematian)": "Belum tersedia: jumlah kematian" in text,
         "catatan bukan data resmi": "bukan data epidemiologi resmi" in text,
     }
@@ -289,7 +318,7 @@ def check_uat03():
     dan dapat direset (rollback = salinan kerja kembali ke kondisi awal)."""
     sig = signal_of("K-03")
     initial = sig.status
-    reason = "Sumber resmi Dinkes, 3 kasus terkonfirmasi dan 1 kematian anak."
+    reason = "Angka dikutip dari Dinas Kesehatan, rinci per kecamatan, ada 1 kematian."
 
     def run():
         client = _client(participant_username())
@@ -305,9 +334,9 @@ def check_uat03():
             "event_classification": sig.event_classification,
             "classification_basis": sig.classification_basis,
             "analyst_judgement": reason,
-            "implication": "Risiko penularan pada kontak erat di sekolah.",
+            "implication": "Beban layanan rumah sakit meningkat pada musim penularan.",
             "recommended_action": "Lanjutkan ke assessment ancaman.",
-            "information_gaps": "Status imunisasi kontak belum diberitakan.",
+            "information_gaps": "Tren mingguan dan sebaran umur belum diberitakan.",
             "review_notes": reason,
         }
         with _web_settings():
@@ -333,9 +362,10 @@ def check_uat04():
     _, html = _get(participant_username(), f"{_url('dashboard:threat-assessment')}?signal={sig.pk}")
     text = _text(html)
     needed = {
-        "skor 2,80": "2.80" in text or "2,80" in text,
+        "skor 2,40": "2.40" in text or "2,40" in text,
         "ancaman tinggi": "Ancaman Tinggi" in text,
-        "keyakinan rendah": "Tingkat keyakinan sumber Rendah" in text,
+        "keyakinan sedang": "Tingkat keyakinan sumber Sedang" in text,
+        "saran Tabel 6": "Segera ditelaah dan diverifikasi" in text,
         "saran perlu verifikasi": "Perlu verifikasi" in text,
         "alat bantu": "alat bantu prioritas" in text,
         "pilihan tindak lanjut": "Tindak lanjut yang Anda pilih" in text,
@@ -344,7 +374,7 @@ def check_uat04():
     ok = (
         not missing
         and a.threat_level == "high"
-        and a.recommended_confidence == "low"
+        and a.recommended_confidence == "medium"
         and a.follow_up_suggestion == "verify"
     )
     return ok, (
@@ -364,12 +394,12 @@ def check_uat05():
     _, map_html = _get(username, _url("dashboard:spread-map"))
     code, payload = _get(
         username,
-        f"{_url('dashboard:spread-map-data')}?disease=demam-berdarah-dengue&level=regency_city",
+        f"{_url('dashboard:spread-map-data')}?disease=rabies&level=regency_city",
     )
-    bandung = False
+    bandung = False  # wilayah K-05 tampil pada data peta kab/kota
     try:
-        data = json.loads(payload)
-        bandung = "32.73" in json.dumps(data) or "Kota Bandung" in json.dumps(data)
+        data = json.dumps(json.loads(payload))
+        bandung = "51.01" in data or "Kabupaten Jembrana" in data
     except ValueError:
         pass
     dash_code, _ = _get(username, _url("dashboard:executive-dashboard"))
@@ -387,7 +417,7 @@ def check_uat05():
         and "(tingkat kabupaten/kota)" in text
     )
     return ok, (
-        f"{sig.code}: {articles} artikel (kejadian lanjutan); Kota Bandung di data peta "
+        f"{sig.code}: {articles} artikel (kejadian lanjutan); Kabupaten Jembrana di data peta "
         f"kab/kota: {bandung}; keterangan tingkat lokasi tampil; dashboard HTTP {dash_code}; "
         f"riwayat tampil: {'Riwayat Sinyal' in text}"
     )
@@ -398,7 +428,7 @@ UAT_SCENARIOS = (
         "UAT 01", "Menemukan dan Membuka Indikasi",
         "Menilai apakah peserta dapat menemukan indikasi tertentu dan memahami status awalnya.",
         "K-01",
-        "Temukan indikasi mengenai Chikungunya di Kota Depok yang terbit pada {date:5}, "
+        "Temukan indikasi mengenai DBD di Kota Denpasar yang terbit pada {pub:K-01}, "
         "lalu buka rinciannya. Sebutkan status indikasi tersebut saat ini.",
         (
             "Kasus yang dibuka adalah K-01 ({sig:K-01}) pada salinan kerja peserta.",
@@ -412,7 +442,7 @@ UAT_SCENARIOS = (
         "Menilai apakah peserta dapat menelusuri informasi indikasi sampai ke artikel sumber "
         "dan membedakan isi artikel dari hasil interpretasi sistem.",
         "K-02",
-        "Untuk indikasi {sig:K-02} (Campak, Kota Makassar), tunjukkan artikel sumbernya, waktu "
+        "Untuk indikasi {sig:K-02} (DBD, Jakarta Barat), tunjukkan artikel sumbernya, waktu "
         "terbit, penyakit, lokasi, dan jumlah kasus yang diberitakan. Sebutkan informasi apa "
         "yang belum tersedia.",
         (
@@ -427,7 +457,7 @@ UAT_SCENARIOS = (
         "Menilai apakah peserta dapat memvalidasi indikasi berdasarkan bukti, bukan sekadar "
         "menekan tombol.",
         "K-03",
-        "Tinjau bukti pada indikasi {sig:K-03} (Difteri, Kabupaten Garut), lalu tetapkan "
+        "Tinjau bukti pada indikasi {sig:K-03} (DBD, Kota Pekanbaru), lalu tetapkan "
         "status validasi yang menurut Anda paling tepat dan tuliskan alasannya.",
         (
             "Peserta menemukan dan menyelesaikan fungsi validasi pada salinan kerjanya.",
@@ -442,13 +472,13 @@ UAT_SCENARIOS = (
         "serta dapat menentukan tindak lanjut awal.",
         "K-04",
         "Baca penilaian ancaman dan tingkat keyakinan pada indikasi {sig:K-04} (Rabies, "
-        "Kabupaten Manggarai Barat). Jelaskan artinya, lalu tentukan tindak lanjut yang Anda "
+        "Kabupaten Buleleng). Jelaskan artinya, lalu tentukan tindak lanjut yang Anda "
         "sarankan.",
         (
             "Peserta menjelaskan skor sebagai alat bantu, bukan penetapan kejadian.",
-            "Peserta mengenali keterbatasan informasi (misalnya keyakinan rendah).",
-            "Tindak lanjut yang dipilih (verifikasi, pantau, telusuri sumber lain, atau laporkan) "
-            "sesuai dengan kunci kasus.",
+            "Peserta mengenali keterbatasan informasi (misalnya kasus masih suspek, sumber tunggal).",
+            "Tindak lanjut yang dipilih (verifikasi/telusuri sumber lain, pantau, tutup, atau "
+            "laporkan) sesuai dengan kunci kasus.",
         ),
         check_uat04,
     ),
@@ -458,7 +488,7 @@ UAT_SCENARIOS = (
         "konteks kejadian tanpa salah menafsirkan lokasi.",
         "K-05",
         "Gunakan dashboard, peta, atau riwayat untuk menjelaskan konteks indikasi {sig:K-05} "
-        "(DBD, Kota Bandung): apakah kejadian baru atau lanjutan, dan di wilayah mana diberitakan.",
+        "(Rabies, Kabupaten Jembrana): apakah kejadian baru atau lanjutan, dan di wilayah mana diberitakan.",
         (
             "Peserta menunjukkan konteks tambahan yang relevan, bukan sekadar membuka tampilan.",
             "Peserta memahami bahwa titik peta mewakili tingkat wilayah yang disebut artikel, "
@@ -492,6 +522,7 @@ def dataset_fingerprint():
     rows = []
     rows += sorted(
         (a.raw_metadata or {}).get("uat_fixture", "") + "|" + a.title + "|" + str(a.published_at)
+        + "|" + (a.content_hash or "")
         for a in Article.objects.all()
     )
     rows += sorted(
@@ -684,9 +715,9 @@ EXPERT_GUIDE = (
     ("A1", "1-3", "Matriks kebutuhan, kriteria dan daftar penyakit prioritas",
      "Menu Kebutuhan Intelijen; Prioritas Penyakit", "Dokumen rancangan Bab III"),
     ("A1", "4-7", "Komponen, bobot, batas nilai, dan ambang skor ancaman; aturan langsung-tinggi",
-     "Assessment Ancaman > 'Panduan skor ancaman dan matriks tindak lanjut'", "K-04 (2,80 Tinggi, langsung-tinggi); {sig:LT-10} DBD Bekasi (2,25 Sedang)"),
+     "Assessment Ancaman > 'Panduan skor ancaman dan matriks tindak lanjut'", "K-04 (2,40 Tinggi); {sig:LT-10} DBD Bekasi (Sedang)"),
     ("A1", "8-9", "Pemisahan skor ancaman dan keyakinan; matriks saran tindak lanjut",
-     "Assessment Ancaman (kartu hasil: skor ancaman | keyakinan | saran)", "K-04 (Tinggi x Rendah = Perlu verifikasi); {sig:LT-08} Antraks (Tinggi x Tinggi = Laporkan)"),
+     "Assessment Ancaman (kartu hasil: skor ancaman | keyakinan | saran)", "K-04 (Tinggi x Sedang = Segera ditelaah dan diverifikasi); {sig:LT-08} Antraks (Tinggi x Tinggi = Segera ditelaah dan dilaporkan)"),
     ("A1", "10", "Alur validasi analis dan status tindak lanjut",
      "Sinyal Intelijen (Konfirmasi/Tolak + Riwayat); Assessment Ancaman (Tindak lanjut yang Anda pilih)", "K-03, K-04"),
     ("A1", "11", "Format laporan singkat intelijen medik",
@@ -700,13 +731,13 @@ EXPERT_GUIDE = (
     ("A2", "7-8", "Skor sebagai alat bantu; kegunaan keluaran",
      "Assessment Ancaman; Dashboard Eksekutif; Peta Sebaran; Peta Ancaman", "K-04, K-05"),
     ("A3-IM", "1-6", "Siklus intelijen, prioritas, keandalan sumber, laporan, rekomendasi, riwayat",
-     "Seluruh alur; Neraca Informasi (Admiralty) di Validasi Artikel; Riwayat Sinyal", "K-03 (A1), K-04 (D4), LT-09, LT-10"),
+     "Seluruh alur; Neraca Informasi (Admiralty) di Validasi Artikel; Riwayat Sinyal", "K-03 (B2), K-04 (B3), LT-09, LT-10"),
     ("A3-Epi", "1-2", "Relevansi penyakit; pencocokan sinonim/istilah lokal",
      "Validasi Artikel / Ekstraksi Entitas", "LT-02 (rabies + gigitan HPR), LT-01 (DBD)"),
     ("A3-Epi", "3-5", "Batas indikasi vs data resmi; angka diberitakan; ketelitian lokasi",
      "Sinyal Intelijen > Bukti; Peta Sebaran (keterangan tingkat lokasi)", "K-02, K-05"),
     ("A3-Epi", "6", "Penggabungan berita menjadi satu kejadian",
-     "Sinyal Intelijen (2 artikel pada satu sinyal); koleksi duplikat", "K-05 (40 lalu 52 kasus)"),
+     "Sinyal Intelijen (2 artikel pada satu sinyal); koleksi duplikat", "K-05 (Agustus lalu November 2026, dikaitkan manual)"),
     ("A3-SI", "1-4", "Fungsi tanpa galat; navigasi; label dan pesan; waktu muat",
      "Semua menu", "Hasil daftar periksa Instrumen F"),
     ("A3-SI", "5", "Pengendalian akses sesuai peran",
@@ -720,7 +751,7 @@ EXPERT_GUIDE = (
 # Penanda teks
 # --------------------------------------------------------------------------
 def resolve(text: str, anchor=None) -> str:
-    """Ganti penanda {sig:KEY}, {date:N}, {d0} dengan kode/tanggal sebenarnya."""
+    """Ganti penanda {sig:KEY}, {date:N}, {pub:KEY}, {d0} dengan kode/tanggal sebenarnya."""
     if anchor is None:
         try:
             anchor = anchor_date()
@@ -737,12 +768,16 @@ def resolve(text: str, anchor=None) -> str:
                 return sig.code if sig else value
             if kind == "date":
                 return (anchor - timedelta(days=int(value))).strftime("%d-%m-%Y")
+            if kind == "pub":
+                from django.utils import timezone
+
+                return timezone.localtime(article(value).published_at).strftime("%d-%m-%Y")
         except Exception:  # noqa: BLE001 - tabel tetap dibuat tanpa database
             return f"{kind.upper()}({value})"
         return match.group(0)
 
     text = text.replace("{d0}", anchor.strftime("%d-%m-%Y"))
-    return re.sub(r"\{(sig|date):([^}]+)\}", repl, text)
+    return re.sub(r"\{(sig|date|pub):([^}]+)\}", repl, text)
 
 
 def run_checks():

@@ -38,7 +38,8 @@ def database_name() -> str:
 class Command(BaseCommand):
     help = (
         "Reset database UAT lalu muat data beku validasi ahli/UAT "
-        "(master data, akun per peran, sumber & artikel simulasi, sinyal, "
+        "(master data, akun per peran, artikel nyata kasus K dan artikel latar "
+        "simulasi, sinyal, "
         "assessment, peringatan dini, rekomendasi)."
     )
 
@@ -47,8 +48,9 @@ class Command(BaseCommand):
         parser.add_argument(
             "--anchor-date",
             help=(
-                "Tanggal D0 (YYYY-MM-DD). Bawaan: hari ini. Semua tanggal "
-                "artikel dihitung mundur dari D0."
+                "Tanggal D0 (YYYY-MM-DD). Bawaan: hari ini. Tanggal artikel "
+                "simulasi dihitung mundur dari D0; artikel nyata memakai "
+                "waktu terbit aslinya."
             ),
         )
         parser.add_argument(

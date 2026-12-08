@@ -10,7 +10,7 @@ rekomendasi yang dihasilkan selalu sama pada database yang baru di-reset.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import timedelta
+from datetime import date, timedelta
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
@@ -20,7 +20,15 @@ from django.utils import timezone
 
 from apps.accounts.permissions import Roles
 
-from .corpus import ARTICLES, SOURCES, STAGES, article_content, published_at_for
+from .corpus import (
+    ARTICLES,
+    REAL_SOURCES,
+    SOURCES,
+    STAGES,
+    article_content,
+    published_at_for,
+    published_date,
+)
 
 User = get_user_model()
 
@@ -137,6 +145,31 @@ def seed_sources():
                     "notes": "Feed simulasi; diputar ulang dari korpus beku.",
                 },
             )
+        sources[spec["code"]] = source
+
+    # Sumber nyata kasus K: terdaftar dan terverifikasi, tanpa koleksi.
+    for spec in REAL_SOURCES:
+        source, _ = Source.objects.update_or_create(
+            code=spec["code"],
+            defaults={
+                "name": spec["name"],
+                "domain": spec["domain"],
+                "base_url": f"https://{spec['domain']}/",
+                "source_type": spec["source_type"],
+                "is_verified": True,
+                "is_active": True,
+                "crawl_enabled": False,
+                "crawl_strategy": "manual",
+                "crawler_notes": "Sumber nyata kasus uji K; koleksi dimatikan pada database UAT.",
+            },
+        )
+        SourceUrlPattern.objects.get_or_create(
+            source=source,
+            pattern_type=SourceUrlPattern.PatternType.ALLOW,
+            match_type=SourceUrlPattern.MatchType.PREFIX,
+            pattern=spec["allow"],
+            defaults={"description": "Artikel berita"},
+        )
         sources[spec["code"]] = source
     return sources
 
@@ -277,10 +310,15 @@ def _validate_article(article, spec, analyst, anchor):
         "case_count": wanted.get("case_count"),
         "death_count": wanted.get("death_count"),
         "trend": wanted.get("trend", "unknown"),
-        # Tanggal kejadian = tanggal terbit artikel (D0 - days_ago); wajib
-        # ada agar fakta tampil di Peta Sebaran dan grafik tren.
-        "event_date": anchor - timedelta(days=spec["days_ago"]),
+        # Tanggal kejadian = tanggal yang disebut artikel bila ada, selain
+        # itu tanggal terbit; wajib ada agar fakta tampil di Peta Sebaran.
+        "event_date": (
+            date.fromisoformat(wanted["event_date"]) if wanted.get("event_date")
+            else published_date(spec, anchor)
+        ),
     }
+    if wanted.get("fact_text"):
+        corrections["fact_text"] = wanted["fact_text"]
     if target is None:
         target = ArticleFact.objects.create(
             article=article,
@@ -290,7 +328,7 @@ def _validate_article(article, spec, analyst, anchor):
             death_count=wanted.get("death_count"),
             trend=wanted.get("trend", "unknown"),
             event_date=corrections["event_date"],
-            fact_text=article.content_text[:400],
+            fact_text=wanted.get("fact_text") or article.content_text[:400],
             confidence_score=0.9,
             extraction_method="manual",
             validation_status=ValidationStatus.VALIDATED,
@@ -397,7 +435,9 @@ def seed_articles(*, anchor, users, report: SeedReport):
     tz = timezone.get_current_timezone()
 
     def at(days_ago, hour=10):
-        day = anchor - timedelta(days=days_ago)
+        return at_date(anchor - timedelta(days=days_ago), hour)
+
+    def at_date(day, hour=10):
         return timezone.make_aware(
             timezone.datetime.combine(day, timezone.datetime.min.time()).replace(hour=hour), tz
         )
@@ -431,6 +471,19 @@ def seed_articles(*, anchor, users, report: SeedReport):
             report.signals[key] = formation.signal
             report.log(f"{key}: artikel lanjutan digabung ke {formation.signal.code}")
             continue
+        if spec["stage"] == "attached":
+            from apps.signals.services.correlation import attach_article_to_signal
+
+            target_signal = report.signals[spec["attach_to"]]
+            attach_article_to_signal(
+                signal=target_signal,
+                article=article,
+                actor=analyst,
+                notes=f"Artikel lanjutan skenario {key}: kejadian yang sama, laporan terbaru.",
+            )
+            report.signals[key] = target_signal
+            report.log(f"{key}: artikel lanjutan dikaitkan ke {target_signal.code}")
+            continue
 
         formation = form_signal_from_article(
             article=article,
@@ -440,7 +493,7 @@ def seed_articles(*, anchor, users, report: SeedReport):
             notes=f"Dibentuk untuk skenario {key}.",
         )
         signal = formation.signal
-        _backdate(Signal, signal.pk, created_at=at(spec["days_ago"], 11))
+        _backdate(Signal, signal.pk, created_at=at_date(published_date(spec, anchor), 11))
         report.signals[key] = signal
         signal.refresh_from_db()
         # Sinyal yang berhenti di "Perlu Ditinjau" ditugaskan ke peserta pada
@@ -503,7 +556,7 @@ def seed_articles(*, anchor, users, report: SeedReport):
                 decision_notes=f"Diterbitkan untuk skenario {key}.",
             ),
         )
-        issued_days = spec.get("issued_days_ago", spec["days_ago"])
+        issued_days = spec.get("issued_days_ago", spec.get("days_ago", 0))
         _backdate(EarlyWarning, warning.pk, issued_at=at(issued_days, 14), created_at=at(issued_days, 14))
         _backdate(SignalAssessment, assessment.pk, completed_at=at(issued_days, 12))
         report.warnings[key] = warning

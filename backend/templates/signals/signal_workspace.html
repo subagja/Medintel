@@ -309,6 +309,13 @@ details.signal-collapsible[open] > summary .signal-caret{transform:rotate(90deg)
                         <div class="col-md-4"><div class="text-secondary small">Lokasi</div><div class="fw-semibold">{{ selected_signal.primary_location }}</div></div>
                         <div class="col-md-4"><div class="text-secondary small">Skor sistem</div><div class="fw-semibold">{{ selected_signal.system_score|floatformat:2|default:"-" }}</div></div>
                     </div>
+                    {% if current_assessment and current_assessment.threat_score is not None %}
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-4"><div class="text-secondary small">Tingkat ancaman</div><div class="fw-semibold">{{ current_assessment.get_threat_level_display }} ({{ current_assessment.threat_score|floatformat:2 }})</div></div>
+                            <div class="col-md-4"><div class="text-secondary small">Tingkat keyakinan</div><div class="fw-semibold">{{ current_assessment.get_recommended_confidence_display }}</div></div>
+                            <div class="col-md-4"><div class="text-secondary small">Status tindak lanjut</div><div class="fw-semibold">{% if current_assessment.follow_up_decision %}{{ current_assessment.get_follow_up_decision_display }}{% else %}Belum ditetapkan (saran: {{ current_assessment.get_follow_up_suggestion_display }}){% endif %}</div></div>
+                        </div>
+                    {% endif %}
 
                     <h3 class="h4">Bukti dan Kebutuhan Intelijen</h3>
                     <div class="alert alert-secondary py-2 small">

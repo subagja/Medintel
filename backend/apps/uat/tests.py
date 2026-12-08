@@ -65,9 +65,107 @@ class UatModeTests(TestCase):
 UAT_P1_ENV = dict(UAT_ENV, MEDINTEL_UAT_COPY="P1")
 
 
+def write_placeholder_real_file(directory):
+    """Berkas pengganti artikel_nyata.json untuk tes otomatis. Isi berita
+    nyata tidak ada di repositori; tes cukup memakai teks pengganti."""
+    import json
+
+    from apps.uat.corpus import content_digest, real_specs
+
+    articles = {}
+    for spec in real_specs():
+        content = (
+            f"{spec['title']}. Teks pengganti untuk tes otomatis Episteme-ID; "
+            "isi berita nyata hanya tersimpan di komputer peneliti."
+        )
+        articles[spec["db_id"]] = {
+            "key": spec["key"], "title": spec["title"], "url": spec["url"],
+            "content": content, "sha256": content_digest(content), "masked": 0,
+        }
+    path = os.path.join(directory, "artikel_nyata.json")
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump({"articles": articles}, handle)
+    return path
+
+
+class RealArticleFileTests(TestCase):
+    def test_missing_file_explains_export(self):
+        import tempfile
+
+        from django.core.exceptions import ImproperlyConfigured
+
+        from apps.uat.corpus import article_content, real_specs
+
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(
+            os.environ, {"MEDINTEL_UAT_REAL_FILE": os.path.join(tmp, "tidak-ada.json")}
+        ):
+            with self.assertRaisesMessage(ImproperlyConfigured, "uat_export_real"):
+                article_content(real_specs()[0])
+
+    def test_masks_replace_longest_first(self):
+        from apps.uat.management.commands.uat_export_real import apply_masks
+
+        text, count = apply_masks(
+            "Budi Santoso (7) digigit. Budi dirawat.",
+            [{"cari": "Budi", "ganti": "[korban]"}, {"cari": "Budi Santoso", "ganti": "[korban]"}],
+        )
+        self.assertEqual((text, count), ("[korban] (7) digigit. [korban] dirawat.", 2))
+
+    def test_export_reads_article_and_masks_names(self):
+        import json
+        import tempfile
+
+        from apps.articles.models import Article
+        from apps.uat.corpus import real_specs
+
+        spec = real_specs()[0]
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {
+            "MEDINTEL_UAT_REAL_FILE": os.path.join(tmp, "out.json"),
+            "MEDINTEL_UAT_MASK_FILE": os.path.join(tmp, "mask.json"),
+        }), mock.patch("apps.uat.management.commands.uat_export_real._find") as found:
+            found.return_value = mock.Mock(
+                spec=Article, pk=spec["db_id"], title=spec["title"], original_url=spec["url"],
+                content_text="Warga Fulan digigit.", published_at=None,
+            )
+            with open(os.path.join(tmp, "mask.json"), "w", encoding="utf-8") as handle:
+                json.dump({spec["db_id"]: [{"cari": "Fulan", "ganti": "[warga 1]"}]}, handle)
+            call_command("uat_export_real", stdout=open(os.devnull, "w"))
+            with open(os.path.join(tmp, "out.json"), encoding="utf-8") as handle:
+                data = json.load(handle)["articles"]
+        item = next(iter(data.values()))
+        self.assertIn("[warga 1]", item["content"])
+        self.assertNotIn("Fulan", json.dumps(data))
+        self.assertEqual(item["url"], spec["url"])
+
+    def test_real_cases_have_no_text_in_repository(self):
+        from apps.uat.corpus import real_specs
+
+        self.assertTrue(real_specs())
+        for spec in real_specs():
+            self.assertNotIn("content", spec)
+            self.assertTrue(spec["db_id"] and spec["published"])
+
+
 @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
 class FrozenDatasetTests(TestCase):
     """Data beku salinan kerja P1 harus lolos daftar periksa Instrumen F."""
+
+    @classmethod
+    def setUpClass(cls):
+        import tempfile
+
+        cls._real_dir = tempfile.TemporaryDirectory()
+        cls._real_env = mock.patch.dict(
+            os.environ, {"MEDINTEL_UAT_REAL_FILE": write_placeholder_real_file(cls._real_dir.name)}
+        )
+        cls._real_env.start()
+        super().setUpClass()
+
+    @classmethod
+    def tearDownClass(cls):
+        super().tearDownClass()
+        cls._real_env.stop()
+        cls._real_dir.cleanup()
 
     @classmethod
     def setUpTestData(cls):
@@ -106,7 +204,7 @@ class FrozenDatasetTests(TestCase):
         self.assertEqual(
             (k04.threat_score, k04.threat_level, k04.threat_direct_high,
              k04.recommended_confidence, k04.follow_up_suggestion),
-            (2.8, "high", True, "low", "verify"),
+            (2.4, "high", False, "medium", "verify"),
         )
         self.assertEqual(self.report.signals["K-05"].signal_articles.count(), 2)
         # Kasus K-01 dan K-03 ditugaskan ke peserta salinan ini.

@@ -20,6 +20,8 @@ from .scoring import (
 from .threat import (
     calculate_threat,
     follow_up_for,
+    matrix_cell,
+    source_confidence,
     threat_score_to_priority_score,
 )
 
@@ -28,8 +30,8 @@ def _uses_threat_model(assessment_input) -> bool:
     return assessment_input.threat_disease_character is not None
 
 
-def _compute_scores(assessment_input, source_score, information_score):
-    """Kembalikan (AssessmentScores, ThreatResult|None)."""
+def _compute_scores(assessment_input, source_score, information_score, signal=None):
+    """Kembalikan (AssessmentScores, ThreatResult|None, ConfidenceResult|None)."""
     if _uses_threat_model(assessment_input):
         threat = calculate_threat(
             disease_character=assessment_input.threat_disease_character,
@@ -49,16 +51,20 @@ def _compute_scores(assessment_input, source_score, information_score):
                 assessment_input.evidence_consistency_score
             ),
         )
+        confidence = source_confidence(signal) if signal is not None else None
         return (
             AssessmentScores(
                 priority_score=threat_score_to_priority_score(threat.score),
                 confidence_score=confidence_score,
                 recommended_priority=threat.level,
-                recommended_confidence=derive_recommended_confidence(
-                    confidence_score
+                recommended_confidence=(
+                    confidence.level
+                    if confidence is not None
+                    else derive_recommended_confidence(confidence_score)
                 ),
             ),
             threat,
+            confidence,
         )
 
     legacy = (
@@ -88,6 +94,7 @@ def _compute_scores(assessment_input, source_score, information_score):
                 assessment_input.evidence_consistency_score
             ),
         ),
+        None,
         None,
     )
 
@@ -187,10 +194,11 @@ def create_signal_assessment(
             "Belum terdapat evaluasi kredibilitas informasi."
         )
 
-    scores, threat = _compute_scores(
+    scores, threat, confidence = _compute_scores(
         assessment_input,
         source_aggregate.score,
         information_aggregate.score,
+        locked_signal,
     )
 
     previous_assessment = (
@@ -265,6 +273,12 @@ def create_signal_assessment(
             if threat
             else ""
         ),
+        follow_up_matrix_text=(
+            matrix_cell(threat.level, scores.recommended_confidence)[0]
+            if threat
+            else ""
+        ),
+        confidence_basis=confidence.basis if confidence else "",
         source_reliability_score=(
             source_aggregate.score
         ),

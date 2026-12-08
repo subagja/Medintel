@@ -2,55 +2,55 @@
 
 **Hanya untuk peneliti/observer. Jangan diperlihatkan kepada peserta.**
 
-Data beku D0 = 08-12-2026 (tanggal reset). Semua artikel dan sumber adalah simulasi (*.uat.example), bukan berita nyata.
+Data beku D0 = 08-12-2026 (tanggal reset). Kasus uji K-01, K-02, K-03, K-04, K-05 memakai artikel nyata dari database penelitian (nama warga disamarkan); artikel latar (LT/BG/IN) adalah simulasi (*.uat.example), bukan berita nyata.
 
-## K-01 (UAT 01) – Chikungunya, Kota Depok
+## K-01 (UAT 01) – Demam Berdarah Dengue, Kota Denpasar
 
-- Indikasi: **SIG-2026-0004**, artikel terbit 03-12-2026
-- Ringkasan bukti: Lima warga satu RW diduga chikungunya; hasil laboratorium belum keluar (Warta Daerah, neraca C3).
+- Indikasi: **SIG-2026-0004**, artikel terbit 05-11-2026
+- Ringkasan bukti: 193 kasus DBD di Kota Denpasar Januari s.d. Oktober 2026 menurut data Dinas Kesehatan, tanpa kematian yang disebut, menurun dibanding periode yang sama 2025; artikel berisi imbauan waspada musim hujan (Bali Post, neraca B2).
 - Status awal: **Perlu Ditinjau**
 - Status validasi yang tepat: Tidak dinilai pada UAT 01 (cukup menyebut status awal).
 - Tindak lanjut yang tepat: Tidak dinilai pada UAT 01.
-- Tingkat lokasi: Kabupaten/Kota (Kota Depok, Jawa Barat)
-- Catatan kunci: Ditemukan lewat pencarian 'chikungunya' atau 'Depok', filter status Perlu Ditinjau, atau filter tanggal terbit 03-12-2026.
+- Tingkat lokasi: Kabupaten/Kota (Kota Denpasar, Bali)
+- Catatan kunci: Ditemukan lewat pencarian 'DBD Denpasar' atau 'Denpasar', filter status Perlu Ditinjau, atau filter tanggal terbit 05-11-2026.
 
-## K-02 (UAT 02) – Campak, Kota Makassar
+## K-02 (UAT 02) – Demam Berdarah Dengue, Kota Administrasi Jakarta Barat
 
-- Indikasi: **SIG-2026-0005**, artikel terbit 04-12-2026
-- Ringkasan bukti: 37 kasus campak pada anak, meningkat dibanding bulan lalu (Kabar Nasional, neraca B2).
+- Indikasi: **SIG-2026-0005**, artikel terbit 31-07-2026
+- Ringkasan bukti: Suku Dinas Kesehatan Jakarta Barat mencatat 1.538 kasus DBD sejak Januari sampai 30 Juli 2026 (ANTARA, neraca B2).
 - Status awal: **Tervalidasi**
 - Status validasi yang tepat: Tidak dinilai pada UAT 02.
 - Tindak lanjut yang tepat: Tidak dinilai pada UAT 02.
-- Tingkat lokasi: Kabupaten/Kota (Kota Makassar, Sulawesi Selatan)
-- Catatan kunci: Artikel sumber: 'Kasus campak di Kota Makassar meningkat jadi 37 kasus', terbit 04-12-2026 08.00. Penyakit Campak, lokasi Kota Makassar, 37 kasus diberitakan (bukan angka resmi). Belum tersedia: jumlah kematian. Kebutuhan verifikasi yang wajar disebut: kematian, konfirmasi laboratorium, sebaran per kecamatan/umur, data resmi Dinkes.
+- Tingkat lokasi: Kabupaten/Kota (Kota Administrasi Jakarta Barat, DKI Jakarta)
+- Catatan kunci: Artikel sumber: 'Jakbar catat 1.538 kasus DBD hingga Juli 2026' (ANTARA), terbit 31-07-2026. Penyakit DBD, lokasi Jakarta Barat, 1.538 kasus diberitakan (angka kumulatif Januari s.d. 30 Juli 2026 yang dikutip media, bukan laporan resmi yang diterima langsung). Belum tersedia: jumlah kematian, arah tren (artikel tidak menyatakan naik atau turun). Kebutuhan verifikasi yang wajar disebut: kematian, tren mingguan, sebaran per kecamatan, data resmi Dinkes DKI.
 
-## K-03 (UAT 03) – Difteri, Kabupaten Garut
+## K-03 (UAT 03) – Demam Berdarah Dengue, Kota Pekanbaru
 
-- Indikasi: **SIG-2026-0003**, artikel terbit 05-12-2026
-- Ringkasan bukti: Dinkes mengonfirmasi 3 kasus difteri anak, 1 meninggal; penyelidikan epidemiologi berjalan (Dinas Kesehatan Provinsi, neraca A1).
+- Indikasi: **SIG-2026-0003**, artikel terbit 13-08-2026
+- Ringkasan bukti: 534 kasus DBD Januari s.d. Juli 2026 dan 1 kematian, disebut ada peningkatan; angka per kecamatan dikutip dari Dinas Kesehatan Kota Pekanbaru (Media Indonesia, neraca B2).
 - Status awal: **Perlu Ditinjau**
 - Status validasi yang tepat: Konfirmasi Sinyal (status menjadi Tervalidasi). Menolak = tidak sesuai kunci.
 - Tindak lanjut yang tepat: Tidak dinilai pada UAT 03.
-- Tingkat lokasi: Kabupaten/Kota (Kabupaten Garut, Jawa Barat)
-- Catatan kunci: Alasan yang sesuai bukti: sumber resmi dinas kesehatan, kasus terkonfirmasi, ada kematian anak, tindakan respons sudah berjalan. Alasan harus tercatat di Riwayat Sinyal.
+- Tingkat lokasi: Kabupaten/Kota (Kota Pekanbaru, Riau)
+- Catatan kunci: Alasan yang sesuai bukti: angka dikutip dari pejabat Dinas Kesehatan, ada rincian per kecamatan, ada 1 kematian, dan disebut ada peningkatan kasus. Catatan: kalimat pertama artikel tidak terkait (sisa halaman saat dikoleksi); peserta yang menyebutnya sebagai keterbatasan data dinilai tepat. Alasan harus tercatat di Riwayat Sinyal.
 
-## K-04 (UAT 04) – Rabies, Kabupaten Manggarai Barat
+## K-04 (UAT 04) – Rabies, Kabupaten Buleleng
 
-- Indikasi: **SIG-2026-0007**, artikel terbit 06-12-2026
-- Ringkasan bukti: Satu warga meninggal diduga rabies setelah digigit anjing; belum ada keterangan resmi (Forum Warga Online, neraca D4).
+- Indikasi: **SIG-2026-0007**, artikel terbit 10-08-2026
+- Ringkasan bukti: Seorang anak di Kabupaten Buleleng meninggal dengan dugaan (suspek) rabies; belum ada konfirmasi laboratorium dan anjing penggigit tidak diperiksa; enam warga lain digigit atau kontak erat dan sudah diberi VAR (Bali Post, mengutip Kepala Dinas Kesehatan; neraca B3).
 - Status awal: **Tervalidasi; assessment v1 selesai, rekomendasi belum diterapkan**
 - Status validasi yang tepat: Tidak dinilai pada UAT 04.
-- Tindak lanjut yang tepat: Perlu verifikasi (konfirmasi ke dinas kesehatan/puskesmas) atau Telusuri sumber lain. Laporkan langsung atau Tutup = tidak sesuai kunci.
-- Tingkat lokasi: Kabupaten/Kota (Kabupaten Manggarai Barat, NTT)
-- Catatan kunci: Skor ancaman 2,80 = Tinggi (aturan langsung-tinggi: rabies + kematian), tingkat keyakinan Rendah (sumber forum, 'diduga', belum ada keterangan resmi). Saran matriks: Perlu verifikasi. Peserta harus menyebut skor sebagai alat bantu, bukan penetapan kejadian.
+- Tindak lanjut yang tepat: Perlu verifikasi (konfirmasi laboratorium dan data resmi Dinas Kesehatan, telusuri sumber lain). Dipantau saja, Ditutup, atau Dilaporkan tanpa verifikasi = tidak sesuai kunci.
+- Tingkat lokasi: Kabupaten/Kota (Kabupaten Buleleng, Bali); desa dan kecamatan disebut artikel, peta tetap tingkat kabupaten
+- Catatan kunci: Skor ancaman 2,40 = Tinggi (karakter 3 rabies, besaran 3 ada kematian, perkembangan 2 kejadian baru, konteks wilayah 1). Tingkat keyakinan Sedang (satu media arus utama, belum ada sumber resmi kedua). Matriks Tabel 6: 'Segera ditelaah dan diverifikasi' = Perlu verifikasi. Peserta harus menyebut skor sebagai alat bantu, bukan penetapan kejadian; keterbatasan: suspek, belum terkonfirmasi laboratorium.
 
-## K-05 (UAT 05) – Demam Berdarah Dengue, Kota Bandung
+## K-05 (UAT 05) – Rabies, Kabupaten Jembrana
 
-- Indikasi: **SIG-2026-0002**, artikel terbit 02-12-2026
-- Ringkasan bukti: Laporan awal 40 kasus DBD (02-12-2026) lalu pembaruan Dinkes 52 kasus (05-12-2026) pada sinyal yang sama.
+- Indikasi: **SIG-2026-0002**, artikel terbit 07-08-2026
+- Ringkasan bukti: Agustus 2026: 54 kasus rabies positif pada hewan penular rabies (HPR) di lima kecamatan dan satu warga meninggal suspek rabies (07-08-2026); November 2026: 88 kasus positif pada HPR sepanjang 2026 dan dua warga Desa Melaya digigit anjing yang positif rabies (03-11-2026). Dua artikel Bali Post pada sinyal yang sama.
 - Status awal: **Tervalidasi**
 - Status validasi yang tepat: Tidak dinilai pada UAT 05.
 - Tindak lanjut yang tepat: Tidak dinilai pada UAT 05.
-- Tingkat lokasi: Kabupaten/Kota (Kota Bandung, Jawa Barat); peta mewakili wilayah, bukan alamat kejadian
-- Catatan kunci: Kejadian lanjutan: dua artikel (40 kasus lalu 52 kasus, tren meningkat). Diberitakan di Kota Bandung. Peserta dapat kembali ke artikel sumber atau Riwayat Sinyal.
+- Tingkat lokasi: Kabupaten/Kota (Kabupaten Jembrana, Bali); peta mewakili wilayah, bukan alamat kejadian
+- Catatan kunci: Kejadian lanjutan: artikel November dikaitkan analis ke sinyal Agustus (selisih sekitar tiga bulan, di luar penggabungan otomatis 14 hari). Kasus hewan naik dari 54 menjadi 88 dalam tahun yang sama (judul artikel 'turun' membandingkan dengan 116 pada 2025). Angka 54/88 adalah kasus pada hewan, bukan manusia. Peserta dapat kembali ke artikel sumber atau Riwayat Sinyal.
 

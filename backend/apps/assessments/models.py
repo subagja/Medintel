@@ -638,11 +638,10 @@ class SignalAssessment(models.Model):
         HIGH = "high", "Tinggi"
 
     class FollowUp(models.TextChoices):
-        REPORT = "report", "Laporkan"
+        CLOSE = "close", "Ditutup"
+        MONITOR = "monitor", "Dipantau"
         VERIFY = "verify", "Perlu verifikasi"
-        TRACE = "trace", "Telusuri sumber lain"
-        MONITOR = "monitor", "Pantau"
-        CLOSE = "close", "Tutup"
+        REPORT = "report", "Dilaporkan"
 
     class RecommendedConfidence(models.TextChoices):
         LOW = "low", "Rendah"
@@ -768,6 +767,17 @@ class SignalAssessment(models.Model):
         choices=FollowUp.choices,
         blank=True,
         help_text="Saran tindak lanjut dari matriks ancaman x keyakinan.",
+    )
+
+    follow_up_matrix_text = models.CharField(
+        max_length=80,
+        blank=True,
+        help_text="Bunyi sel matriks ancaman x keyakinan (Tabel 6).",
+    )
+
+    confidence_basis = models.TextField(
+        blank=True,
+        help_text="Dasar tingkat keyakinan (jenis/jumlah sumber, kelengkapan).",
     )
 
     follow_up_decision = models.CharField(

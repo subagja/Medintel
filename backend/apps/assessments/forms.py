@@ -784,7 +784,7 @@ class SignalThreatAssessmentForm(forms.Form):
         widget=forms.Select(attrs={"class": "form-select"}),
     )
     threat_direct_high = forms.BooleanField(
-        label="Terapkan aturan langsung-tinggi",
+        label="Terapkan aturan langsung-tinggi (kasus pertama di Indonesia / perhatian kedaruratan internasional)",
         required=False,
         widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
     )
@@ -881,11 +881,10 @@ class ApplyAssessmentRecommendationForm(forms.Form):
         label="Tindak lanjut yang Anda pilih",
         required=False,
         choices=[
-            ("report", "Laporkan"),
-            ("verify", "Perlu verifikasi"),
-            ("trace", "Telusuri sumber lain"),
-            ("monitor", "Pantau"),
-            ("close", "Tutup"),
+            ("close", "Ditutup"),
+            ("monitor", "Dipantau"),
+            ("verify", "Perlu verifikasi (telusuri sumber tambahan/resmi)"),
+            ("report", "Dilaporkan"),
         ],
         widget=forms.Select(attrs={"class": "form-select"}),
     )

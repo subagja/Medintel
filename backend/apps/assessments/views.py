@@ -21,6 +21,7 @@ from .services import (
     sync_signal_evaluations_from_information_balance,
 )
 from .services.threat import (
+    CONFIDENCE_RULE_TEXT,
     DIRECT_HIGH_RULE_TEXT,
     FOLLOW_UP_EXPLANATIONS,
     THREAT_AID_NOTICE,
@@ -106,6 +107,7 @@ def _threat_context(signal, assessment) -> dict:
     context = {
         "threat_aid_notice": THREAT_AID_NOTICE,
         "direct_high_rule": DIRECT_HIGH_RULE_TEXT,
+        "confidence_rule": CONFIDENCE_RULE_TEXT,
         "threat_rubric_rows": [
             {
                 "label": THREAT_COMPONENT_LABELS[key],
@@ -120,7 +122,10 @@ def _threat_context(signal, assessment) -> dict:
             {
                 "label": THREAT_LEVEL_LABELS[level],
                 "cells": [
-                    FOLLOW_UP_LABELS[THREAT_CONFIDENCE_MATRIX[(level, conf)]]
+                    THREAT_CONFIDENCE_MATRIX[(level, conf)][0]
+                    + " ("
+                    + FOLLOW_UP_LABELS[THREAT_CONFIDENCE_MATRIX[(level, conf)][1]]
+                    + ")"
                     for conf in confidences
                 ],
             }
