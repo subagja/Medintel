@@ -15,7 +15,7 @@ Ahli masuk dengan akun pakar_1 / pakar_2 / pakar_3 (peran Reviewer) atau uat_pim
 | A2 | 2 | Alur artikel sampai produk intelijen | Koleksi > Validasi Artikel > Sinyal > Assessment > Peringatan Dini > Laporan | LT-01 (kotak masuk) s.d. LT-10 (siap laporan) |
 | A2 | 3-5 | Kesesuaian informasi dengan sumber; penelusuran; status, keyakinan, data belum tersedia | Sinyal Intelijen > Bukti (Buka artikel sumber, 'Belum tersedia') | K-02, K-05 |
 | A2 | 7-8 | Skor sebagai alat bantu; kegunaan keluaran | Assessment Ancaman; Dashboard Eksekutif; Peta Sebaran; Peta Ancaman | K-04, K-05 |
-| A3-IM | 1-6 | Siklus intelijen, prioritas, keandalan sumber, laporan, rekomendasi, riwayat | Seluruh alur; Neraca Informasi (Admiralty) di Validasi Artikel; Riwayat Sinyal | K-03 (B2), K-04 (B3), LT-09, LT-10 |
+| A3-IM | 1-6 | Siklus intelijen, prioritas, keandalan sumber, laporan, rekomendasi, riwayat | Seluruh alur; Neraca Informasi (Admiralty) di Validasi Artikel; Riwayat Sinyal | K-01..K-05 (C3, batas atas media terbuka), LT-09, LT-10 |
 | A3-Epi | 1-2 | Relevansi penyakit; pencocokan sinonim/istilah lokal | Validasi Artikel / Ekstraksi Entitas | LT-02 (rabies + gigitan HPR), LT-01 (DBD) |
 | A3-Epi | 3-5 | Batas indikasi vs data resmi; angka diberitakan; ketelitian lokasi | Sinyal Intelijen > Bukti; Peta Sebaran (keterangan tingkat lokasi) | K-02, K-05 |
 | A3-Epi | 6 | Penggabungan berita menjadi satu kejadian | Sinyal Intelijen (2 artikel pada satu sinyal); koleksi duplikat | K-05 (Agustus lalu November 2026, dikaitkan manual) |
