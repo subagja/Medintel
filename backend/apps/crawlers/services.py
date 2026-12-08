@@ -52,6 +52,14 @@ def run_crawler(
     session: CollectionSession | None = None,
     existing_job_id=None,
 ) -> CrawlExecutionResult:
+    from apps.uat.mode import uat_enabled
+
+    if uat_enabled() and not getattr(crawler, "discovery_channel", "") == "uat_frozen_corpus":
+        raise RuntimeError(
+            "Mode UAT aktif: crawling ke internet dimatikan. Koleksi memakai "
+            "korpus beku melalui Koleksi Terpadu."
+        )
+
     total_found = 0
     total_created = 0
     total_duplicate = 0
