@@ -32,6 +32,14 @@ def assessment_model():
 
 def missing_requirements():
     """Daftar prasyarat AI yang belum terpenuhi, untuk pesan error di UI/worker."""
+    from apps.uat.mode import ai_mode
+
+    mode = ai_mode()
+    if mode == "off":
+        return ["AI dimatikan (mode UAT, MEDINTEL_AI_MODE=off)"]
+    if mode == "replay":
+        # Jawaban diambil dari cache; kunci API dan SDK tidak diperlukan.
+        return []
     missing = []
     if not api_key_configured():
         missing.append("ANTHROPIC_API_KEY")
@@ -52,7 +60,31 @@ def get_client():
 
 
 def parse_structured(*, model, system, user, output_format, max_tokens=16000):
-    """Panggil Claude dan kembalikan instance Pydantic `output_format` yang tervalidasi."""
+    """Panggil Claude dan kembalikan instance Pydantic `output_format` yang tervalidasi.
+
+    Pada mode UAT (lihat apps.uat.mode) jawaban diambil dari / direkam ke
+    cache supaya hasil validasi ahli dan UAT selalu sama.
+    """
+    from apps.uat.ai_cache import cached_parse
+    from apps.uat.mode import ai_mode
+
+    mode = ai_mode()
+    if mode == "live":
+        return _parse_structured_live(
+            model=model, system=system, user=user,
+            output_format=output_format, max_tokens=max_tokens,
+        )
+    return cached_parse(
+        mode=mode, model=model, system=system, user=user,
+        output_format=output_format,
+        call_live=lambda: _parse_structured_live(
+            model=model, system=system, user=user,
+            output_format=output_format, max_tokens=max_tokens,
+        ),
+    )
+
+
+def _parse_structured_live(*, model, system, user, output_format, max_tokens):
     client = get_client()
     response = client.beta.messages.parse(
         model=model,

@@ -595,7 +595,10 @@ class Command(BaseCommand):
             assessment_notes: str
             evidence: ExtractedEvidence | None
 
-        get_client()  # gagal cepat bila ANTHROPIC_API_KEY belum diset
+        from apps.uat.mode import ai_mode
+
+        if ai_mode() in {"live", "record"}:
+            get_client()  # gagal cepat bila ANTHROPIC_API_KEY belum diset
         content_excerpt = (article.content_text or "")[:6000]
         prompt = f"""Kamu membantu validasi otomatis artikel OSINT penyakit menular.
 Hasil yang yakin akan diterapkan otomatis. Gunakan needs_review apabila bukti
