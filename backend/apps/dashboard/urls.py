@@ -12,6 +12,7 @@ from apps.assessments import report_views
 from apps.signals import views as signal_views
 from apps.requirements import views as requirement_views
 from apps.collection import views as collection_views
+from apps.quality import views as quality_views
 
 
 app_name = "dashboard"
@@ -249,6 +250,11 @@ urlpatterns = [
         "geocoding-lokasi/",
         views.location_list,
         name="location-list",
+    ),
+    path(
+        "kinerja-teknis/",
+        quality_views.technical_performance,
+        name="technical-performance",
     ),
     path(
         "peta-sebaran/",

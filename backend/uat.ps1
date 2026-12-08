@@ -6,6 +6,9 @@
 #   .\uat.ps1 server -Copy P1    # jalankan salinan P1 (port 8001; P2 = 8002, dst.)
 #   .\uat.ps1 verify -Copy P1    # daftar periksa Instrumen F untuk salinan P1
 #   .\uat.ps1 tabel              # skenario, kunci jawaban, panduan ahli ke uat\
+#   .\uat.ps1 ekspor-nyata       # SEKALI, sebelum reset: salin isi artikel nyata
+#                                # kasus K dari database penelitian (hanya baca)
+#                                # ke uat\data\artikel_nyata.json (tidak ikut git)
 #   .\uat.ps1 reset -AnchorDate 2026-12-10   # kunci D0 ke tanggal tertentu
 #
 # Salinan kerja: P1..P5 untuk peserta UAT (akun peserta_p1..peserta_p5 hanya
@@ -15,7 +18,7 @@
 # Postgres tidak tersentuh. Hentikan server salinan itu sebelum reset.
 param(
     [Parameter(Position = 0)]
-    [ValidateSet("reset", "reset-semua", "server", "verify", "tabel")]
+    [ValidateSet("reset", "reset-semua", "server", "verify", "tabel", "ekspor-nyata")]
     [string]$Action = "reset",
     [ValidateSet("", "P1", "P2", "P3", "P4", "P5", "AHLI")]
     [string]$Copy = "",
@@ -55,6 +58,14 @@ function Reset-Copy([string]$name, [string]$anchor) {
 $anchor = if ($AnchorDate) { $AnchorDate } else { (Get-Date).ToString("yyyy-MM-dd") }
 
 switch ($Action) {
+    "ekspor-nyata" {
+        # Pakai database penelitian dari backend\.env, bukan salinan UAT.
+        foreach ($name in @("DATABASE_URL", "MEDINTEL_UAT_MODE", "MEDINTEL_UAT_COPY")) {
+            Remove-Item "Env:$name" -ErrorAction SilentlyContinue
+        }
+        & $python manage.py uat_export_real
+        exit $LASTEXITCODE
+    }
     "reset" { Reset-Copy $Copy $anchor }
     "reset-semua" {
         foreach ($name in @("P1", "P2", "P3", "P4", "P5")) { Reset-Copy $name $anchor }

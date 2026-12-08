@@ -151,6 +151,47 @@ def _current_recommendation(signal: Signal) -> IntelligenceRecommendation | None
     )
 
 
+def _threat_paragraph(assessment) -> str:
+    """Sumber, tingkat keyakinan, dan penilaian ancaman beserta alasannya
+    (naskah Bab III 3.2.4)."""
+    from .threat import THREAT_COMPONENT_LABELS, THREAT_WEIGHTS
+
+    components = {
+        "disease_character": assessment.threat_disease_character,
+        "magnitude": assessment.threat_magnitude,
+        "development": assessment.threat_development,
+        "regional_context": assessment.threat_regional_context,
+    }
+    reasons = ", ".join(
+        f"{THREAT_COMPONENT_LABELS[key].lower()} {components[key]}"
+        for key in THREAT_WEIGHTS
+    )
+    text = (
+        f"Tingkat keyakinan {assessment.get_recommended_confidence_display().lower()}"
+        f"{' (' + assessment.confidence_basis.strip().rstrip('.') + ')' if assessment.confidence_basis.strip() else ''}. "
+        f"Skor ancaman {assessment.threat_score:.2f} "
+        f"({assessment.get_threat_level_display().lower()}) berdasarkan {reasons}"
+    )
+    if assessment.threat_direct_high and assessment.threat_direct_high_reason:
+        text += f"; aturan langsung-tinggi: {assessment.threat_direct_high_reason.rstrip('.')}"
+    return text + ". Skor merupakan alat bantu, bukan penetapan KLB."
+
+
+def _information_gaps(signal: Signal, assessment) -> str:
+    parts = []
+    if assessment is not None:
+        parts += [
+            gap.description.strip().rstrip(".")
+            for gap in assessment.information_gaps.filter(status="open")
+            if gap.description.strip()
+        ]
+        if assessment.limitations.strip():
+            parts.append(assessment.limitations.strip().rstrip("."))
+    if not parts and signal.information_gaps.strip():
+        parts.append(signal.information_gaps.strip().rstrip("."))
+    return "; ".join(dict.fromkeys(parts)) + "." if parts else ""
+
+
 def generate_signal_section_draft(*, signal: Signal) -> GeneratedSectionDraft:
     """Bangkitkan satu poin laporan hanya dari evidence milik sinyal."""
     articles = _signal_articles(signal)
@@ -176,9 +217,15 @@ def generate_signal_section_draft(*, signal: Signal) -> GeneratedSectionDraft:
             "dan verifikasi lanjutan."
         )
 
-    analysis_parts = [judgement]
+    analysis_parts = []
+    if assessment is not None and assessment.threat_score is not None:
+        analysis_parts.append(_threat_paragraph(assessment))
+    analysis_parts.append(judgement)
     if implications:
         analysis_parts.append(implications)
+    gaps = _information_gaps(signal, assessment)
+    if gaps:
+        analysis_parts.append(f"Kesenjangan informasi: {gaps}")
     analysis_parts.append(
         "Perubahan jumlah kasus, perluasan wilayah, atau munculnya bukti "
         "penguat dari sumber independen perlu dijadikan pemicu pembaruan "

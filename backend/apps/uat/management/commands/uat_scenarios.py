@@ -53,8 +53,11 @@ class Command(BaseCommand):
         out.mkdir(parents=True, exist_ok=True)
         anchor = anchor_date()
         header = (
-            f"Data beku D0 = {anchor:%d-%m-%Y} (tanggal reset). Semua artikel dan sumber "
-            "adalah simulasi (*.uat.example), bukan berita nyata."
+            f"Data beku D0 = {anchor:%d-%m-%Y} (tanggal reset). Kasus uji "
+            + ", ".join(c.code for c in CASES if c.real)
+            + " memakai artikel nyata dari database penelitian (nama warga disamarkan); "
+            "kasus lain dan artikel latar (LT/BG/IN) adalah simulasi (*.uat.example), "
+            "bukan berita nyata."
         )
 
         # ---------------- Instrumen B
@@ -113,7 +116,7 @@ class Command(BaseCommand):
             keys += [
                 f"## {item.code} ({item.scenario}) – {item.disease}, {item.region}",
                 "",
-                f"- Indikasi: **{sig.code if sig else '-'}**, artikel terbit {resolve('{date:' + str(item.days_ago) + '}', anchor)}",
+                f"- Indikasi: **{sig.code if sig else '-'}**, artikel terbit {resolve('{pub:' + item.fixture + '}', anchor)}",
                 f"- Ringkasan bukti: {resolve(item.summary, anchor)}",
                 f"- Status awal: **{item.key_status}**",
                 f"- Status validasi yang tepat: {item.key_validation}",

@@ -557,6 +557,13 @@ def signal_workspace(request: HttpRequest) -> HttpResponse:
             "signal_rows": signal_rows,
             "signal_filters": signal_filters,
             "signal_status_choices": Signal.Status.choices,
+            "current_assessment": (
+                selected_signal.assessments.filter(is_current=True)
+                .order_by("-version")
+                .first()
+                if selected_signal
+                else None
+            ),
             "evidence_rows": (
                 _evidence_rows(selected_signal) if selected_signal else []
             ),

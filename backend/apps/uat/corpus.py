@@ -1,18 +1,33 @@
 """Korpus beku untuk validasi ahli dan UAT Episteme-ID.
 
-SEMUA artikel di sini adalah SIMULASI yang ditulis untuk pengujian: nama
-sumber diberi label "(Simulasi)", domainnya *.uat.example (domain contoh
-yang tidak pernah ada di internet), dan setiap teks diakhiri catatan bahwa
-artikel bukan berita nyata. Jangan menyajikannya sebagai data surveilans.
+Dua jenis artikel:
 
-Tanggal disimpan RELATIF terhadap D0 (tanggal reset). Dengan begitu grafik
-"7 hari terakhir", tren, dan peta selalu menampilkan pola yang sama setiap
-kali data di-reset, kapan pun pengujian dilakukan.
+* Kasus uji K-01..K-05 adalah ARTIKEL NYATA (subbab 3.4 naskah: "lima
+  working copy dibuat dari kasus nyata") yang sudah dikoleksi aplikasi ke
+  database penelitian. Di repositori hanya disimpan metadata (sumber, URL,
+  judul, waktu terbit) dan keputusan analis. Isi beritanya TIDAK disimpan di
+  repositori (hak cipta penerbit); isi dibaca dari berkas lokal
+  uat/data/artikel_nyata.json yang dibuat di komputer peneliti oleh
+  `python manage.py uat_export_real` dari database penelitian, dengan nama
+  warga disamarkan (uat/data/samaran.json, naskah 3.7). Kedua berkas itu
+  tidak ikut git.
+* Artikel latar (LT-xx, BG-xx) dan korpus koleksi (IN-xx) adalah SIMULASI:
+  nama sumber diberi label "(Simulasi)", domainnya *.uat.example, dan
+  setiap teks diakhiri catatan bahwa artikel bukan berita nyata.
+
+Tanggal artikel simulasi disimpan RELATIF terhadap D0 (tanggal reset),
+sedangkan artikel nyata memakai waktu terbit aslinya.
 """
 from __future__ import annotations
 
+import hashlib
+import json
+import os
 from datetime import datetime, time, timedelta
+from pathlib import Path
 
+from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 from django.utils import timezone
 
 SIM_NOTE = "(Artikel simulasi untuk pengujian Episteme-ID; bukan berita nyata.)"
@@ -51,6 +66,32 @@ SOURCES = (
     },
 )
 
+# Sumber nyata untuk kasus K (didaftarkan seed bila belum ada; koleksi
+# otomatisnya dimatikan pada database UAT).
+REAL_SOURCES = (
+    {
+        "code": "antara",
+        "name": "ANTARA News",
+        "domain": "antaranews.com",
+        "source_type": "national_media",
+        "allow": "/berita/",
+    },
+    {
+        "code": "media-indonesia",
+        "name": "Media Indonesia",
+        "domain": "mediaindonesia.com",
+        "source_type": "national_media",
+        "allow": "/nusantara/",
+    },
+    {
+        "code": "bali-post",
+        "name": "Bali Post",
+        "domain": "balipost.com",
+        "source_type": "local_media",
+        "allow": "/news/",
+    },
+)
+
 # --------------------------------------------------------------------------
 # Tahap (stage) artikel yang disiapkan oleh seed
 # --------------------------------------------------------------------------
@@ -66,10 +107,14 @@ SOURCES = (
 # closed_warning   : peringatan diterbitkan lalu ditutup (riwayat).
 # merged           : artikel tervalidasi lalu digabung ke sinyal yang sudah ada
 #                    (artikel lanjutan; tidak membentuk sinyal baru).
+# attached         : artikel tervalidasi lalu dikaitkan analis secara manual ke
+#                    sinyal kasus `attach_to` (artikel lanjutan yang terbit di
+#                    luar jendela penggabungan otomatis).
 STAGES = (
     "inbox",
     "validated",
     "merged",
+    "attached",
     "signal",
     "signal_validated",
     "assessed",
@@ -89,6 +134,12 @@ _DOMAIN = {s["code"]: s["domain"] for s in SOURCES}
 def _a(**kwargs):
     kwargs.setdefault("url", _url(_DOMAIN[kwargs["source"]], kwargs["key"].lower()))
     kwargs.setdefault("hour", 8)
+    return kwargs
+
+
+def _real(**kwargs):
+    """Artikel nyata dari database penelitian (isi dibaca dari berkas lokal)."""
+    kwargs["real"] = True
     return kwargs
 
 
@@ -247,45 +298,55 @@ ARTICLES = (
         analyst=dict(category="case_event", admiralty=("A", 2), disease="leptospirosis",
                      location="33.74", fact=dict(case_count=14, death_count=2, trend="unknown")),
     ),
-    # ---- K-05 (UAT 05): sinyal DBD Kota Bandung + artikel lanjutan yang
-    # sudah digabung ke sinyal yang sama (kejadian lanjutan).
-    _a(
-        key="K-05", source="uat-kabar", days_ago=6, stage="signal_validated",
-        title="Kasus DBD di Kota Bandung meningkat jadi 40 kasus",
-        content=(
-            "BANDUNG - Kasus demam berdarah dengue di Kota Bandung meningkat "
-            "menjadi 40 kasus dalam sepekan. Dinas Kesehatan Kota Bandung "
-            "meminta warga mewaspadai genangan air."
-        ),
+    # ---- K-05 (UAT 05): sinyal rabies Kabupaten Jembrana (Agustus 2026) dan
+    # artikel lanjutan November 2026 yang dikaitkan analis ke sinyal yang
+    # sama (terbit di luar jendela penggabungan otomatis 14 hari).
+    # Angka 54 dan 88 adalah kasus rabies positif pada HEWAN penular rabies
+    # (HPR); fakta manusia: 1 warga meninggal suspek rabies (Agustus) dan
+    # 2 warga digigit anjing yang positif rabies (November).
+    _real(
+        key="K-05", source="bali-post", stage="signal_validated",
+        db_id="ce5e611a-deba-44c0-8aad-c2e93b9ad350",
+        published="2026-08-06T17:12:25+00:00",
+        url="https://balipost.com/news/2026/08/06/572064/Kasus-Rabies-di-Jembrana-Capai...html",
+        title="Kasus Rabies di Jembrana Capai 54, Desa Diminta Intensifkan Pendataan HPR",
+        ai_category="case_event",
+        analyst=dict(category="case_event", admiralty=("B", 2), disease="rabies",
+                     location="51.01", fact=dict(
+                         case_count=1, death_count=1, trend="spreading",
+                         event_date="2026-08-06",
+                         fact_text=("Hingga awal Agustus 2026 tercatat 54 kasus rabies "
+                                    "positif pada HPR di lima kecamatan Kabupaten Jembrana; "
+                                    "satu warga meninggal suspek rabies."))),
+    ),
+    _real(
+        key="K-05B", source="bali-post", stage="attached", attach_to="K-05",
+        db_id="ab307533-791a-40d1-92c9-1b1aa9e7f878",
+        published="2026-11-02T18:54:28+00:00",
+        url="https://balipost.com/news/2026/11/02/593914/Kasus-Rabies-Jembrana-Turun,dari...html",
+        title="Kasus Rabies Jembrana Turun, dari 116 Jadi 88",
+        ai_category="case_event",
+        analyst=dict(category="case_event", admiralty=("B", 2), disease="rabies",
+                     location="51.01", fact=dict(
+                         case_count=2, death_count=None, trend="increasing",
+                         event_date="2026-11-02",
+                         fact_text=("Sepanjang 2026 tercatat 88 kasus rabies positif pada "
+                                    "HPR di Kabupaten Jembrana (naik dari 54 pada Agustus); "
+                                    "dua warga Desa Melaya digigit anjing yang positif rabies."))),
+    ),
+    # ---- K-03 (UAT 03): sinyal DBD Kota Pekanbaru Perlu Ditinjau; angka
+    # resmi Dinas Kesehatan dikutip jelas -> kunci: Tervalidasi.
+    _real(
+        key="K-03", source="media-indonesia", stage="signal",
+        db_id="51736a56-c4b1-478c-8251-85ac18c649bc",
+        published="2026-08-13T12:42:23+00:00",
+        url=("https://mediaindonesia.com/nusantara/921565/"
+             "534-kasus-dbd-di-pekanbaru-hingga-juli-satu-orang-meninggal-dunia"),
+        title="534 Kasus DBD di Pekanbaru hingga Juli, Satu Orang Meninggal Dunia",
         ai_category="case_event",
         analyst=dict(category="case_event", admiralty=("B", 2), disease="demam-berdarah-dengue",
-                     location="32.73", fact=dict(case_count=40, death_count=None, trend="increasing")),
-    ),
-    _a(
-        key="K-05B", source="uat-dinkes", days_ago=3, stage="merged",
-        title="Dinkes Kota Bandung: kasus DBD bertambah menjadi 52",
-        content=(
-            "BANDUNG - Dinas Kesehatan Kota Bandung mencatat 52 kasus demam "
-            "berdarah dengue hingga pekan ini, bertambah dari laporan "
-            "sebelumnya. Pemeriksaan jentik diperluas ke seluruh kelurahan."
-        ),
-        ai_category="case_event",
-        analyst=dict(category="case_event", admiralty=("A", 2), disease="demam-berdarah-dengue",
-                     location="32.73", fact=dict(case_count=52, death_count=None, trend="increasing")),
-    ),
-    # ---- K-03 (UAT 03): sinyal Perlu Ditinjau, bukti kuat -> kunci: Tervalidasi
-    _a(
-        key="K-03", source="uat-dinkes", days_ago=3, stage="signal",
-        title="Tiga kasus difteri di Kabupaten Garut, satu anak meninggal",
-        content=(
-            "GARUT - Dinas Kesehatan Kabupaten Garut mengonfirmasi 3 kasus "
-            "difteri pada anak usia sekolah, satu di antaranya meninggal "
-            "dunia. Penyelidikan epidemiologi dan pemberian profilaksis kepada "
-            "kontak erat sedang dilakukan."
-        ),
-        ai_category="case_event",
-        analyst=dict(category="case_event", admiralty=("A", 1), disease="difteri",
-                     location="32.05", fact=dict(case_count=3, death_count=1, trend="new_occurrence")),
+                     location="14.71", fact=dict(case_count=534, death_count=1, trend="increasing",
+                                                 event_date="2026-08-13")),
     ),
     # ---- K-01 (UAT 01): sinyal Perlu Ditinjau yang harus ditemukan peserta
     _a(
@@ -301,19 +362,18 @@ ARTICLES = (
         analyst=dict(category="case_event", admiralty=("C", 3), disease="chikungunya",
                      location="32.76", fact=dict(case_count=5, death_count=None, trend="unknown")),
     ),
-    # ---- K-02 (UAT 02): sinyal tervalidasi, ditelusuri ke artikel sumber;
-    # LT-07: sinyal tervalidasi latar
-    _a(
-        key="K-02", source="uat-kabar", days_ago=4, stage="signal_validated",
-        title="Kasus campak di Kota Makassar meningkat jadi 37 kasus",
-        content=(
-            "MAKASSAR - Dinas Kesehatan Kota Makassar mencatat 37 kasus campak "
-            "pada anak, meningkat dibanding bulan lalu. Sebagian besar kasus "
-            "belum mendapat imunisasi lengkap. Imunisasi kejar disiapkan."
-        ),
+    # ---- K-02 (UAT 02): sinyal DBD Jakarta Barat tervalidasi, ditelusuri ke
+    # artikel sumber; jumlah kematian tidak disebut artikel ("Belum tersedia").
+    _real(
+        key="K-02", source="antara", stage="signal_validated",
+        db_id="df7684aa-b240-449c-9d69-9249d58ae10b",
+        published="2026-07-31T14:07:05+00:00",
+        url="https://antaranews.com/berita/5674955/jakbar-catat-1538-kasus-dbd-hingga-juli-2026",
+        title="Jakbar catat 1.538 kasus DBD hingga Juli 2026",
         ai_category="case_event",
-        analyst=dict(category="case_event", admiralty=("B", 2), disease="campak",
-                     location="73.71", fact=dict(case_count=37, death_count=None, trend="increasing")),
+        analyst=dict(category="case_event", admiralty=("B", 2), disease="demam-berdarah-dengue",
+                     location="31.73", fact=dict(case_count=1538, death_count=None, trend="unknown",
+                                                 event_date="2026-07-30")),
     ),
     _a(
         key="LT-07", source="uat-warta", days_ago=3, stage="signal_validated",
@@ -328,23 +388,21 @@ ARTICLES = (
                      location="32.03", fact=dict(case_count=18, death_count=None, trend="unknown")),
     ),
     # ---- K-04 (UAT 04): assessment selesai, rekomendasi BELUM diterapkan.
-    # Ancaman tinggi (rabies + kematian, aturan langsung-tinggi) tetapi
-    # keyakinan rendah (forum warga, belum ada keterangan resmi).
-    _a(
-        key="K-04", source="uat-forum", days_ago=2, stage="assessed",
+    # Satu anak meninggal suspek rabies di Kabupaten Buleleng (belum ada
+    # konfirmasi laboratorium); satu media lokal yang mengutip Kepala Dinas
+    # Kesehatan -> ancaman Tinggi, keyakinan Sedang -> Perlu verifikasi.
+    _real(
+        key="K-04", source="bali-post", stage="assessed",
         apply_recommendation=False,
-        scores=threat(completeness=0.4, consistency=0.4),
-        title="Warga Manggarai Barat meninggal, diduga rabies setelah digigit anjing",
-        content=(
-            "LABUAN BAJO - Seorang warga Kabupaten Manggarai Barat meninggal "
-            "dunia, diduga akibat rabies setelah digigit anjing dua pekan lalu. "
-            "Keluarga menyebut korban sempat demam dan takut air. Ini kematian "
-            "pertama yang diduga rabies di desa tersebut tahun ini. Belum ada "
-            "keterangan resmi dari puskesmas maupun dinas kesehatan setempat."
-        ),
+        scores=threat(completeness=0.6, consistency=0.6),
+        db_id="884e19c3-ac60-4062-81bd-579a0de26a8d",
+        published="2026-08-09T19:27:54+00:00",
+        url="https://balipost.com/news/2026/08/09/572673/Bocah-7-Tahun-di-Bubunan...html",
+        title="Bocah 7 Tahun di Bubunan Meninggal Diduga Suspek Rabies",
         ai_category="case_event",
-        analyst=dict(category="case_event", admiralty=("D", 4), disease="rabies",
-                     location="53.15", fact=dict(case_count=1, death_count=1, trend="new_occurrence")),
+        analyst=dict(category="case_event", admiralty=("B", 3), disease="rabies",
+                     location="51.08", fact=dict(case_count=1, death_count=1, trend="new_occurrence",
+                                                 event_date="2026-08-07")),
     ),
     # ---- LT-08: assessment ancaman tinggi diterapkan, menunggu penerbitan PD
     _a(
@@ -460,18 +518,88 @@ INCOMING_ARTICLES = (
 )
 
 
+# --------------------------------------------------------------------------
+# Isi artikel nyata (berkas lokal, tidak ikut git)
+# --------------------------------------------------------------------------
+REAL_FILE_ENV = "MEDINTEL_UAT_REAL_FILE"
+MASK_FILE_ENV = "MEDINTEL_UAT_MASK_FILE"
+
+
+def _uat_data_dir() -> Path:
+    return Path(settings.BASE_DIR) / "uat" / "data"
+
+
+def real_file_path() -> Path:
+    return Path(os.environ.get(REAL_FILE_ENV) or _uat_data_dir() / "artikel_nyata.json")
+
+
+def mask_file_path() -> Path:
+    return Path(os.environ.get(MASK_FILE_ENV) or _uat_data_dir() / "samaran.json")
+
+
+def real_specs():
+    return [spec for spec in ARTICLES if spec.get("real")]
+
+
+def content_digest(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+_REAL_CACHE: dict = {}
+
+
+def load_real_contents() -> dict:
+    """{db_id: isi artikel tersamar} dari berkas lokal hasil uat_export_real."""
+    path = real_file_path()
+    try:
+        stamp = path.stat().st_mtime_ns
+    except FileNotFoundError as exc:
+        raise ImproperlyConfigured(
+            f"Isi artikel nyata kasus K belum ada ({path}). Jalankan dulu "
+            "`python manage.py uat_export_real` di komputer yang memegang "
+            "database penelitian."
+        ) from exc
+    cached = _REAL_CACHE.get(str(path))
+    if cached and cached[0] == stamp:
+        return cached[1]
+    data = json.loads(path.read_text(encoding="utf-8"))
+    contents = {}
+    for spec in real_specs():
+        item = data.get("articles", {}).get(spec["db_id"])
+        if not item or not item.get("content"):
+            raise ImproperlyConfigured(
+                f"{path} tidak memuat artikel {spec['key']} ({spec['db_id']}). "
+                "Jalankan ulang `python manage.py uat_export_real`."
+            )
+        contents[spec["db_id"]] = item["content"]
+    _REAL_CACHE[str(path)] = (stamp, contents)
+    return contents
+
+
 def article_content(spec) -> str:
+    if spec.get("real"):
+        return load_real_contents()[spec["db_id"]]
     return f"{spec['content']}\n\n{SIM_NOTE}"
 
 
 def published_at_for(spec, *, now=None, anchor=None):
-    """Waktu terbit = (D0 - days_ago) pukul `hour` waktu lokal."""
+    """Artikel nyata: waktu terbit asli. Simulasi: (D0 - days_ago) pukul
+    `hour` waktu lokal."""
     tz = timezone.get_current_timezone()
+    if spec.get("published"):
+        value = datetime.fromisoformat(spec["published"])
+        if timezone.is_naive(value):
+            value = timezone.make_aware(value, tz)
+        return value
     if anchor is None:
         now = now or timezone.now()
         anchor = timezone.localtime(now, tz).date()
     day = anchor - timedelta(days=spec["days_ago"])
     return timezone.make_aware(datetime.combine(day, time(spec.get("hour", 8), 0)), tz)
+
+
+def published_date(spec, anchor):
+    return timezone.localtime(published_at_for(spec, anchor=anchor)).date()
 
 
 def article_by_key(key):

@@ -188,3 +188,24 @@ class QualityEvaluationTests(TestCase):
         )
         blockers = completion_blockers(evaluation)
         self.assertEqual(len(blockers), 3)
+
+
+class TechnicalPerformancePageTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        from django.contrib.auth.models import Group
+
+        user = get_user_model().objects.create_user("viewer_kt", password="x")
+        user.groups.add(Group.objects.get_or_create(name="Viewer")[0])
+        self.client.force_login(user)
+
+    def test_page_and_csv(self):
+        from django.urls import reverse
+
+        url = reverse("dashboard:technical-performance")
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Kinerja Teknis")
+        csv_response = self.client.get(url + "?format=csv")
+        self.assertEqual(csv_response.status_code, 200)
+        self.assertIn("text/csv", csv_response["Content-Type"])
