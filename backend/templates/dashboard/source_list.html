@@ -1,0 +1,356 @@
+{% extends "base.html" %}
+{% load role_tags %}
+
+{% block title %}
+Sumber OSINT | Episteme-ID OSINT
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header d-print-none mb-3">
+    <div class="row align-items-center">
+        <div class="col">
+            <div class="page-pretitle">
+                Pengumpulan dan Pengolahan
+            </div>
+
+            <h2 class="page-title">
+                Sumber OSINT
+            </h2>
+
+            <div class="text-secondary mt-1">
+                Pengelolaan media online berbasis artikel,
+                situs resmi instansi, dan kesiapan sumber untuk crawling.
+            </div>
+        </div>
+
+        {% if pending_verification_count and request.user|has_role:"Admin" %}
+            <div class="col-auto">
+                <a href="{% url 'dashboard:source-verification-queue' %}" class="btn btn-outline-warning btn-sm">
+                    {{ pending_verification_count }} sumber menunggu verifikasi
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+
+<div class="row row-deck row-cards mb-3">
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="card">
+            <div class="card-body medintel-stat-card">
+                <div class="medintel-stat-icon bg-blue-lt text-blue"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"></path><path d="M3.6 9h16.8"></path><path d="M3.6 15h16.8"></path><path d="M11.5 3a17 17 0 0 0 0 18"></path><path d="M12.5 3a17 17 0 0 1 0 18"></path></svg></div>
+                <div class="medintel-stat-body">
+                    <div class="text-secondary">Total Sumber</div>
+                    <div class="h1 mb-0">{{ summary.total|default:0 }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="card">
+            <div class="card-body medintel-stat-card">
+                <div class="medintel-stat-icon bg-primary-lt text-primary"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"></path><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"></path></svg></div>
+                <div class="medintel-stat-body">
+                    <div class="text-secondary">Sumber Aktif</div>
+                    <div class="h1 text-primary mb-0">{{ summary.active|default:0 }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="card">
+            <div class="card-body medintel-stat-card">
+                <div class="medintel-stat-icon bg-success-lt text-success"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3"></path><path d="M9 12l2 2l4 -4"></path></svg></div>
+                <div class="medintel-stat-body">
+                    <div class="text-secondary">Terverifikasi</div>
+                    <div class="h1 text-success mb-0">{{ summary.verified|default:0 }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="card">
+            <div class="card-body medintel-stat-card">
+                <div class="medintel-stat-icon bg-azure-lt text-azure"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5l10 -10"></path></svg></div>
+                <div class="medintel-stat-body">
+                    <div class="text-secondary">Siap Crawling</div>
+                    <div class="h1 text-azure mb-0">{{ summary.crawl_ready|default:0 }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="card">
+            <div class="card-body medintel-stat-card">
+                <div class="medintel-stat-icon bg-teal-lt text-teal"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"></path><path d="M17.657 16.657l-4.243 4.243a2 2 0 0 1 -2.827 0l-4.244 -4.243a8 8 0 1 1 11.314 0z"></path></svg></div>
+                <div class="medintel-stat-body">
+                    <div class="text-secondary">Sumber Indonesia</div>
+                    <div class="h1 text-teal mb-0">{{ summary.indonesia|default:0 }}</div>
+                    <div class="text-secondary small">{{ summary.indonesia_crawl_ready|default:0 }} siap crawling</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+
+<div class="card">
+
+    <div class="card-header">
+        <div>
+            <h3 class="card-title">
+                Daftar Sumber
+            </h3>
+
+            <div class="text-secondary small">
+                Kesiapan tiap sumber untuk crawling. URL awal dan pola URL
+                ada di halaman detail.
+            </div>
+        </div>
+
+        <div class="card-actions">
+            {% if request.user|has_role:"Admin" %}
+                <a
+                    href="{% url 'dashboard:source-create' %}"
+                    class="btn btn-primary"
+                >
+                    Tambah Sumber
+                </a>
+            {% endif %}
+        </div>
+    </div>
+
+
+    <div class="card-body border-bottom">
+
+        <form method="get">
+            <div class="row g-2">
+
+                <div class="col-md-4">
+                    <input
+                        type="search"
+                        name="q"
+                        value="{{ search_query }}"
+                        class="form-control"
+                        placeholder="Cari nama, kode, atau domain"
+                    >
+                </div>
+
+                <div class="col-md-2">
+                    <select
+                        name="origin"
+                        class="form-select"
+                    >
+                        <option value="">
+                            Semua asal
+                        </option>
+
+                        {% for value, label in origin_choices %}
+                            <option
+                                value="{{ value }}"
+                                {% if selected_origin == value %}
+                                    selected
+                                {% endif %}
+                            >
+                                {{ label }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <select
+                        name="source_type"
+                        class="form-select"
+                    >
+                        <option value="">
+                            Semua jenis sumber
+                        </option>
+
+                        {% for value, label in source_types %}
+                            <option
+                                value="{{ value }}"
+                                {% if selected_source_type == value %}
+                                    selected
+                                {% endif %}
+                            >
+                                {{ label }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <select
+                        name="status"
+                        class="form-select"
+                    >
+                        <option value="">
+                            Semua status
+                        </option>
+
+                        <option
+                            value="active"
+                            {% if selected_status == "active" %}
+                                selected
+                            {% endif %}
+                        >
+                            Aktif
+                        </option>
+
+                        <option
+                            value="verified"
+                            {% if selected_status == "verified" %}
+                                selected
+                            {% endif %}
+                        >
+                            Terverifikasi
+                        </option>
+
+                        <option
+                            value="crawl_ready"
+                            {% if selected_status == "crawl_ready" %}
+                                selected
+                            {% endif %}
+                        >
+                            Siap crawling
+                        </option>
+
+                        <option
+                            value="not_ready"
+                            {% if selected_status == "not_ready" %}
+                                selected
+                            {% endif %}
+                        >
+                            Belum siap crawling
+                        </option>
+
+                        <option
+                            value="inactive"
+                            {% if selected_status == "inactive" %}
+                                selected
+                            {% endif %}
+                        >
+                            Tidak aktif
+                        </option>
+                    </select>
+                </div>
+
+                <div class="col-md-2 d-flex gap-2">
+                    <button
+                        type="submit"
+                        class="btn btn-primary flex-fill"
+                    >
+                        Terapkan
+                    </button>
+
+                    <a
+                        href="{% url 'dashboard:source-list' %}"
+                        class="btn btn-outline-secondary"
+                    >
+                        Reset
+                    </a>
+                </div>
+
+            </div>
+        </form>
+
+    </div>
+
+
+    <div class="table-responsive medintel-article-list" style="max-height: 65vh;">
+        <table class="table table-vcenter card-table">
+
+            <thead>
+                <tr>
+                    <th>Sumber</th>
+                    <th>Jenis</th>
+                    <th>Kesiapan crawling</th>
+                    <th>Status</th>
+                    <th>Terakhir crawling</th>
+                    <th></th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for source in sources %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'dashboard:source-detail' source.id %}" class="fw-semibold text-reset">{{ source.name }}</a>
+                            <div class="text-secondary small">{{ source.domain }}</div>
+                        </td>
+                        <td class="small">{{ source.get_source_type_display }}</td>
+                        <td>
+                            {% if source.crawl_readiness.is_ready %}
+                                <span class="badge bg-success-lt">Siap</span>
+                                <span class="small text-secondary ms-1">{{ source.active_seed_count }} URL awal</span>
+                            {% else %}
+                                <span class="badge bg-warning-lt">Belum siap</span>
+                                <div class="small text-secondary mt-1">{{ source.crawl_readiness.errors.0 }}{% if source.crawl_readiness.errors|length > 1 %} <span class="text-muted">(+{{ source.crawl_readiness.errors|length|add:"-1" }} lainnya)</span>{% endif %}</div>
+                            {% endif %}
+                        </td>
+                        <td class="small text-nowrap">
+                            <span class="{% if source.is_active %}text-success{% else %}text-secondary{% endif %}">{% if source.is_active %}&#10003;{% else %}&#10007;{% endif %} Aktif</span><br>
+                            <span class="{% if source.is_verified %}text-success{% else %}text-secondary{% endif %}">{% if source.is_verified %}&#10003;{% else %}&#10007;{% endif %} Terverifikasi</span><br>
+                            <span class="{% if source.crawl_enabled %}text-success{% else %}text-secondary{% endif %}">{% if source.crawl_enabled %}&#10003;{% else %}&#10007;{% endif %} Crawler</span>
+                        </td>
+                        <td class="text-nowrap small">
+                            {% if source.last_crawled_at %}{{ source.last_crawled_at|date:"d M Y H:i" }}{% else %}<span class="text-secondary">Belum pernah</span>{% endif %}
+                        </td>
+                        <td class="text-end text-nowrap">
+                            {% if request.user|has_role:"Admin" %}
+                                <form method="post" action="{% url 'dashboard:source-toggle-crawling' source.id %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                    {% if source.is_active and source.is_verified and source.crawl_enabled %}
+                                        <input type="hidden" name="enable" value="0">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary" title="Berhenti memakai sumber ini untuk crawling">Hentikan</button>
+                                    {% else %}
+                                        <input type="hidden" name="enable" value="1">
+                                        <button type="submit" class="btn btn-sm btn-outline-success" title="Tandai aktif, terverifikasi, dan ikut crawling">Pakai</button>
+                                    {% endif %}
+                                </form>
+                            {% endif %}
+                            <a href="{% url 'dashboard:source-detail' source.id %}" class="btn btn-sm btn-outline-primary">Detail</a>
+                            <a href="{{ source.base_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-ghost-secondary" title="Buka situs">&#8599;</a>
+                        </td>
+                    </tr>
+
+                {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center text-secondary py-5">
+                            Tidak ada sumber yang sesuai dengan filter.
+                        </td>
+                    </tr>
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+    </div>
+
+    {% if sources.paginator.num_pages > 1 %}
+        <div class="card-footer d-flex align-items-center">
+            <div class="text-secondary">Halaman {{ sources.number }} dari {{ sources.paginator.num_pages }} ({{ sources.paginator.count }} sumber)</div>
+            <ul class="pagination m-0 ms-auto">
+                {% if sources.has_previous %}
+                    <li class="page-item"><a class="page-link" href="?page={{ sources.previous_page_number }}&q={{ search_query }}&source_type={{ selected_source_type }}&origin={{ selected_origin }}&status={{ selected_status }}">Sebelumnya</a></li>
+                {% endif %}
+                {% if sources.has_next %}
+                    <li class="page-item"><a class="page-link" href="?page={{ sources.next_page_number }}&q={{ search_query }}&source_type={{ selected_source_type }}&origin={{ selected_origin }}&status={{ selected_status }}">Berikutnya</a></li>
+                {% endif %}
+            </ul>
+        </div>
+    {% endif %}
+
+</div>
+
+{% endblock %}

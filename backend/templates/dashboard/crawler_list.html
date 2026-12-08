@@ -1,0 +1,1109 @@
+{% extends "base.html" %}
+{% load static %}
+{# Pesan ditampilkan di dalam halaman ini, bukan oleh base.html. #}
+{% block messages %}{% endblock %}
+
+{% block title %}Pengumpulan Artikel | Episteme-ID OSINT{% endblock %}
+
+{% block content %}
+<div class="page-header d-print-none mb-3">
+    <div class="row align-items-center">
+        <div class="col">
+            <div class="page-pretitle">Pengumpulan OSINT</div>
+            <h2 class="page-title">Pengumpulan Artikel</h2>
+            <div class="text-secondary mt-1">
+                Jalankan satu Koleksi Terpadu. Sistem memilih RSS resmi sebagai kanal utama,
+                HTML sebagai kanal cadangan, dan Google News sebagai penemuan tambahan.
+            </div>
+        </div>
+        <div class="col-auto ms-auto d-flex gap-2">
+            <a class="btn btn-primary" href="{% url 'dashboard:crawler-schedule-workspace' %}">Penjadwalan dan Worker</a>
+            <a class="btn btn-outline-secondary" href="{% url 'dashboard:google-news-discovery-settings' %}">
+                Pengaturan Google News
+            </a>
+        </div>
+    </div>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert {% if message.tags == 'success' %}alert-success{% elif message.tags == 'error' %}alert-danger{% elif message.tags == 'warning' %}alert-warning{% else %}alert-info{% endif %} alert-dismissible" role="alert">
+            <div>{{ message }}</div>
+            <a class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></a>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<div class="text-secondary small mb-2">Akumulasi seluruh proses koleksi sejak awal.</div>
+<div class="row row-deck row-cards mb-3">
+    <div class="col-sm-6 col-xl">
+        <div class="card"><div class="card-body medintel-stat-card">
+            <div class="medintel-stat-icon bg-blue-lt text-blue"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l11 0"></path><path d="M9 12l11 0"></path><path d="M9 18l11 0"></path><path d="M5 6l0 .01"></path><path d="M5 12l0 .01"></path><path d="M5 18l0 .01"></path></svg></div>
+            <div class="medintel-stat-body">
+                <div class="text-secondary">Proses kanal</div>
+                <div class="h1 mb-0" id="summary-total-jobs">{{ summary.total_jobs|default:0 }}</div>
+            </div>
+        </div></div>
+    </div>
+    <div class="col-sm-6 col-xl">
+        <div class="card"><div class="card-body medintel-stat-card">
+            <div class="medintel-stat-icon bg-primary-lt text-primary"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"></path><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"></path></svg></div>
+            <div class="medintel-stat-body">
+                <div class="text-secondary">Proses berjalan</div>
+                <div class="h1 text-primary mb-0" id="summary-running-jobs">{{ summary.running_jobs|default:0 }}</div>
+            </div>
+        </div></div>
+    </div>
+    <div class="col-sm-6 col-xl">
+        <div class="card"><div class="card-body medintel-stat-card">
+            <div class="medintel-stat-body">
+                <div class="text-secondary">Proses antre</div>
+                <div class="h1 mb-0" id="summary-queued-jobs">{{ summary.queued_jobs|default:0 }}</div>
+            </div>
+        </div></div>
+    </div>
+    <div class="col-sm-6 col-xl">
+        <div class="card"><div class="card-body medintel-stat-card">
+            <div class="medintel-stat-icon bg-success-lt text-success"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"></path><path d="M5 8V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"></path><path d="M12 11v4"></path><path d="M10 13h4"></path></svg></div>
+            <div class="medintel-stat-body">
+                <div class="text-secondary">Artikel tersimpan</div>
+                <div class="h1 text-success mb-0" id="summary-total-created">{{ summary.total_created|default:0 }}</div>
+            </div>
+        </div></div>
+    </div>
+    <div class="col-sm-6 col-xl">
+        <div class="card"><div class="card-body medintel-stat-card">
+            <div class="medintel-stat-icon bg-warning-lt text-warning"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3"></path><path d="M10 10l4 4m0 -4l-4 4"></path></svg></div>
+            <div class="medintel-stat-body">
+                <div class="text-secondary">URL ditolak filter</div>
+                <div class="h1 text-warning mb-0" id="summary-total-rejected">{{ summary.total_rejected|default:0 }}</div>
+            </div>
+        </div></div>
+    </div>
+    <div class="col-sm-6 col-xl">
+        <div class="card"><div class="card-body medintel-stat-card">
+            <div class="medintel-stat-icon bg-danger-lt text-danger"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"></path><path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z"></path><path d="M12 16h.01"></path></svg></div>
+            <div class="medintel-stat-body">
+                <div class="text-secondary">URL gagal diambil</div>
+                <div class="h1 text-danger mb-0" id="summary-total-failed">{{ summary.total_failed|default:0 }}</div>
+            </div>
+        </div></div>
+    </div>
+</div>
+
+{% load role_tags %}
+{% if request.user|has_role:"Admin,Analyst" %}
+<div class="card mb-3 border-primary">
+    <div class="card-header">
+        <div>
+            <div class="text-primary text-uppercase small fw-semibold">Alur operasional utama</div>
+            <h3 class="card-title mt-1">Jalankan Koleksi Terpadu</h3>
+            <div class="text-secondary small">
+                Satu sesi, satu nomor audit, dan satu ringkasan untuk seluruh kanal yang dijalankan.
+            </div>
+        </div>
+    </div>
+    <form method="post" action="{% url 'dashboard:crawler-unified-run' %}" id="unified-collection-form">
+        {% csrf_token %}
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-12">
+                    <label class="form-label" for="unified-requirement">Kebutuhan intelijen <span class="text-secondary">(opsional)</span></label>
+                    <select class="form-select" id="unified-requirement" name="requirement_id">
+                        <option value="">Koleksi rutin tanpa kebutuhan khusus</option>
+                        {% for requirement in active_intelligence_requirements %}
+                            <option value="{{ requirement.id }}" {% if selected_intelligence_requirement == requirement.id|stringformat:"s" %}selected{% endif %}>{{ requirement.code|upper }} — {{ requirement.title }}</option>
+                        {% endfor %}
+                    </select>
+                    <div class="form-hint">Jika dipilih, sesi dan artikel tervalidasi dapat ditelusuri sebagai bukti untuk kebutuhan tersebut.</div>
+                </div>
+                <div class="col-lg-5">
+                    <label class="form-label" for="unified-source">Cakupan sumber</label>
+                    <select class="form-select" id="unified-source" name="source" required>
+                        {% if unified_source_rows %}
+                            <option value="all">Semua sumber siap ({{ unified_source_rows|length }})</option>
+                            <option value="all_indonesia">Semua sumber Indonesia siap ({{ unified_indonesia_count }})</option>
+                        {% else %}
+                            <option value="">Belum ada sumber siap</option>
+                        {% endif %}
+                        {% for row in unified_source_rows %}
+                            <option value="{{ row.source.code }}" data-max-articles="{{ row.source.max_articles_per_run }}">
+                                {{ row.source.name }} · {% if row.rss_ready %}RSS utama{% else %}HTML cadangan{% endif %}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-lg-3">
+                    <label class="form-label" for="unified-limit">Maks. artikel diproses</label>
+                    <input class="form-control" id="unified-limit" name="limit" type="number" min="1" max="1000" placeholder="Kosong = ikuti konfigurasi sumber" aria-describedby="unified-limit-hint">
+                    <div class="form-hint" id="unified-limit-hint">Berlaku untuk setiap proses sumber–kanal.</div>
+                </div>
+                <div class="col-lg-2">
+                    <label class="form-label">Penemuan tambahan</label>
+                    <label class="form-check form-switch mt-2">
+                        <input class="form-check-input" type="checkbox" name="include_google_news" value="1" checked {% if not ready_google_news_sources %}disabled{% endif %}>
+                        <span class="form-check-label">Google News</span>
+                    </label>
+                </div>
+                <div class="col-lg-2 d-flex align-items-end">
+                    <button class="btn btn-primary w-100" type="submit" id="unified-collection-submit" {% if not unified_source_rows %}disabled{% endif %}>
+                        Jalankan Koleksi
+                    </button>
+                </div>
+            </div>
+
+            <div class="row g-3 mt-1">
+                <div class="col-md-4">
+                    <div class="border rounded p-3 h-100">
+                        <div class="text-secondary small">Prioritas kanal</div>
+                        <div class="fw-semibold">{{ unified_rss_primary_count }} sumber melalui RSS resmi</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="border rounded p-3 h-100">
+                        <div class="text-secondary small">Kanal cadangan otomatis</div>
+                        <div class="fw-semibold">{{ unified_html_fallback_count }} sumber melalui HTML</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="border rounded p-3 h-100">
+                        <div class="text-secondary small">Sumber penemuan diizinkan</div>
+                        <div class="fw-semibold">{{ ready_google_news_sources|length }} sumber menerima hasil Google News</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-3">
+                <button class="btn btn-sm btn-ghost-secondary px-0" type="button" data-bs-toggle="collapse" data-bs-target="#unified-advanced-settings" aria-expanded="false">
+                    Pengaturan lanjutan
+                </button>
+                <div class="collapse" id="unified-advanced-settings">
+                    <div class="row g-3 mt-1">
+                        <div class="col-md-4">
+                            <label class="form-label" for="unified-candidate-limit">Maks. kandidat diperiksa</label>
+                            <input class="form-control" id="unified-candidate-limit" name="candidate_limit" type="number" min="1" max="1000" placeholder="Kosong = default {{ crawler_candidate_limit_default }}" aria-describedby="unified-candidate-limit-hint">
+                            <div class="form-hint" id="unified-candidate-limit-hint">Berlaku untuk setiap proses sumber–kanal; bukan target artikel baru.</div>
+                        </div>
+                        <div class="col-md-8 d-flex align-items-end">
+                            <label class="form-check">
+                                <input class="form-check-input" type="checkbox" name="html_deep_scan" value="1">
+                                <span class="form-check-label">Jalankan pemindaian mendalam HTML pada {{ unified_html_deep_scan_count }} sumber yang sudah memiliki RSS</span>
+                                <span class="form-check-description">Gunakan untuk audit kelengkapan berkala, bukan setiap koleksi rutin.</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="alert alert-danger mt-3 mb-0 d-none" role="alert" id="unified-collection-error"></div>
+        </div>
+    </form>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header">
+        <div>
+            <h3 class="card-title">Alat Manual dan Diagnostik Kanal</h3>
+            <div class="text-secondary small">Gunakan hanya untuk menguji satu kanal atau menelusuri masalah konfigurasi sumber.</div>
+        </div>
+        <div class="card-actions">
+            <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#manual-channel-tools" aria-expanded="false">Buka alat manual</button>
+        </div>
+    </div>
+    <div class="collapse" id="manual-channel-tools">
+        <div class="card-body bg-light-lt">
+<div class="card mb-3">
+    <div class="card-header">
+        <div>
+            <h3 class="card-title">Jalankan Crawler HTML · Diagnostik</h3>
+            <div class="text-secondary small">
+                Kanal HTML memakai seed halaman daftar atau URL artikel langsung.
+            </div>
+        </div>
+        <div class="card-actions">
+            <button
+                class="btn btn-outline-secondary btn-sm"
+                type="button"
+                data-bs-toggle="collapse"
+                data-bs-target="#crawler-run-panel"
+                aria-expanded="false"
+            >
+                Buka/Tutup
+            </button>
+        </div>
+    </div>
+    <div class="collapse" id="crawler-run-panel">
+    <form method="post" action="{% url 'dashboard:crawler-run' %}" id="crawler-run-form">
+        {% csrf_token %}
+        <input type="hidden" name="channel" value="html">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-5">
+                    <label class="form-label" for="crawler-source">Sumber</label>
+                    <select class="form-select" id="crawler-source" name="source" required>
+                        <option value="">Pilih sumber</option>
+                        {% if ready_sources %}
+                            <option value="all">Semua sumber siap ({{ ready_sources|length }})</option>
+                            <option value="all_indonesia">Semua sumber Indonesia siap ({{ ready_indonesia_count }})</option>
+                        {% endif %}
+                        {% for source in ready_sources %}
+                            <option value="{{ source.code }}" data-max-articles="{{ source.max_articles_per_run }}">{{ source.name }} ({{ source.code }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="crawler-limit">Maks. artikel diproses</label>
+                    <input class="form-control" id="crawler-limit" name="limit" type="number" min="1" max="1000" placeholder="Kosong = ikuti konfigurasi sumber" aria-describedby="crawler-limit-hint">
+                    <div class="form-hint" id="crawler-limit-hint">Pilih sumber untuk melihat batas efektif.</div>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="candidate-limit">Maks. kandidat diperiksa</label>
+                    <input class="form-control" id="candidate-limit" name="candidate_limit" type="number" min="1" max="1000" placeholder="Kosong = default {{ crawler_candidate_limit_default }}">
+                    <div class="form-hint">Kandidat dihitung sebelum penguraian konten penuh.</div>
+                </div>
+                <div class="col-md-1 d-flex align-items-end">
+                    <button class="btn btn-primary w-100" type="submit" id="crawler-run-submit" {% if not ready_sources %}disabled{% endif %}>
+                        Jalankan
+                    </button>
+                </div>
+            </div>
+            <div class="form-hint mt-2" id="crawler-run-hint">
+                Proses masuk antrean database. Worker mengeksekusinya meskipun
+                halaman ini ditutup; status diperbarui otomatis.
+            </div>
+            <div class="alert alert-danger mt-3 mb-0 d-none" role="alert" id="crawler-run-error"></div>
+            {% if not ready_sources %}
+                <div class="alert alert-warning mt-3 mb-0" role="alert">
+                    Belum ada sumber HTML berstatus Siap Crawling. Periksa konfigurasi pada menu Sumber OSINT.
+                </div>
+            {% endif %}
+        </div>
+    </form>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header">
+        <div>
+            <h3 class="card-title">Jalankan RSS Resmi · Diagnostik</h3>
+            <div class="text-secondary small">
+                RSS digunakan untuk menemukan artikel; domain sumber, pola URL,
+                deduplikasi, filter penyakit, dan penyimpanan tetap sama dengan HTML.
+            </div>
+        </div>
+        <div class="card-actions">
+            <button
+                class="btn btn-outline-secondary btn-sm"
+                type="button"
+                data-bs-toggle="collapse"
+                data-bs-target="#rss-run-panel"
+                aria-expanded="false"
+            >
+                Buka/Tutup
+            </button>
+        </div>
+    </div>
+    <div class="collapse" id="rss-run-panel">
+        <form method="post" action="{% url 'dashboard:crawler-run' %}" id="rss-crawler-run-form">
+            {% csrf_token %}
+            <input type="hidden" name="channel" value="rss">
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-5">
+                        <label class="form-label" for="rss-source">Sumber</label>
+                        <select class="form-select" id="rss-source" name="source" required>
+                            <option value="">Pilih sumber RSS</option>
+                            {% if ready_rss_sources %}
+                                <option value="all">Semua sumber RSS siap ({{ ready_rss_sources|length }})</option>
+                                <option value="all_indonesia">Semua RSS Indonesia siap ({{ ready_rss_indonesia_count }})</option>
+                        {% endif %}
+                        {% for source in ready_rss_sources %}
+                            <option value="{{ source.code }}" data-max-articles="{{ source.max_articles_per_run }}">{{ source.name }} ({{ source.code }})</option>
+                        {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="rss-limit">Maks. artikel diproses</label>
+                        <input class="form-control" id="rss-limit" name="limit" type="number" min="1" max="1000" placeholder="Kosong = ikuti konfigurasi sumber" aria-describedby="rss-limit-hint">
+                        <div class="form-hint" id="rss-limit-hint">Pilih sumber untuk melihat batas efektif.</div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="rss-candidate-limit">Maks. kandidat diperiksa</label>
+                        <input class="form-control" id="rss-candidate-limit" name="candidate_limit" type="number" min="1" max="1000" placeholder="Kosong = default {{ crawler_candidate_limit_default }}">
+                        <div class="form-hint">Entri RSS yang lolos pemeriksaan awal dihitung sebagai kandidat.</div>
+                    </div>
+                    <div class="col-md-1 d-flex align-items-end">
+                        <button class="btn btn-primary w-100" type="submit" id="rss-crawler-run-submit" {% if not ready_rss_sources %}disabled{% endif %}>
+                            Jalankan
+                        </button>
+                    </div>
+                </div>
+                <div class="form-hint mt-2">
+                    Satu sumber boleh memiliki kanal HTML dan RSS sekaligus.
+                    RSS resmi tercatat sebagai proses kanal terpisah.
+                </div>
+                <div class="alert alert-danger mt-3 mb-0 d-none" role="alert" id="rss-crawler-run-error"></div>
+                {% if not ready_rss_sources %}
+                    <div class="alert alert-warning mt-3 mb-0" role="alert">
+                        Belum ada sumber RSS siap. Tambahkan URL awal dengan jenis
+                        <strong>RSS/Atom Feed</strong> pada detail Sumber OSINT.
+                    </div>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header">
+        <div>
+            <h3 class="card-title">Jalankan Google News · Diagnostik</h3>
+            <div class="text-secondary small">
+                Penemuan tambahan berbasis Disease Master. Hanya URL penerbit
+                yang cocok dengan sumber terdaftar dan pola URL izinkan/tolak yang dapat diproses.
+            </div>
+        </div>
+        <div class="card-actions">
+            <button
+                class="btn btn-outline-secondary btn-sm"
+                type="button"
+                data-bs-toggle="collapse"
+                data-bs-target="#google-news-run-panel"
+                aria-expanded="false"
+            >
+                Buka/Tutup
+            </button>
+        </div>
+    </div>
+    <div class="collapse" id="google-news-run-panel">
+        <form method="post" action="{% url 'dashboard:crawler-run' %}" id="google-news-run-form">
+            {% csrf_token %}
+            <input type="hidden" name="channel" value="google_news">
+            <input type="hidden" name="source" value="global">
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Cakupan penemuan</label>
+                        <div class="form-control bg-light">
+                            Global · {{ ready_google_news_sources|length }} sumber diizinkan
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="google-news-limit">Maks. artikel diproses</label>
+                        <input class="form-control" id="google-news-limit" name="limit" type="number" min="1" max="1000" placeholder="Kosong = default {{ google_news_article_limit_default }}">
+                        <div class="form-hint">Batas untuk satu proses Google News lintas sumber.</div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="google-news-candidate-limit">Maks. kandidat diperiksa</label>
+                        <input class="form-control" id="google-news-candidate-limit" name="candidate_limit" type="number" min="1" max="1000" placeholder="Kosong = default {{ crawler_candidate_limit_default }}">
+                        <div class="form-hint">Entri diperiksa bergiliran dari seluruh batch penyakit.</div>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button class="btn btn-primary w-100" type="submit" id="google-news-run-submit" {% if not ready_google_news_sources %}disabled{% endif %}>
+                            Jalankan
+                        </button>
+                    </div>
+                </div>
+                <div class="form-hint mt-2">
+                    Tautan yang belum dapat diurai disimpan sebagai Metadata Saja;
+                    akses penerbit yang tertahan dicatat sebagai Pengambilan Terblokir.
+                    URL penerbit dibandingkan dengan seluruh sumber yang diizinkan setelah
+                    tautan Google News diuraikan. Umur maksimum entri:
+                    <strong>{{ google_news_max_age_days }} hari</strong> melalui kueri
+                    <code>when:{{ google_news_max_age_days }}d</code> dan validasi lokal.
+                    Kandidat dibagi bergiliran antarbatch. Cakupan saat ini:
+                    {{ google_news_scope.disease_count }} penyakit dalam
+                    {{ google_news_scope.batches|length }} batch otomatis.
+                    <a href="{% url 'dashboard:google-news-discovery-settings' %}">Lihat kebijakan dan daftar sumber diizinkan</a>.
+                </div>
+                <div class="alert alert-danger mt-3 mb-0 d-none" role="alert" id="google-news-run-error"></div>
+                {% if not ready_google_news_sources %}
+                    <div class="alert alert-warning mt-3 mb-0" role="alert">
+                        Belum ada sumber yang dapat menerima hasil penemuan.
+                        <a class="alert-link" href="{% url 'dashboard:google-news-discovery-settings' %}">Buka Pengaturan Google News</a>
+                        untuk memeriksa syarat whitelist.
+                    </div>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if active_workers %}
+<div class="alert alert-success d-flex align-items-center justify-content-between" role="alert">
+    <div><strong>Worker koleksi aktif.</strong> Job antrean diproses terpisah dari server web.</div>
+    <a class="btn btn-sm btn-outline-success" href="{% url 'dashboard:crawler-schedule-workspace' %}">Lihat worker dan jadwal</a>
+</div>
+{% else %}
+<div class="alert alert-warning d-flex align-items-center justify-content-between" role="alert">
+    <div><strong>Worker belum aktif.</strong> Job tetap tersimpan aman, tetapi berstatus Menunggu sampai worker dijalankan.</div>
+    <a class="btn btn-sm btn-outline-warning" href="{% url 'dashboard:crawler-schedule-workspace' %}">Cara menjalankan worker</a>
+</div>
+{% endif %}
+
+{% if recent_collection_sessions %}
+<div class="card mb-3">
+    <div class="card-header">
+        <div>
+            <h3 class="card-title">Sesi Koleksi Terpadu Terbaru</h3>
+            <div class="text-secondary small">Ringkasan gabungan; audit kandidat tetap tersedia pada setiap proses kanal.</div>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-vcenter card-table">
+            <thead><tr><th>Sesi</th><th>Cakupan</th><th>Kanal terencana</th><th>Status</th><th>Waktu</th><th></th></tr></thead>
+            <tbody>
+                {% for collection_session in recent_collection_sessions %}
+                <tr>
+                    <td class="fw-semibold">{{ collection_session.reference }}</td>
+                    <td>
+                        {% if collection_session.scope == "all" %}Semua sumber siap
+                        {% elif collection_session.scope == "all_indonesia" %}Semua sumber Indonesia siap
+                        {% else %}Satu sumber{% endif %}
+                        {% if collection_session.selected_source %}<div class="small text-secondary">{{ collection_session.selected_source.name }}</div>{% endif %}
+                    </td>
+                    <td>{{ collection_session.planned_job_count }} proses{% if collection_session.skipped_job_count %} · {{ collection_session.skipped_job_count }} dilewati{% endif %}</td>
+                    <td>
+                        {% if collection_session.status == "completed" %}<span class="badge bg-success-lt">Selesai</span>
+                        {% elif collection_session.status == "completed_with_errors" %}<span class="badge bg-warning-lt">Selesai dengan catatan</span>
+                        {% elif collection_session.status == "running" %}<span class="badge bg-blue-lt">Sedang berjalan</span>
+                        {% elif collection_session.status == "failed" %}<span class="badge bg-danger-lt">Gagal</span>
+                        {% else %}<span class="badge bg-secondary-lt">{{ collection_session.status_label }}</span>{% endif %}
+                    </td>
+                    <td class="text-nowrap">{{ collection_session.created_at|date:"d M Y H:i" }}</td>
+                    <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'dashboard:crawler-session-detail' collection_session.id %}">Ringkasan</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<div class="card mb-3">
+    <div class="card-header">
+        <h3 class="card-title">Tren Pengambilan Artikel (7 Hari)</h3>
+        <div class="card-actions">
+            <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#crawler-trend-panel" aria-expanded="false">
+                Tampilkan grafik
+            </button>
+        </div>
+    </div>
+    <div class="collapse" id="crawler-trend-panel">
+        <div class="card-body">
+            <canvas id="crawler-trend-chart" height="80"></canvas>
+        </div>
+    </div>
+</div>
+
+{{ trend_chart_data|json_script:"crawler-trend-data" }}
+
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h3 class="card-title">Riwayat Proses Koleksi</h3>
+            <div class="text-secondary small">HTML dan RSS resmi dijalankan per sumber; Google News dicatat sebagai satu proses penemuan lintas sumber.</div>
+        </div>
+    </div>
+    <div class="card-body border-bottom py-3">
+        <form method="get" class="row g-2">
+            <div class="col-md-5">
+                <select class="form-select" name="source">
+                    <option value="">Semua sumber</option>
+                    {% for source in filter_sources %}
+                        <option value="{{ source.code }}" {% if selected_source == source.code %}selected{% endif %}>{{ source.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <select class="form-select" name="status">
+                    <option value="">Semua status</option>
+                    {% for value, label in job_statuses %}
+                        <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button class="btn btn-outline-primary flex-fill" type="submit">Terapkan</button>
+                <a class="btn btn-outline-secondary" href="{% url 'dashboard:crawler-list' %}">Reset</a>
+            </div>
+        </form>
+    </div>
+    <div class="table-responsive medintel-article-list" style="max-height: 60vh;">
+        <table class="table table-vcenter table-sm card-table">
+            <thead>
+                <tr>
+                    <th>Waktu</th>
+                    <th>Sumber</th>
+                    <th>Kanal</th>
+                    <th>Status</th>
+                    <th class="text-center">Kandidat</th>
+                    <th class="text-center">Baru</th>
+                    <th class="text-center">Duplikat</th>
+                    <th class="text-center">Ditolak</th>
+                    <th class="text-center">Gagal</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody id="crawler-jobs-tbody">
+                {% for job in page_obj %}
+                    <tr
+                        data-job-id="{{ job.id }}"
+                        data-job-running="{% if job.status == 'running' or job.status == 'pending' or job.status == 'retry_waiting' %}1{% else %}0{% endif %}"
+                    >
+                        <td class="text-nowrap">
+                            <span class="js-started-at">{{ job.started_at|default:job.created_at|date:"d M Y H:i" }}</span>
+                            <span class="text-secondary small">· {{ job.get_trigger_type_display|default:job.trigger_type }}</span>
+                        </td>
+                        <td class="text-nowrap">
+                            {% if job.source %}
+                                <span class="fw-semibold">{{ job.source.name }}</span>
+                                <span class="text-secondary small">({{ job.source.code }})</span>
+                            {% else %}
+                                <span class="fw-semibold">Penemuan Lintas Sumber</span>
+                                <span class="text-secondary small">(global)</span>
+                            {% endif %}
+                            {% if job.session %}
+                                <div><a class="badge bg-indigo-lt mt-1" href="{% url 'dashboard:crawler-session-detail' job.session.id %}">{{ job.session.reference }}</a></div>
+                            {% endif %}
+                        </td>
+                        <td class="js-job-type">
+                            {% if job.job_type == "google_news" %}
+                                <span class="badge bg-purple-lt">Google News RSS</span>
+                            {% elif job.job_type == "rss" %}
+                                <span class="badge bg-azure-lt">RSS resmi</span>
+                            {% else %}
+                                <span class="badge bg-blue-lt">HTML</span>
+                            {% endif %}
+                        </td>
+                        <td class="js-status">
+                            {% if job.status == "completed" %}<span class="badge bg-success-lt">Selesai</span>
+                            {% elif job.status == "completed_with_errors" %}<span class="badge bg-warning-lt">Selesai dengan kesalahan</span>
+                            {% elif job.status == "running" %}<span class="badge bg-blue-lt">Sedang berjalan</span>
+                            {% elif job.status == "failed" %}<span class="badge bg-danger-lt">Gagal</span>
+                            {% elif job.status == "cancelled" %}<span class="badge bg-secondary-lt">Dibatalkan</span>
+                            {% elif job.status == "paused" %}<span class="badge bg-warning-lt">Dijeda</span>
+                            {% elif job.status == "retry_waiting" %}<span class="badge bg-orange-lt">Menunggu percobaan ulang</span>
+                            {% else %}<span class="badge bg-secondary-lt">Menunggu</span>{% endif %}
+                        </td>
+                        <td class="text-center js-total-found">{{ job.total_found }}</td>
+                        <td class="text-center text-success js-total-created">{{ job.total_created }}</td>
+                        <td class="text-center js-total-duplicate">{{ job.total_duplicate }}</td>
+                        <td class="text-center text-warning js-total-rejected">{{ job.total_rejected }}</td>
+                        <td class="text-center text-danger js-total-failed">{{ job.total_failed }}</td>
+                        <td class="text-end js-detail-cell">
+                            {% if job.status == "running" or job.status == "pending" or job.status == "retry_waiting" %}{% if request.user|has_role:"Admin,Analyst" %}
+                                <form method="post" action="{% url 'dashboard:crawler-job-pause' job.id %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-outline-warning">Jeda</button>
+                                </form>
+                                <form method="post" action="{% url 'dashboard:crawler-job-cancel' job.id %}" class="d-inline" onsubmit="return confirm('Batalkan job ini?');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Batalkan</button>
+                                </form>
+                            {% endif %}{% elif job.status == "paused" %}{% if request.user|has_role:"Admin,Analyst" %}
+                                <form method="post" action="{% url 'dashboard:crawler-job-resume' job.id %}" class="d-inline">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-success">Lanjutkan</button></form>
+                            {% endif %}{% endif %}
+                            <a class="btn btn-sm btn-outline-primary" href="{% url 'dashboard:crawler-job-detail' job.id %}">Detail</a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr id="crawler-jobs-empty-row"><td colspan="10" class="text-center text-secondary py-5">Belum ada riwayat pengumpulan untuk filter ini.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if page_obj.paginator.num_pages > 1 %}
+        <div class="card-footer d-flex align-items-center">
+            <div class="text-secondary">Halaman {{ page_obj.number }} dari {{ page_obj.paginator.num_pages }}</div>
+            <ul class="pagination m-0 ms-auto">
+                {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if selected_source %}&source={{ selected_source }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}">Sebelumnya</a></li>{% endif %}
+                {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% if selected_source %}&source={{ selected_source }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}">Berikutnya</a></li>{% endif %}
+            </ul>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+@keyframes crawler-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .45; }
+}
+.crawler-pulse {
+    animation: crawler-pulse 1.4s ease-in-out infinite;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
+<script>
+(function () {
+    "use strict";
+
+    var canvas = document.getElementById("crawler-trend-chart");
+    if (!canvas) {
+        return;
+    }
+
+    var dataEl = document.getElementById("crawler-trend-data");
+    var trendData = dataEl ? JSON.parse(dataEl.textContent) : { labels: [], values: [] };
+
+    var chart = new Chart(canvas, {
+        type: "bar",
+        data: {
+            labels: trendData.labels,
+            datasets: [
+                {
+                    label: "Artikel Diambil",
+                    data: trendData.values,
+                    backgroundColor: "#1a56db",
+                },
+            ],
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: true, ticks: { precision: 0 } },
+            },
+        },
+    });
+
+    var trendPanel = document.getElementById("crawler-trend-panel");
+    if (trendPanel) {
+        trendPanel.addEventListener("shown.bs.collapse", function () {
+            chart.resize();
+        });
+    }
+})();
+</script>
+<script>
+(function () {
+    "use strict";
+
+    var POLL_INTERVAL_MS = 4000;
+    var PENDING_POLL_INTERVAL_MS = 1200;
+    var PENDING_TIMEOUT_MS = 20000;
+
+    var STATUS_BADGES = {
+        completed: '<span class="badge bg-success-lt">Selesai</span>',
+        completed_with_errors: '<span class="badge bg-warning-lt">Selesai dengan kesalahan</span>',
+        running: '<span class="badge bg-blue-lt">Sedang berjalan</span>',
+        failed: '<span class="badge bg-danger-lt">Gagal</span>',
+        cancelled: '<span class="badge bg-secondary-lt">Dibatalkan</span>',
+        paused: '<span class="badge bg-warning-lt">Dijeda</span>',
+        retry_waiting: '<span class="badge bg-orange-lt">Menunggu percobaan ulang</span>',
+        pending: '<span class="badge bg-secondary-lt">Menunggu</span>'
+    };
+    var STARTING_BADGE = '<span class="badge bg-blue-lt crawler-pulse">Memasukkan antrean...</span>';
+
+    var tbody = document.getElementById("crawler-jobs-tbody");
+    var emptyRow = document.getElementById("crawler-jobs-empty-row");
+    var unifiedForm = document.getElementById("unified-collection-form");
+    var unifiedSubmitButton = document.getElementById("unified-collection-submit");
+    var unifiedErrorBox = document.getElementById("unified-collection-error");
+    var htmlForm = document.getElementById("crawler-run-form");
+    var htmlSubmitButton = document.getElementById("crawler-run-submit");
+    var htmlErrorBox = document.getElementById("crawler-run-error");
+    var rssForm = document.getElementById("rss-crawler-run-form");
+    var rssSubmitButton = document.getElementById("rss-crawler-run-submit");
+    var rssErrorBox = document.getElementById("rss-crawler-run-error");
+    var googleNewsForm = document.getElementById("google-news-run-form");
+    var googleNewsSubmitButton = document.getElementById("google-news-run-submit");
+    var googleNewsErrorBox = document.getElementById("google-news-run-error");
+    var JOB_DETAIL_URL_PLACEHOLDER = "00000000-0000-0000-0000-000000000000";
+    var jobDetailUrlTemplate = "{% url 'dashboard:crawler-job-detail' job_id='00000000-0000-0000-0000-000000000000' %}";
+
+    function jobDetailUrl(jobId) {
+        return jobDetailUrlTemplate.replace(JOB_DETAIL_URL_PLACEHOLDER, jobId);
+    }
+
+    function bindSourceArticleHint(selectId, hintId) {
+        var sourceSelect = document.getElementById(selectId);
+        var hint = document.getElementById(hintId);
+        if (!sourceSelect || !hint) {
+            return;
+        }
+
+        function updateHint() {
+            var selected = sourceSelect.options[sourceSelect.selectedIndex];
+            var configuredLimit = selected
+                ? selected.getAttribute("data-max-articles")
+                : null;
+
+            if (configuredLimit) {
+                hint.textContent = "Konfigurasi sumber: maks. " + configuredLimit
+                    + " artikel per eksekusi. Jika kolom diisi, sistem memakai nilai yang lebih kecil.";
+                return;
+            }
+
+            hint.textContent = "Setiap sumber mengikuti batasnya masing-masing. Jika kolom diisi, nilai tersebut menjadi batas tambahan per proses sumber–kanal.";
+        }
+
+        sourceSelect.addEventListener("change", updateHint);
+        updateHint();
+    }
+
+    function runningRows() {
+        return Array.prototype.slice.call(
+            tbody.querySelectorAll('tr[data-job-running="1"]')
+        );
+    }
+
+    function updateRow(row, job) {
+        var jobTypeCell = row.querySelector(".js-job-type");
+        if (jobTypeCell) {
+            jobTypeCell.innerHTML = job.job_type === "google_news"
+                ? '<span class="badge bg-purple-lt">Google News RSS</span>'
+                : (job.job_type === "rss"
+                    ? '<span class="badge bg-azure-lt">RSS resmi</span>'
+                    : '<span class="badge bg-blue-lt">HTML</span>');
+        }
+
+        var statusCell = row.querySelector(".js-status");
+        if (statusCell) {
+            statusCell.innerHTML = STATUS_BADGES[job.status] || job.status_label;
+        }
+
+        var startedCell = row.querySelector(".js-started-at");
+        if (startedCell && job.started_at) {
+            startedCell.textContent = job.started_at;
+        }
+
+        row.querySelector(".js-total-found").textContent = job.total_found;
+        row.querySelector(".js-total-created").textContent = job.total_created;
+        row.querySelector(".js-total-duplicate").textContent = job.total_duplicate;
+        row.querySelector(".js-total-rejected").textContent = job.total_rejected;
+        row.querySelector(".js-total-failed").textContent = job.total_failed;
+
+        row.setAttribute("data-job-running", job.is_finished ? "0" : "1");
+        row.setAttribute("data-job-id", job.id);
+        row.removeAttribute("data-pending-source");
+        row.removeAttribute("data-pending-job-type");
+
+        var detailCell = row.querySelector(".js-detail-cell");
+        if (detailCell && !detailCell.querySelector("a")) {
+            detailCell.innerHTML =
+                '<a class="btn btn-sm btn-outline-primary" href="' +
+                jobDetailUrl(job.id) +
+                '">Detail</a>';
+        }
+    }
+
+    function pollRunningJobs() {
+        var rows = runningRows().filter(function (row) {
+            return row.getAttribute("data-job-id");
+        });
+
+        if (rows.length === 0) {
+            return;
+        }
+
+        var jobIds = rows
+            .map(function (row) { return row.getAttribute("data-job-id"); })
+            .join(",");
+
+        fetch(
+            "{% url 'dashboard:crawler-status' %}?job_ids=" + encodeURIComponent(jobIds),
+            { headers: { "X-Requested-With": "XMLHttpRequest" } }
+        )
+            .then(function (response) { return response.json(); })
+            .then(function (data) {
+                data.jobs.forEach(function (job) {
+                    var row = tbody.querySelector(
+                        'tr[data-job-id="' + job.id + '"]'
+                    );
+                    if (row) {
+                        updateRow(row, job);
+                    }
+                });
+            })
+            .catch(function () {
+                // Diamkan saja; polling berikutnya akan mencoba lagi.
+            });
+    }
+
+    function pollSummary() {
+        // Update kartu ringkasan di atas (Total Proses, Sedang
+        // Berjalan, dst) -- terpisah dari pollRunningJobs supaya
+        // tetap jalan reguler walau sedang tidak ada job yang
+        // berjalan (mis. setelah job baru saja dibatalkan/selesai).
+        fetch(
+            "{% url 'dashboard:crawler-summary-status' %}",
+            { headers: { "X-Requested-With": "XMLHttpRequest" } }
+        )
+            .then(function (response) { return response.json(); })
+            .then(function (data) {
+                var mapping = {
+                    "summary-total-jobs": data.total_jobs,
+                    "summary-running-jobs": data.running_jobs,
+                    "summary-queued-jobs": data.queued_jobs,
+                    "summary-total-created": data.total_created,
+                    "summary-total-rejected": data.total_rejected,
+                    "summary-total-failed": data.total_failed,
+                };
+                Object.keys(mapping).forEach(function (id) {
+                    var el = document.getElementById(id);
+                    if (el) {
+                        el.textContent = mapping[id];
+                    }
+                });
+            })
+            .catch(function () {
+                // Diamkan saja; polling berikutnya akan mencoba lagi.
+            });
+    }
+
+    function createPlaceholderRow(sourceName, sourceCode, jobType) {
+        if (emptyRow) {
+            emptyRow.remove();
+            emptyRow = null;
+        }
+
+        var row = document.createElement("tr");
+        row.setAttribute("data-pending-source", sourceCode);
+        row.setAttribute("data-pending-job-type", jobType);
+        row.setAttribute("data-job-running", "1");
+        row.innerHTML =
+            '<td class="text-nowrap"><span class="js-started-at">Baru saja</span>' +
+            ' <span class="text-secondary small">· user</span></td>' +
+            '<td class="text-nowrap"><span class="fw-semibold">' + sourceName + '</span>' +
+            ' <span class="text-secondary small">(' + sourceCode + ')</span></td>' +
+            '<td class="js-job-type"><span class="badge bg-blue-lt">' +
+            (jobType === "google_news"
+                ? "Google News RSS"
+                : (jobType === "rss" ? "RSS resmi" : "HTML")) + '</span></td>' +
+            '<td class="js-status">' + STARTING_BADGE + '</td>' +
+            '<td class="text-center js-total-found">\u2013</td>' +
+            '<td class="text-center text-success js-total-created">\u2013</td>' +
+            '<td class="text-center js-total-duplicate">\u2013</td>' +
+            '<td class="text-center text-warning js-total-rejected">\u2013</td>' +
+            '<td class="text-center text-danger js-total-failed">\u2013</td>' +
+            '<td class="text-end js-detail-cell"></td>';
+
+        tbody.insertBefore(row, tbody.firstChild);
+    }
+
+    function resolvePendingSources(group) {
+        if (group.sourceCodes.length === 0 || !group.since) {
+            return;
+        }
+
+        fetch(
+            "{% url 'dashboard:crawler-status' %}" +
+                "?source_codes=" + encodeURIComponent(group.sourceCodes.join(",")) +
+                "&since=" + encodeURIComponent(group.since) +
+                "&job_type=" + encodeURIComponent(group.jobType),
+            { headers: { "X-Requested-With": "XMLHttpRequest" } }
+        )
+            .then(function (response) { return response.json(); })
+            .then(function (data) {
+                data.jobs.forEach(function (job) {
+                    var row = tbody.querySelector(
+                        'tr[data-pending-source="' + job.source_code + '"]' +
+                        '[data-pending-job-type="' + job.job_type + '"]'
+                    );
+                    if (row) {
+                        updateRow(row, job);
+                    }
+                    group.sourceCodes = group.sourceCodes.filter(
+                        function (code) { return code !== job.source_code; }
+                    );
+                });
+            })
+            .catch(function () {
+                // Diamkan saja; percobaan berikutnya akan mencoba lagi.
+            });
+    }
+
+    function startPendingResolution(group) {
+        var elapsed = 0;
+        var timer = setInterval(function () {
+            elapsed += PENDING_POLL_INTERVAL_MS;
+
+            if (group.sourceCodes.length === 0 || elapsed >= PENDING_TIMEOUT_MS) {
+                clearInterval(timer);
+                return;
+            }
+
+            resolvePendingSources(group);
+        }, PENDING_POLL_INTERVAL_MS);
+    }
+
+    function showError(errorBox, text) {
+        if (!errorBox) {
+            return;
+        }
+        errorBox.textContent = text;
+        errorBox.classList.remove("d-none");
+    }
+
+    function hideError(errorBox) {
+        if (errorBox) {
+            errorBox.classList.add("d-none");
+        }
+    }
+
+    function bindRunForm(form, submitButton, errorBox, sourceSelectId) {
+        if (!form || !submitButton) {
+            return;
+        }
+
+        form.addEventListener("submit", function (event) {
+            event.preventDefault();
+            hideError(errorBox);
+
+            var formData = new FormData(form);
+            var sourceSelect = sourceSelectId
+                ? document.getElementById(sourceSelectId)
+                : null;
+
+            var codeToName = {};
+            if (sourceSelect) {
+                Array.prototype.forEach.call(sourceSelect.options, function (option) {
+                    if (!option.value || option.value === "all" || option.value === "all_indonesia") {
+                        return;
+                    }
+                    codeToName[option.value] = option.textContent.replace(/\s*\(.*\)$/, "");
+                });
+            }
+            codeToName["google-news-global"] = "Penemuan Lintas Sumber";
+
+            submitButton.disabled = true;
+            submitButton.textContent = "Memasukkan...";
+
+            fetch(form.action, {
+                method: "POST",
+                body: formData,
+                headers: { "X-Requested-With": "XMLHttpRequest" }
+            })
+                .then(function (response) {
+                    return response.json().then(function (data) {
+                        return { ok: response.ok, data: data };
+                    });
+                })
+                .then(function (result) {
+                    if (!result.ok) {
+                        showError(
+                            errorBox,
+                            result.data.error || "Gagal menjalankan pengumpulan."
+                        );
+                        return;
+                    }
+
+                    var data = result.data;
+
+                    data.started.forEach(function (code) {
+                        createPlaceholderRow(
+                            codeToName[code] || code,
+                            code,
+                            data.job_type || "crawler"
+                        );
+                    });
+
+                    if (data.started.length > 0) {
+                        startPendingResolution({
+                            sourceCodes: data.started.slice(),
+                            since: data.since,
+                            jobType: data.job_type || "crawler"
+                        });
+                    }
+
+                    if (data.skipped.length > 0) {
+                        showError(
+                            errorBox,
+                            "Dilewati karena masih berjalan: " + data.skipped.join(", ") + "."
+                        );
+                    }
+                })
+                .catch(function () {
+                    showError(
+                        errorBox,
+                        "Tidak dapat menghubungi server. Coba lagi."
+                    );
+                })
+                .finally(function () {
+                    submitButton.disabled = false;
+                    submitButton.textContent = "Jalankan";
+                });
+        });
+    }
+
+    if (unifiedForm && unifiedSubmitButton) {
+        unifiedForm.addEventListener("submit", function (event) {
+            event.preventDefault();
+            hideError(unifiedErrorBox);
+            unifiedSubmitButton.disabled = true;
+            unifiedSubmitButton.textContent = "Menyiapkan sesi...";
+
+            fetch(unifiedForm.action, {
+                method: "POST",
+                body: new FormData(unifiedForm),
+                headers: { "X-Requested-With": "XMLHttpRequest" }
+            })
+                .then(function (response) {
+                    return response.json().then(function (data) {
+                        return { ok: response.ok, data: data };
+                    });
+                })
+                .then(function (result) {
+                    if (!result.ok) {
+                        showError(
+                            unifiedErrorBox,
+                            result.data.error || "Koleksi Terpadu gagal dimasukkan ke antrean."
+                        );
+                        return;
+                    }
+                    window.location.href = result.data.detail_url;
+                })
+                .catch(function () {
+                    showError(
+                        unifiedErrorBox,
+                        "Tidak dapat menghubungi server. Coba lagi."
+                    );
+                })
+                .finally(function () {
+                    unifiedSubmitButton.disabled = false;
+                    unifiedSubmitButton.textContent = "Jalankan Koleksi";
+                });
+        });
+    }
+
+    bindSourceArticleHint("unified-source", "unified-limit-hint");
+    bindSourceArticleHint("crawler-source", "crawler-limit-hint");
+    bindSourceArticleHint("rss-source", "rss-limit-hint");
+
+    bindRunForm(
+        htmlForm,
+        htmlSubmitButton,
+        htmlErrorBox,
+        "crawler-source"
+    );
+    bindRunForm(
+        rssForm,
+        rssSubmitButton,
+        rssErrorBox,
+        "rss-source"
+    );
+    bindRunForm(
+        googleNewsForm,
+        googleNewsSubmitButton,
+        googleNewsErrorBox,
+        null
+    );
+
+    // Selalu jalan; pollRunningJobs otomatis no-op kalau belum ada baris
+    // yang berstatus running (termasuk baris placeholder yang baru
+    // dibuat via AJAX setelah halaman ini pertama kali dimuat).
+    setInterval(pollRunningJobs, POLL_INTERVAL_MS);
+    setInterval(pollSummary, POLL_INTERVAL_MS);
+})();
+</script>
+{% endblock %}

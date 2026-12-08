@@ -1,0 +1,711 @@
+{% load static %}
+{% load role_tags %}
+<aside
+    class="navbar navbar-vertical navbar-expand-lg medintel-sidebar"
+    id="medintel-sidebar"
+    data-bs-theme="dark"
+>
+    <div class="container-fluid">
+
+        <!-- Tombol sidebar pada layar kecil -->
+        <button
+            class="navbar-toggler"
+            type="button"
+            data-bs-toggle="collapse"
+            data-bs-target="#sidebar-menu"
+            aria-controls="sidebar-menu"
+            aria-expanded="false"
+            aria-label="Buka navigasi"
+        >
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <!-- Identitas aplikasi -->
+        <h1 class="navbar-brand navbar-brand-autodark medintel-sidebar-brand">
+            <a href="{% url 'dashboard:overview' %}" aria-label="Episteme-ID OSINT">
+                <img class="medintel-sidebar-logo" src="{% static 'img/brand/medintel-sidebar-transparent.png' %}" alt="" aria-hidden="true">
+                <span class="medintel-sidebar-wordmark" aria-hidden="true">
+                    <span>EPISTEME-ID</span>
+                    <small>OSINT</small>
+                </span>
+            </a>
+        </h1>
+
+        <button
+            class="btn btn-icon medintel-sidebar-collapse d-none d-lg-inline-flex"
+            id="medintel-sidebar-collapse"
+            type="button"
+            aria-controls="medintel-sidebar"
+            aria-expanded="true"
+            title="Ciutkan sidebar"
+        >
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M15 6l-6 6l6 6"></path>
+            </svg>
+            <span class="visually-hidden">Ciutkan sidebar</span>
+        </button>
+
+        <div
+            class="collapse navbar-collapse"
+            id="sidebar-menu"
+        >
+            <ul class="navbar-nav pt-lg-3">
+
+                <!-- Dashboard -->
+                <li class="nav-item">
+                    <a
+                        class="nav-link{% if active_menu == 'dashboard' %} active{% endif %}"
+                        href="{% url 'dashboard:overview' %}"
+                    >
+                        <span class="nav-link-icon d-md-none d-lg-inline-block">
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="24"
+                                height="24"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+                                <path d="M4 4h6v6H4z"></path>
+                                <path d="M14 4h6v6h-6z"></path>
+                                <path d="M4 14h6v6H4z"></path>
+                                <path d="M14 14h6v6h-6z"></path>
+                            </svg>
+                        </span>
+
+                        <span class="nav-link-title">
+                            Dashboard Ringkasan
+                        </span>
+                    </a>
+                </li>
+
+                <!-- Intelijen dan peringatan -->
+                <li class="nav-item mt-3">
+                    <span class="nav-link disabled medintel-menu-label">
+                        Intelijen & Peringatan
+                    </span>
+                </li>
+
+                <li class="nav-item">
+                    <a
+                        class="nav-link{% if active_menu == 'early_warning' %} active{% endif %}"
+                        href="{% url 'dashboard:early-warning' %}"
+                    >
+                        <span class="nav-link-icon d-md-none d-lg-inline-block">
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="24"
+                                height="24"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+                                <path d="M10 5a2 2 0 0 1 4 0"></path>
+                                <path d="M6 8a6 6 0 1 1 12 0c0 7 3 7 3 9H3c0-2 3-2 3-9"></path>
+                                <path d="M10 21h4"></path>
+                            </svg>
+                        </span>
+
+                        <span class="nav-link-title">
+                            Peringatan Dini
+                        </span>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a
+                        class="nav-link{% if active_menu == 'threat_map' %} active{% endif %}"
+                        href="{% url 'dashboard:threat-map' %}"
+                    >
+                        <span class="nav-link-icon d-md-none d-lg-inline-block">
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="24"
+                                height="24"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+                                <path d="M9 18l-6 3V6l6-3 6 3 6-3v15l-6 3-6-3z"></path>
+                                <path d="M9 3v15"></path>
+                                <path d="M15 6v15"></path>
+                            </svg>
+                        </span>
+
+                        <span class="nav-link-title">
+                            Peta Ancaman
+                        </span>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a
+                        class="nav-link{% if active_menu == 'spread_map' %} active{% endif %}"
+                        href="{% url 'dashboard:spread-map' %}"
+                    >
+                        <span class="nav-link-icon d-md-none d-lg-inline-block">
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="24"
+                                height="24"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+                                <circle cx="6" cy="18" r="2"></circle>
+                                <circle cx="12" cy="10" r="2"></circle>
+                                <circle cx="18" cy="6" r="2"></circle>
+                                <path d="M6 16l5 -5.5"></path>
+                                <path d="M13 9l4 -2.5"></path>
+                            </svg>
+                        </span>
+
+                        <span class="nav-link-title">
+                            Peta Sebaran Penyakit
+                        </span>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a
+                        class="nav-link{% if active_menu == 'disease_priority' %} active{% endif %}"
+                        href="{% url 'dashboard:disease-priority' %}"
+                    >
+                        <span class="nav-link-icon d-md-none d-lg-inline-block">
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="24"
+                                height="24"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+                                <circle cx="12" cy="12" r="9"></circle>
+                                <path d="M9 12h6"></path>
+                                <path d="M12 9v6"></path>
+                            </svg>
+                        </span>
+
+                        <span class="nav-link-title">
+                            Penyakit Prioritas
+                        </span>
+                    </a>
+                </li>
+
+                <!-- Pengumpulan dan pengolahan -->
+                <li class="nav-item mt-3">
+                    <span class="nav-link disabled medintel-menu-label">
+                        Pengumpulan & Pengolahan
+                    </span>
+                </li>
+
+                <li class="nav-item">
+                    <a
+                        class="nav-link{% if active_menu == 'intelligence_requirements' %} active{% endif %}"
+                        href="{% url 'dashboard:intelligence-requirement' %}"
+                    >
+                        <span class="nav-link-icon d-md-none d-lg-inline-block">
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="24"
+                                height="24"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+                                <path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2"></path>
+                                <path d="M9 3m0 2a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v0a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2z"></path>
+                                <path d="M9 12l2 2l4 -4"></path>
+                            </svg>
+                        </span>
+                        <span class="nav-link-title">Kebutuhan Intelijen</span>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a
+                        class="nav-link{% if active_menu == 'sources' %} active{% endif %}"
+                        href="{% url 'dashboard:source-list' %}"
+                    >
+                        <span class="nav-link-icon d-md-none d-lg-inline-block">
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="24"
+                                height="24"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+                                <circle cx="12" cy="12" r="9"></circle>
+                                <path d="M3.6 9h16.8"></path>
+                                <path d="M3.6 15h16.8"></path>
+                                <path d="M11.5 3a17 17 0 0 0 0 18"></path>
+                                <path d="M12.5 3a17 17 0 0 1 0 18"></path>
+                            </svg>
+                        </span>
+
+                        <span class="nav-link-title">
+                            Sumber OSINT
+                        </span>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a
+                        class="nav-link{% if active_menu == 'crawler-artikel' %} active{% endif %}"
+                        href="{% url 'dashboard:crawler-list' %}"
+                    >
+                        <span class="nav-link-icon d-md-none d-lg-inline-block">
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="24"
+                                height="24"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+                                <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+                                <path d="M9 9h6v6H9z"></path>
+                                <path d="M9 1v3"></path>
+                                <path d="M15 1v3"></path>
+                                <path d="M9 20v3"></path>
+                                <path d="M15 20v3"></path>
+                            </svg>
+                        </span>
+
+                        <span class="nav-link-title">
+                            Pengumpulan Artikel
+                        </span>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a
+                        class="nav-link{% if active_menu == 'entity_extraction' %} active{% endif %}"
+                        href="{% url 'dashboard:entity-extraction' %}"
+                    >
+                        <span class="nav-link-icon d-md-none d-lg-inline-block">
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="24"
+                                height="24"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+                                <path d="M4 6h16"></path>
+                                <path d="M4 12h10"></path>
+                                <path d="M4 18h6"></path>
+                                <circle cx="18" cy="16" r="3"></circle>
+                            </svg>
+                        </span>
+
+                        <span class="nav-link-title">
+                            Ekstraksi Entitas
+                        </span>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a
+                        class="nav-link{% if active_menu == 'article_validation' %} active{% endif %}"
+                        href="{% url 'dashboard:article-validation' %}"
+                    >
+                        <span class="nav-link-icon d-md-none d-lg-inline-block">
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="24"
+                                height="24"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+                                <path d="M14 3v4a1 1 0 0 0 1 1h4"></path>
+                                <path d="M5 8V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2h-5"></path>
+                                <path d="M3 15l2 2 4-4"></path>
+                            </svg>
+                        </span>
+
+                        <span class="nav-link-title">
+                            Validasi Artikel
+                        </span>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a
+                        class="nav-link{% if active_menu == 'article_list' %} active{% endif %}"
+                        href="{% url 'dashboard:article-list' %}"
+                    >
+                        <span class="nav-link-icon d-md-none d-lg-inline-block">
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="24"
+                                height="24"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+                                <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+                                <path d="M8 9h8"></path>
+                                <path d="M8 13h6"></path>
+                                <path d="M8 17h4"></path>
+                            </svg>
+                        </span>
+
+                        <span class="nav-link-title">
+                            Daftar Artikel
+                        </span>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+
+
+                    <a
+                        class="nav-link{% if active_menu == 'geocoding' %} active{% endif %}"
+                        href="{% url 'dashboard:location-list' %}"
+                    >
+                        <span class="nav-link-icon d-md-none d-lg-inline-block">
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="24"
+                                height="24"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+                                <circle cx="12" cy="11" r="3"></circle>
+                                <path d="M12 21c4-4 7-7.5 7-11a7 7 0 1 0-14 0c0 3.5 3 7 7 11"></path>
+                            </svg>
+                        </span>
+
+                        <span class="nav-link-title">
+                            Geocoding & Lokasi
+                        </span>
+                    </a>
+                </li>
+
+                <!-- Analisis dan produk intelijen -->
+                <li class="nav-item mt-3">
+                    <span class="nav-link disabled medintel-menu-label">
+                        Analisis & Produk Intelijen
+                    </span>
+                </li>
+
+                <li class="nav-item">
+                    <a
+                        class="nav-link{% if active_menu == 'signals' %} active{% endif %}"
+                        href="{% url 'dashboard:signal-workspace' %}"
+                    >
+                        <span class="nav-link-icon d-md-none d-lg-inline-block">
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="24"
+                                height="24"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+                                <path d="M4 17l4-4 4 3 6-8"></path>
+                                <path d="M14 8h4v4"></path>
+                                <circle cx="5" cy="17" r="2"></circle>
+                            </svg>
+                        </span>
+                        <span class="nav-link-title">Sinyal Intelijen</span>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a
+                        class="nav-link{% if active_menu == 'assessment' %} active{% endif %}"
+                        href="{% url 'dashboard:threat-assessment' %}"
+                    >
+                        <span class="nav-link-icon d-md-none d-lg-inline-block">
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="24"
+                                height="24"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+                                <path d="M4 19V9"></path>
+                                <path d="M10 19V5"></path>
+                                <path d="M16 19v-7"></path>
+                                <path d="M22 19H2"></path>
+                            </svg>
+                        </span>
+
+                        <span class="nav-link-title">
+                            Assessment Ancaman
+                        </span>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a
+                        class="nav-link{% if active_menu == 'recommendations' %} active{% endif %}"
+                        href="{% url 'dashboard:intelligence-recommendation' %}"
+                    >
+                        <span class="nav-link-icon d-md-none d-lg-inline-block">
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="24"
+                                height="24"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+                                <path d="M9 18h6"></path>
+                                <path d="M10 22h4"></path>
+                                <path d="M8 14a7 7 0 1 1 8 0c-1 1-1 2-1 3H9c0-1 0-2-1-3"></path>
+                            </svg>
+                        </span>
+
+                        <span class="nav-link-title">
+                            Rekomendasi Intelijen
+                        </span>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a
+                        class="nav-link{% if active_menu == 'executive_dashboard' %} active{% endif %}"
+                        href="{% url 'dashboard:executive-dashboard' %}"
+                    >
+                        <span class="nav-link-icon d-md-none d-lg-inline-block">
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="24"
+                                height="24"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+                                <path d="M4 19V9"></path>
+                                <path d="M10 19V5"></path>
+                                <path d="M16 19v-7"></path>
+                                <path d="M22 19H2"></path>
+                                <path d="M4 5l5-3 5 4 6-4"></path>
+                            </svg>
+                        </span>
+
+                        <span class="nav-link-title">
+                            Dashboard Eksekutif
+                        </span>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a
+                        class="nav-link{% if active_menu == 'reports' %} active{% endif %}"
+                        href="{% url 'dashboard:report-document-list' %}"
+                    >
+                        <span class="nav-link-icon d-md-none d-lg-inline-block">
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="24"
+                                height="24"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+                                <path d="M14 3v4a1 1 0 0 0 1 1h4"></path>
+                                <path d="M5 8V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"></path>
+                                <path d="M9 13h6"></path>
+                                <path d="M9 17h6"></path>
+                            </svg>
+                        </span>
+
+                        <span class="nav-link-title">
+                            Laporan Intelijen & Arsip
+                        </span>
+                    </a>
+                </li>
+
+                <li class="nav-item mt-3">
+                    <span class="nav-link disabled medintel-menu-label">
+                        Mutu & Evaluasi
+                    </span>
+                </li>
+
+                <li class="nav-item">
+                    <a
+                        class="nav-link{% if active_menu == 'quality_evaluation' %} active{% endif %}"
+                        href="{% url 'dashboard:quality-evaluation' %}"
+                    >
+                        <span class="nav-link-icon d-md-none d-lg-inline-block">
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="24"
+                                height="24"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+                                <path d="M4 19V9"></path>
+                                <path d="M10 19V5"></path>
+                                <path d="M16 19v-7"></path>
+                                <path d="M22 19H2"></path>
+                                <path d="M5 5l3 3l5 -5"></path>
+                            </svg>
+                        </span>
+                        <span class="nav-link-title">
+                            Pusat Mutu & Evaluasi
+                        </span>
+                    </a>
+                </li>
+
+                {% if request.user|has_role:"Admin" %}
+                <li class="nav-item">
+                    <a
+                        class="nav-link{% if active_menu == 'user_roles' %} active{% endif %}"
+                        href="{% url 'accounts:user-role-list' %}"
+                    >
+                        <span class="nav-link-icon d-md-none d-lg-inline-block">
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="24"
+                                height="24"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+                                <path d="M9 7m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"></path>
+                                <path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"></path>
+                                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                                <path d="M21 21v-2a4 4 0 0 0 -3 -3.85"></path>
+                            </svg>
+                        </span>
+                        <span class="nav-link-title">
+                            Manajemen Pengguna
+                        </span>
+                    </a>
+                </li>
+                {% endif %}
+
+            </ul>
+        </div>
+    </div>
+</aside>
+
+<script>
+    (() => {
+        const button = document.getElementById(
+            "medintel-sidebar-collapse"
+        );
+        const preferenceKey = "medintel.sidebar.collapsed";
+
+        document.querySelectorAll(
+            "#sidebar-menu a.nav-link"
+        ).forEach((link) => {
+            const label = link.querySelector(".nav-link-title");
+            if (label) {
+                link.title = label.textContent.trim();
+            }
+        });
+
+        if (!button) {
+            return;
+        }
+
+        const applyState = (collapsed) => {
+            document.body.classList.toggle(
+                "medintel-sidebar-collapsed",
+                collapsed
+            );
+            button.setAttribute("aria-expanded", String(!collapsed));
+            button.title = collapsed
+                ? "Buka sidebar"
+                : "Ciutkan sidebar";
+
+            const label = button.querySelector(".visually-hidden");
+            if (label) {
+                label.textContent = button.title;
+            }
+        };
+
+        let initialState = false;
+        try {
+            initialState = window.localStorage.getItem(
+                preferenceKey
+            ) === "true";
+        } catch (_error) {
+            initialState = false;
+        }
+        applyState(initialState);
+
+        button.addEventListener("click", () => {
+            const collapsed = !document.body.classList.contains(
+                "medintel-sidebar-collapsed"
+            );
+            applyState(collapsed);
+            try {
+                window.localStorage.setItem(
+                    preferenceKey,
+                    String(collapsed)
+                );
+            } catch (_error) {
+                // Mode ciut tetap berjalan tanpa penyimpanan browser.
+            }
+        });
+    })();
+</script>

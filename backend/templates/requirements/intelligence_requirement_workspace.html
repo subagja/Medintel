@@ -1,0 +1,265 @@
+{% extends "base.html" %}
+{% load role_tags %}
+{# Pesan ditampilkan di dalam halaman ini, bukan oleh base.html. #}
+{% block messages %}{% endblock %}
+
+{% block title %}Kebutuhan Intelijen | Episteme-ID{% endblock %}
+
+{% block extra_css %}
+<style>
+    #requirement-workspace .requirement-kpi { min-height: 92px; }
+    #requirement-workspace .coverage-step { min-height: 88px; border-left: 3px solid var(--tblr-primary); }
+    #requirement-workspace .requirement-list { max-height: 760px; overflow-y: auto; }
+    #requirement-workspace .lineage-card { border-left: 3px solid var(--tblr-azure); }
+    #requirement-workspace details > summary { cursor: pointer; list-style: none; }
+    #requirement-workspace details > summary::-webkit-details-marker { display: none; }
+    #requirement-workspace .question-box { border-left: 4px solid var(--tblr-primary); }
+    .req-stepper { display: flex; list-style: none; padding: 0; margin: 0 0 12px; counter-reset: st; }
+    .req-stepper li { flex: 1; position: relative; text-align: center; font-size: .85rem; color: var(--tblr-secondary, #6c7a91); counter-increment: st; padding-top: 30px; }
+    .req-stepper li::before { content: counter(st); position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 24px; height: 24px; border-radius: 50%; background: #e9ecef; color: #495057; font-weight: 700; font-size: 12px; display: flex; align-items: center; justify-content: center; z-index: 1; }
+    .req-stepper li + li::after { content: ""; position: absolute; top: 11px; right: 50%; width: 100%; height: 2px; background: #e9ecef; }
+    .req-stepper li.is-done { color: #2fb344; }
+    .req-stepper li.is-done::before { content: "\2713"; background: #2fb344; color: #fff; }
+    .req-stepper li.is-done + li::after, .req-stepper li.is-current::after { background: #2fb344; }
+    .req-stepper li.is-current { color: #206bc4; font-weight: 700; }
+    .req-stepper li.is-current::before { background: #206bc4; color: #fff; }
+    .req-pipeline { display: flex; flex-wrap: wrap; gap: 6px 0; font-size: .85rem; color: var(--tblr-secondary, #6c7a91); }
+    .req-pipeline span + span::before { content: "\203A"; margin: 0 10px; color: #adb5bd; }
+    .req-pipeline strong { color: var(--tblr-body-color, #1d273b); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="requirement-workspace">
+    <div class="page-header mb-3">
+        <div class="row align-items-center">
+            <div class="col">
+                <div class="page-pretitle">Pengumpulan Terarah dan Dukungan Keputusan</div>
+                <h2 class="page-title">Kebutuhan Intelijen</h2>
+                <div class="text-secondary mt-1">
+                    Arahkan pengumpulan dan analisis pada pertanyaan yang perlu dijawab pengguna intelijen.
+                </div>
+            </div>
+            {% if request.user|has_role:"Admin,Analyst,Reviewer" %}
+            <div class="col-auto">
+                <a href="?new=1" class="btn btn-primary">Buat Kebutuhan</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert {% if message.tags == 'success' %}alert-success{% elif message.tags == 'error' %}alert-danger{% else %}alert-info{% endif %}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="row row-cards mb-3">
+        <div class="col-sm-6 col-xl-3"><div class="card"><div class="card-body requirement-kpi medintel-stat-card">
+            <div class="medintel-stat-body"><div class="text-secondary">Seluruh Kebutuhan</div><div class="h1 mb-0">{{ summary.total }}</div><div class="small text-secondary">Draf sampai ditutup</div></div>
+        </div></div></div>
+        <div class="col-sm-6 col-xl-3"><div class="card"><div class="card-body requirement-kpi medintel-stat-card">
+            <div class="medintel-stat-body"><div class="text-secondary">Aktif</div><div class="h1 mb-0 text-primary">{{ summary.active }}</div><div class="small text-secondary">Sedang diarahkan untuk dijawab</div></div>
+        </div></div></div>
+        <div class="col-sm-6 col-xl-3"><div class="card"><div class="card-body requirement-kpi medintel-stat-card">
+            <div class="medintel-stat-body"><div class="text-secondary">Terjawab</div><div class="h1 mb-0 text-success">{{ summary.answered }}</div><div class="small text-secondary">Memiliki simpulan analitis</div></div>
+        </div></div></div>
+        <div class="col-sm-6 col-xl-3"><div class="card"><div class="card-body requirement-kpi medintel-stat-card">
+            <div class="medintel-stat-body"><div class="text-secondary">Kesenjangan Terbuka</div><div class="h1 mb-0 {% if summary.open_gaps %}text-warning{% else %}text-success{% endif %}">{{ summary.open_gaps }}</div><div class="small text-secondary">Masih memerlukan pengumpulan/verifikasi</div></div>
+        </div></div></div>
+    </div>
+
+    <div class="row row-cards">
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header"><div><h3 class="card-title">Daftar Kebutuhan</h3><div class="text-secondary small">Pilih kebutuhan untuk melihat bukti dan kesenjangannya.</div></div></div>
+                <div class="card-body border-bottom">
+                    <form method="get" class="row g-2">
+                        <div class="col-12"><input class="form-control" name="q" value="{{ query }}" placeholder="Cari kode, judul, atau pertanyaan"></div>
+                        <div class="col-6"><select class="form-select" name="status"><option value="">Semua status</option>{% for value, label in status_choices %}<option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+                        <div class="col-6"><select class="form-select" name="priority"><option value="">Semua prioritas</option>{% for value, label in priority_choices %}<option value="{{ value }}" {% if selected_priority == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+                        <div class="col-12"><button class="btn btn-outline-secondary w-100" type="submit">Terapkan Filter</button></div>
+                    </form>
+                </div>
+                <div class="list-group list-group-flush requirement-list">
+                    {% for requirement in requirements %}
+                    <a href="?requirement={{ requirement.id }}" class="list-group-item list-group-item-action {% if selected and requirement.id == selected.id %}active{% endif %}">
+                        <div class="d-flex justify-content-between gap-2 align-items-start">
+                            <span class="fw-semibold">{{ requirement.code|upper }}</span>
+                            <span class="badge {% if requirement.status == 'active' %}bg-primary text-white{% elif requirement.status == 'answered' %}bg-success text-white{% elif requirement.status == 'closed' %}bg-secondary text-white{% else %}bg-warning-lt{% endif %}">{{ requirement.get_status_display }}</span>
+                        </div>{% if requirement.is_expired %}<span class="badge bg-warning-lt mt-1">Masa berlaku habis</span>{% endif %}
+                        <div class="mt-1">{{ requirement.title }}</div>
+                        <div class="small opacity-75 mt-1">{{ requirement.get_priority_display }} · {{ requirement.assigned_to|default:"Belum ditugaskan" }}</div>
+                    </a>
+                    {% empty %}
+                    <div class="p-4 text-center text-secondary">Belum ada kebutuhan yang sesuai filter.</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            {% if is_new %}
+                <div class="card">
+                    <div class="card-header"><div><h3 class="card-title">Buat Kebutuhan Intelijen</h3><div class="text-secondary small">{% if can_approve %}Langsung aktif setelah disimpan bila syaratnya lengkap.{% else %}Tersimpan sebagai draf sampai diaktifkan Reviewer/Admin.{% endif %}</div></div></div>
+                    <form method="post">
+                        {% csrf_token %}<input type="hidden" name="action" value="create">
+                        <div class="card-body">
+                            {% include "requirements/partials/requirement_form_fields.html" %}
+                        </div>
+                        <div class="card-footer d-flex justify-content-end gap-2"><a href="{% url 'dashboard:intelligence-requirement' %}" class="btn btn-outline-secondary">Batal</a><button type="submit" class="btn btn-primary">{% if can_approve %}Simpan &amp; Aktifkan{% else %}Simpan Draf{% endif %}</button></div>
+                    </form>
+                </div>
+            {% elif selected %}
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between gap-3 align-items-start flex-wrap">
+                            <div>
+                                <div class="text-secondary text-uppercase small fw-semibold">{{ selected.code|upper }} · {{ selected.get_requirement_type_display }}</div>
+                                <h3 class="mt-1 mb-1">{{ selected.title }}</h3>
+                                <div class="text-secondary">Prioritas {{ selected.get_priority_display }} · PIC {{ selected.assigned_to|default:"Belum ditetapkan" }}</div>
+                            </div>
+                            <span class="d-flex flex-column align-items-end gap-1"><span class="badge fs-4 {% if selected.status == 'active' %}bg-primary text-white{% elif selected.status == 'answered' %}bg-success text-white{% elif selected.status == 'closed' %}bg-secondary text-white{% else %}bg-warning-lt{% endif %}">{{ selected.get_status_display }}</span>{% if selected.valid_from or selected.valid_until %}<span class="small {% if selected.is_expired %}text-warning fw-semibold{% else %}text-secondary{% endif %}">{{ selected.valid_from|date:"d M Y"|default:"…" }} – {{ selected.valid_until|date:"d M Y"|default:"…" }}{% if selected.is_expired %} · habis{% endif %}</span>{% endif %}</span>
+                        </div>
+                        <div class="question-box bg-primary-lt rounded p-3 mt-3">
+                            <div class="text-primary text-uppercase small fw-semibold">Pertanyaan utama</div>
+                            <div class="fs-3 fw-semibold mt-1">{{ selected.question }}</div>
+                        </div>
+                        <div class="mt-3">{{ selected.description|linebreaks }}</div>
+                        <div class="d-flex flex-wrap gap-2 mt-3">
+                            {% if selected.all_diseases %}<span class="badge bg-red-lt">Semua penyakit</span>{% endif %}{% for link in selected.requirement_diseases.all %}<span class="badge bg-red-lt">{{ link.disease.name }}{% if link.is_primary %} · utama{% endif %}</span>{% endfor %}
+                            {% if selected.all_locations %}<span class="badge bg-azure-lt">Seluruh wilayah</span>{% endif %}{% for link in selected.requirement_locations.all %}<span class="badge bg-azure-lt">{{ link.location.name }}{% if link.is_primary %} · utama{% endif %}</span>{% endfor %}
+                            {% for keyword in selected.keywords.all %}{% if keyword.is_active %}<span class="badge bg-secondary-lt">{{ keyword.keyword }}</span>{% endif %}{% endfor %}
+                        </div>
+                        <div class="small text-secondary mt-3">Periode: {{ selected.valid_from|date:"d M Y"|default:"Tidak dibatasi" }} – {{ selected.valid_until|date:"d M Y"|default:"Tidak dibatasi" }}</div>
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-body py-3">
+                        <ol class="req-stepper">
+                            <li class="{% if selected.status == 'draft' %}is-current{% else %}is-done{% endif %}">Draf</li>
+                            <li class="{% if selected.status == 'active' %}is-current{% elif selected.status == 'answered' or selected.status == 'closed' %}is-done{% endif %}">Aktif</li>
+                            <li class="{% if selected.status == 'answered' %}is-current{% elif selected.status == 'closed' and selected.answer_summary %}is-done{% endif %}">Terjawab <span class="d-block small fw-normal text-secondary">opsional</span></li>
+                            <li class="{% if selected.status == 'closed' %}is-current{% endif %}">Ditutup</li>
+                        </ol>
+                        <div class="req-pipeline" aria-label="Bukti yang sudah terkumpul">
+                            <span><strong>{{ coverage.collection_sessions }}</strong> sesi koleksi</span>
+                            <span><strong>{{ coverage.articles }}</strong> artikel</span>
+                            <span><strong>{{ coverage.signals }}</strong> sinyal</span>
+                            <span><strong>{{ coverage.assessments }}</strong> assessment</span>
+                            <span><strong>{{ coverage.warnings }}</strong> peringatan</span>
+                            <span><strong>{{ coverage.reports }}</strong> laporan</span>
+                        </div>
+                    </div>
+                </div>
+
+                {% if selected.answer_summary %}
+                <div class="alert alert-success"><div class="fw-semibold">Simpulan jawaban</div>{{ selected.answer_summary|linebreaksbr }}</div>
+                {% endif %}
+
+                <div class="card mb-3 border-primary">
+                    <div class="card-header"><h3 class="card-title">Langkah berikutnya</h3></div>
+                    <div class="card-body">
+                        {% if selected.status == 'draft' %}
+                            {% if activation_blockers %}<div class="alert alert-warning mb-3"><div class="fw-semibold">Lengkapi dulu lewat tab Ubah:</div><ul class="mb-0">{% for blocker in activation_blockers %}<li>{{ blocker }}</li>{% endfor %}</ul></div>{% endif %}
+                            {% if can_approve %}<form method="post" class="d-flex flex-wrap align-items-center gap-2">{% csrf_token %}<input type="hidden" name="requirement_id" value="{{ selected.id }}"><input type="hidden" name="action" value="activate"><button class="btn btn-primary" type="submit" {% if activation_blockers %}disabled{% endif %}>Aktifkan Kebutuhan</button><span class="small text-secondary">Setelah aktif, sinyal yang cocok otomatis tertaut selama masa berlaku.</span></form>{% else %}<div class="text-secondary">Menunggu Reviewer/Admin untuk mengaktifkan.</div>{% endif %}
+                        {% elif selected.status == 'active' %}
+                            {% if selected.is_expired %}<div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2"><div><div class="fw-semibold">Masa berlaku habis sejak {{ selected.valid_until|date:"d M Y" }}</div><div class="small">Sinyal baru tidak lagi ditautkan. Perpanjang bila masih dipantau, atau tutup.</div></div>{% if can_approve %}<form method="post">{% csrf_token %}<input type="hidden" name="requirement_id" value="{{ selected.id }}"><input type="hidden" name="action" value="extend"><button class="btn btn-warning btn-sm" type="submit">Perpanjang 30 hari</button></form>{% endif %}</div>
+                            {% else %}<div class="text-secondary small mb-3">Sedang dipantau{% if selected.valid_until %} sampai <strong>{{ selected.valid_until|date:"d M Y" }}</strong>{% endif %}. Sinyal yang cocok tertaut otomatis.{% if can_approve and selected.valid_until %} <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="requirement_id" value="{{ selected.id }}"><input type="hidden" name="action" value="extend"><button class="btn btn-link btn-sm p-0 align-baseline" type="submit">Perpanjang 30 hari</button></form>{% endif %}</div>{% endif %}
+                            {% if can_approve %}
+                            <div class="row g-3">
+                                <div class="col-lg-7">
+                                    <div class="fw-semibold mb-1">Sudah ada jawabannya?</div>
+                                    {% if eligibility.is_eligible %}<form method="post">{% csrf_token %}<input type="hidden" name="requirement_id" value="{{ selected.id }}"><input type="hidden" name="action" value="answer"><label class="form-label">{{ answer_form.answer_summary.label }}</label>{{ answer_form.answer_summary }}<div class="mt-2"><label class="form-label">{{ answer_form.decision_notes.label }}</label>{{ answer_form.decision_notes }}</div><button class="btn btn-success mt-2" type="submit">Tetapkan sebagai Terjawab</button></form>
+                                    {% else %}<div class="small text-secondary">Bisa ditetapkan Terjawab setelah: <ul class="mb-0 ps-3">{% for blocker in eligibility.blockers %}<li>{{ blocker }}</li>{% endfor %}</ul></div>{% endif %}
+                                </div>
+                                <div class="col-lg-5">
+                                    <div class="fw-semibold mb-1">Selesai tanpa jawaban?</div>
+                                    <form method="post">{% csrf_token %}<input type="hidden" name="requirement_id" value="{{ selected.id }}"><input type="hidden" name="action" value="close">{{ close_form.closure_notes }}<button class="btn btn-outline-secondary mt-2" type="submit">Tutup Kebutuhan</button></form>
+                                    <div class="small text-secondary mt-1">Terjawab tidak wajib; kebutuhan boleh langsung ditutup.</div>
+                                </div>
+                            </div>
+                            {% else %}<div class="text-secondary">Penetapan jawaban dan penutupan dilakukan Reviewer/Admin.</div>{% endif %}
+                        {% elif selected.status == 'answered' %}
+                            {% if can_approve %}<form method="post">{% csrf_token %}<input type="hidden" name="requirement_id" value="{{ selected.id }}"><input type="hidden" name="action" value="close"><label class="form-label">{{ close_form.closure_notes.label }}</label>{{ close_form.closure_notes }}<button class="btn btn-secondary mt-2" type="submit">Tutup Kebutuhan</button></form>{% else %}<div class="text-secondary">Penutupan dilakukan Reviewer/Admin.</div>{% endif %}
+                        {% else %}<div class="text-secondary">Kebutuhan telah ditutup. Isi dan bukti tetap tersedia sebagai arsip.</div>{% endif %}
+                    </div>
+                    {% if request.user|has_role:"Admin" %}
+                    <div class="card-footer d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                        {% if delete_blocker %}
+                            <span class="small text-secondary">{{ delete_blocker }}{% if selected.status == 'active' %} Bila sudah tidak dipantau, cukup Tutup.{% endif %}</span>
+                        {% else %}
+                            <span class="small text-secondary">Belum tertaut ke sinyal, jadi masih bisa dihapus (mis. data uji coba).</span>
+                            <form method="post" onsubmit="return confirm('Hapus {{ selected.code }} secara permanen? Tautan artikel, sesi koleksi, kesenjangan, dan riwayatnya ikut terhapus.');">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="requirement_id" value="{{ selected.id }}"><button class="btn btn-outline-danger btn-sm" type="submit">Hapus kebutuhan ini</button></form>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <ul class="nav nav-tabs card-header-tabs" role="tablist">
+                            <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#req-evidence" role="tab">Bukti <span class="badge bg-secondary-lt ms-1">{{ coverage.articles }}</span></a></li>
+                            <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#req-signals" role="tab">Sinyal &amp; produk <span class="badge bg-secondary-lt ms-1">{{ coverage.signals }}</span></a></li>
+                            <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#req-gaps" role="tab">Kesenjangan{% if coverage.system_gaps or selected.information_gaps.exists %} <span class="badge bg-warning-lt ms-1">!</span>{% endif %}</a></li>
+                            <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#req-history" role="tab">Riwayat</a></li>
+                            {% if request.user|has_role:"Admin,Analyst,Reviewer" and selected.is_editable %}<li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#req-edit" role="tab">Ubah</a></li>{% endif %}
+                        </ul>
+                    </div>
+                    <div class="tab-content">
+                        <div class="tab-pane active show" id="req-evidence" role="tabpanel">
+                            <div class="card-body border-bottom">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <div class="fw-semibold">Sesi koleksi terarah</div>
+                                    <a href="{% url 'dashboard:crawler-list' %}?requirement={{ selected.id }}" class="btn btn-outline-primary btn-sm">Jalankan koleksi untuk kebutuhan ini</a>
+                                </div>
+                        {% for link in collection_links %}<div class="border rounded p-2 mb-2 d-flex justify-content-between gap-2"><div><a href="{% url 'dashboard:crawler-session-detail' link.session.id %}" class="fw-semibold">{{ link.session.reference }}</a><div class="small text-secondary">{{ link.session.status_label }} · {{ link.session.created_at|date:"d M Y H:i" }} · {{ link.notes|default:"Tanpa catatan" }}</div></div><span class="badge bg-secondary-lt">{{ link.session.jobs.count }} kanal</span></div>{% empty %}<div class="text-secondary">Belum ada sesi koleksi yang ditautkan.</div>{% endfor %}
+                        {% if request.user|has_role:"Admin,Analyst,Reviewer" and selected.is_editable %}
+                        <details class="mt-3"><summary class="btn btn-outline-secondary btn-sm">Tautkan sesi yang sudah ada</summary><form method="post" class="mt-3">{% csrf_token %}<input type="hidden" name="action" value="link_collection"><input type="hidden" name="requirement_id" value="{{ selected.id }}"><div class="mb-2"><label class="form-label">{{ collection_form.session.label }}</label>{{ collection_form.session }}</div><div class="mb-2"><label class="form-label">{{ collection_form.notes.label }}</label>{{ collection_form.notes }}</div><button class="btn btn-primary" type="submit">Tautkan Sesi</button></form></details>
+                        <form method="post" class="d-inline-block mt-3">{% csrf_token %}<input type="hidden" name="action" value="sync_articles"><input type="hidden" name="requirement_id" value="{{ selected.id }}"><button class="btn btn-outline-primary btn-sm" type="submit">Sinkronkan Artikel Tervalidasi</button></form>
+                        {% endif %}
+                            </div>
+                    <div class="table-responsive"><table class="table table-vcenter card-table"><thead><tr><th>Artikel</th><th>Sumber</th><th>Publikasi</th><th></th></tr></thead><tbody>{% for article in evidence_articles %}<tr><td><a href="{{ article.original_url }}" target="_blank" rel="noopener">{{ article.title }}</a></td><td>{{ article.source.name }}</td><td>{{ article.published_at|date:"d M Y"|default:"—" }}</td><td>{% if request.user|has_role:"Admin,Analyst,Reviewer" %}{% for link in direct_article_links %}{% if link.article_id == article.id %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="unlink_article"><input type="hidden" name="requirement_id" value="{{ selected.id }}"><input type="hidden" name="article_id" value="{{ article.id }}"><button class="btn btn-ghost-danger btn-sm" type="submit">Lepas</button></form>{% endif %}{% endfor %}{% endif %}</td></tr>{% empty %}<tr><td colspan="4" class="text-center text-secondary py-4">Belum ada artikel tervalidasi.</td></tr>{% endfor %}</tbody></table></div>
+                    {% if request.user|has_role:"Admin,Analyst,Reviewer" and selected.is_editable %}<div class="card-body border-top"><details><summary class="btn btn-outline-secondary btn-sm">Tautkan artikel secara manual</summary><form method="post" class="mt-3">{% csrf_token %}<input type="hidden" name="action" value="link_article"><input type="hidden" name="requirement_id" value="{{ selected.id }}"><div class="mb-2"><label class="form-label">{{ article_form.article.label }}</label>{{ article_form.article }}</div><div class="mb-2"><label class="form-label">{{ article_form.relevance_reason.label }}</label>{{ article_form.relevance_reason }}</div><button class="btn btn-primary" type="submit">Tautkan Artikel</button></form></details></div>{% endif %}
+                        </div>
+                        <div class="tab-pane" id="req-signals" role="tabpanel"><div class="card-body">
+                        {% for row in signal_rows %}<div class="lineage-card border rounded p-3 mb-3"><div class="d-flex justify-content-between gap-2"><div><a class="fw-semibold" href="{% url 'dashboard:signal-workspace' %}?signal={{ row.signal.id }}">{{ row.signal.code }} — {{ row.signal.title }}</a><div class="small text-secondary">Relevansi {{ row.relation.relevance_score|floatformat:2 }} · {{ row.relation.relevance_reason }}</div></div><span class="badge bg-primary-lt">{{ row.signal.get_status_display }}</span></div><div class="d-flex flex-wrap gap-2 mt-3">{% if row.assessment %}<a class="badge bg-blue-lt" href="{% url 'dashboard:threat-assessment' %}?signal={{ row.signal.id }}">Assessment v{{ row.assessment.version }} · {{ row.assessment.get_recommended_priority_display }}</a>{% else %}<span class="badge bg-warning-lt">Assessment belum selesai</span>{% endif %}{% if row.warning %}<a class="badge bg-orange-lt" href="{% url 'dashboard:early-warning' %}?warning={{ row.warning.id }}">{{ row.warning.code }} · {{ row.warning.get_level_display }}</a>{% endif %}{% if row.recommendation %}<a class="badge bg-green-lt" href="{% url 'dashboard:intelligence-recommendation' %}?recommendation={{ row.recommendation.id }}">{{ row.recommendation.code }}</a>{% endif %}{% for section in row.reports %}<a class="badge bg-purple-lt" href="{% url 'dashboard:report-document-edit' section.report.id %}">{{ section.report.code|default:"Laporan" }}</a>{% endfor %}</div></div>{% empty %}<div class="text-secondary">Belum ada sinyal tervalidasi yang terhubung.</div>{% endfor %}
+                        </div></div>
+                        <div class="tab-pane" id="req-gaps" role="tabpanel"><div class="card-body">
+                        {% for gap in coverage.system_gaps %}<div class="alert alert-warning py-2">{{ gap }}</div>{% endfor %}
+                        {% for gap in selected.information_gaps.all %}<div class="border rounded p-3 mb-2"><div class="d-flex justify-content-between gap-2"><div><span class="fw-semibold">{{ gap.description }}</span><div class="small text-secondary">Prioritas {{ gap.get_priority_display }} · {{ gap.get_status_display }}</div>{% if gap.resolution_notes %}<div class="small mt-2">Pemenuhan: {{ gap.resolution_notes }}</div>{% endif %}</div><span class="badge {% if gap.status == 'open' %}bg-warning-lt{% else %}bg-success-lt{% endif %}">{{ gap.get_status_display }}</span></div>{% if gap.status == 'open' and selected.status != 'closed' and request.user|has_role:"Admin,Analyst,Reviewer" %}<details class="mt-2"><summary class="btn btn-outline-success btn-sm">Tandai Terpenuhi</summary><form method="post" class="mt-2">{% csrf_token %}<input type="hidden" name="action" value="resolve_gap"><input type="hidden" name="requirement_id" value="{{ selected.id }}"><input type="hidden" name="gap_id" value="{{ gap.id }}">{{ gap_resolution_form.resolution_notes }}<button class="btn btn-success btn-sm mt-2" type="submit">Simpan Pemenuhan</button></form></details>{% endif %}</div>{% empty %}<div class="text-secondary mb-3">Belum ada kesenjangan manual yang dicatat.</div>{% endfor %}
+                        {% if request.user|has_role:"Admin,Analyst,Reviewer" and selected.is_editable %}<details class="mt-3"><summary class="btn btn-outline-warning btn-sm">Catat Kesenjangan</summary><form method="post" class="mt-3">{% csrf_token %}<input type="hidden" name="action" value="open_gap"><input type="hidden" name="requirement_id" value="{{ selected.id }}"><div class="mb-2"><label class="form-label">{{ gap_form.description.label }}</label>{{ gap_form.description }}</div><div class="mb-2"><label class="form-label">{{ gap_form.priority.label }}</label>{{ gap_form.priority }}</div><button class="btn btn-warning" type="submit">Simpan Kesenjangan</button></form></details>{% endif %}
+                        </div></div>
+                        <div class="tab-pane" id="req-history" role="tabpanel">
+                    <div class="list-group list-group-flush">{% for item in selected.history.all|slice:":20" %}<div class="list-group-item"><div class="d-flex justify-content-between gap-2"><span class="fw-semibold">{{ item.get_action_display }}</span><span class="small text-secondary">{{ item.changed_at|date:"d M Y H:i" }}</span></div><div class="small text-secondary">{{ item.changed_by|default:"Sistem" }} · {{ item.notes|default:"Tanpa catatan" }}</div></div>{% empty %}<div class="p-3 text-secondary">Belum ada riwayat.</div>{% endfor %}</div>
+                        </div>
+                        {% if request.user|has_role:"Admin,Analyst,Reviewer" and selected.is_editable %}
+                        <div class="tab-pane" id="req-edit" role="tabpanel">
+                
+                    <form method="post">
+                        {% csrf_token %}<input type="hidden" name="action" value="update"><input type="hidden" name="requirement_id" value="{{ selected.id }}">
+                        <div class="card-body">{% include "requirements/partials/requirement_form_fields.html" %}</div>
+                        <div class="card-footer text-end"><button type="submit" class="btn btn-primary">Simpan Perubahan</button></div>
+                    </form>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            {% else %}
+                <div class="card"><div class="card-body text-center py-5"><h3>Belum ada kebutuhan intelijen</h3><p class="text-secondary">Buat kebutuhan pertama untuk mengarahkan pengumpulan dan analisis.</p>{% if request.user|has_role:"Admin,Analyst,Reviewer" %}<a href="?new=1" class="btn btn-primary">Buat Kebutuhan</a>{% endif %}</div></div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% if selected and active_tab and active_tab != 'evidence' %}
+<script>
+window.addEventListener("load", function () {
+    var tab = document.querySelector('a[href="#req-{{ active_tab }}"]');
+    if (tab) { tab.click(); tab.scrollIntoView({ block: 'center' }); }
+});
+</script>
+{% endif %}
+{% endblock %}

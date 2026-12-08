@@ -1,0 +1,10 @@
+from django.apps import AppConfig
+
+
+class RequirementsConfig(AppConfig):
+    default_auto_field = "django.db.models.BigAutoField"
+    name = "apps.requirements"
+    verbose_name = "Intelligence Requirements"
+
+    def ready(self):
+        from . import signals  # noqa: F401

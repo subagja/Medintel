@@ -1,0 +1,846 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Penyakit Prioritas | Episteme-ID{% endblock %}
+
+{% block extra_css %}
+<style>
+    #disease-priority-workspace .priority-table tbody tr {
+        transition: background-color 140ms ease;
+    }
+
+    #disease-priority-workspace .priority-table tbody tr.is-selected {
+        background: var(--tblr-active-bg);
+        box-shadow: inset 3px 0 0 var(--tblr-primary);
+    }
+
+    #disease-priority-workspace .priority-name {
+        min-width: 220px;
+    }
+
+    #disease-priority-workspace .priority-metric {
+        min-width: 120px;
+    }
+
+    #disease-priority-workspace .trend-track {
+        height: 6px;
+        overflow: hidden;
+        background: var(--tblr-gray-200);
+        border-radius: 999px;
+    }
+
+    #disease-priority-workspace .trend-bar {
+        height: 100%;
+        min-width: 0;
+        border-radius: inherit;
+    }
+
+    #disease-priority-workspace .detail-kpi {
+        min-height: 92px;
+    }
+
+    #disease-priority-workspace .signal-row {
+        border-left: 3px solid transparent;
+    }
+
+    #disease-priority-workspace .signal-row.level-critical {
+        border-left-color: var(--tblr-danger);
+    }
+
+    #disease-priority-workspace .signal-row.level-high {
+        border-left-color: var(--tblr-orange);
+    }
+
+    #disease-priority-workspace .signal-row.level-advisory {
+        border-left-color: var(--tblr-yellow);
+    }
+
+    #disease-priority-workspace .signal-row.level-monitoring {
+        border-left-color: var(--tblr-blue);
+    }
+
+    #disease-priority-workspace .signal-row.level-unassessed {
+        border-left-color: var(--tblr-gray-500);
+    }
+    /* Daftar 28 penyakit tidak memanjangkan halaman; header tetap terlihat. */
+    #disease-priority-workspace .priority-table-wrap { max-height: min(55vh, 520px); overflow-y: auto; }
+    #disease-priority-workspace .priority-table-wrap thead th { position: sticky; top: 0; background: var(--tblr-bg-surface, #fff); z-index: 1; }
+    #disease-priority-workspace .disease-info-tile { border-radius: 10px; padding: 14px 16px; border-left: 4px solid var(--tile-color); background: color-mix(in srgb, var(--tile-color) 8%, var(--tblr-bg-surface, #fff)); }
+    #disease-priority-workspace .disease-info-icon { display:inline-flex; width:36px; height:36px; border-radius:50%; align-items:center; justify-content:center; color: var(--tile-color); background: color-mix(in srgb, var(--tile-color) 16%, transparent); }
+    #disease-priority-workspace .disease-illustration { width: 120px; }
+    #disease-priority-workspace .disease-illustration img { filter: drop-shadow(0 2px 4px rgba(0,0,0,.08)); }
+    #disease-priority-workspace .tile-blue { --tile-color: #206bc4; }
+    #disease-priority-workspace .tile-red { --tile-color: #d63939; }
+    #disease-priority-workspace .tile-orange { --tile-color: #f76707; }
+    #disease-priority-workspace .tile-yellow { --tile-color: #c28a00; }
+    #disease-priority-workspace .tile-purple { --tile-color: #ae3ec9; }
+    #disease-priority-workspace .tile-pink { --tile-color: #d6336c; }
+    #disease-priority-workspace .tile-green { --tile-color: #2fb344; }
+    #disease-priority-workspace .tile-teal { --tile-color: #0ca678; }
+    #disease-priority-workspace .dx { padding: 8px 0 24px; border-bottom: 1px solid var(--tblr-border-color, #e6e7e9); margin-bottom: 16px; }
+    #disease-priority-workspace .dx-hero { display: grid; grid-template-columns: minmax(220px, 340px) 1fr; gap: 32px; align-items: center; }
+    #disease-priority-workspace .dx-photo { margin: 0; }
+    #disease-priority-workspace .dx-photo img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 18px; box-shadow: 0 12px 30px rgba(15, 23, 42, .18); }
+    #disease-priority-workspace .dx-photo.is-illustration img { object-fit: contain; background: radial-gradient(circle at 30% 30%, #eef4ff, #dbe7fb); padding: 24px; }
+    #disease-priority-workspace .dx-photo figcaption { font-size: 11px; color: var(--tblr-secondary, #6c7a91); margin-top: 6px; }
+    #disease-priority-workspace .dx-kicker { text-transform: uppercase; letter-spacing: .12em; font-size: 11px; font-weight: 700; color: #d63939; }
+    #disease-priority-workspace .dx-title { font-size: 2rem; font-weight: 700; margin: 4px 0 8px; line-height: 1.15; }
+    #disease-priority-workspace .dx-tags { display: flex; gap: 6px; margin-bottom: 12px; }
+    #disease-priority-workspace .dx-lead { font-size: 1.05rem; line-height: 1.6; max-width: 62ch; }
+    #disease-priority-workspace .dx-facts { display: grid; grid-template-columns: repeat(3, 1fr); margin: 16px 0 0; border-top: 1px solid var(--tblr-border-color, #e6e7e9); }
+    #disease-priority-workspace .dx-facts > div { padding: 12px 16px 0 0; }
+    #disease-priority-workspace .dx-facts > div + div { padding-left: 16px; border-left: 1px solid var(--tblr-border-color, #e6e7e9); }
+    #disease-priority-workspace .dx-facts dt { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--tblr-secondary, #6c7a91); font-weight: 600; }
+    #disease-priority-workspace .dx-facts dd { margin: 4px 0 0; font-size: .9rem; }
+    #disease-priority-workspace .dx-section { margin-top: 32px; }
+    #disease-priority-workspace .dx-heading { font-size: 1.05rem; font-weight: 700; margin-bottom: 12px; }
+    #disease-priority-workspace .dx-subheading { font-size: .85rem; font-weight: 700; color: #d63939; margin: 16px 0 8px; }
+    #disease-priority-workspace .dx-flow { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    #disease-priority-workspace .dx-flow-node { display: flex; flex-direction: column; align-items: center; width: 120px; text-align: center; font-size: 12px; color: var(--tblr-secondary, #6c7a91); }
+    #disease-priority-workspace .dx-flow-node img { width: 84px; height: 84px; margin-bottom: 6px; }
+    #disease-priority-workspace .dx-flow-arrow { flex: 0 0 48px; height: 2px; background: repeating-linear-gradient(90deg, #adb5bd 0 6px, transparent 6px 10px); position: relative; }
+    #disease-priority-workspace .dx-flow-arrow::after { content: ""; position: absolute; right: -2px; top: -5px; border: 6px solid transparent; border-left-color: #adb5bd; }
+    #disease-priority-workspace .dx-flow-text { flex: 1 1 220px; font-size: .95rem; line-height: 1.5; padding: 8px 16px; border-left: 3px solid #f76707; }
+    #disease-priority-workspace .dx-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+    #disease-priority-workspace .dx-steps { counter-reset: dx; list-style: none; padding: 0; margin: 0; }
+    #disease-priority-workspace .dx-steps li { counter-increment: dx; position: relative; padding: 6px 0 6px 40px; border-bottom: 1px dashed var(--tblr-border-color, #e6e7e9); }
+    #disease-priority-workspace .dx-steps li::before { content: counter(dx); position: absolute; left: 0; top: 4px; width: 26px; height: 26px; border-radius: 50%; background: #fff4e6; color: #e8590c; font-weight: 700; font-size: 12px; display: flex; align-items: center; justify-content: center; }
+    #disease-priority-workspace .dx-warn, #disease-priority-workspace .dx-check { list-style: none; padding: 0; margin: 0; }
+    #disease-priority-workspace .dx-warn li { padding: 3px 0 3px 22px; position: relative; font-size: .9rem; }
+    #disease-priority-workspace .dx-warn li::before { content: "!"; position: absolute; left: 4px; color: #d63939; font-weight: 800; }
+    #disease-priority-workspace .dx-check li { padding: 6px 0 6px 30px; position: relative; }
+    #disease-priority-workspace .dx-check li::before { content: ""; position: absolute; left: 0; top: 8px; width: 18px; height: 18px; background: #2fb344; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M12 2a10 10 0 1 0 0 20a10 10 0 0 0 0-20zm-1.5 14.5l-4-4l1.4-1.4l2.6 2.6l5.6-5.6l1.4 1.4z%22/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M12 2a10 10 0 1 0 0 20a10 10 0 0 0 0-20zm-1.5 14.5l-4-4l1.4-1.4l2.6 2.6l5.6-5.6l1.4 1.4z%22/%3E%3C/svg%3E") center / contain no-repeat; }
+    #disease-priority-workspace .dx-note { font-size: 11px; color: var(--tblr-secondary, #6c7a91); margin: 24px 0 0; }
+    @media (max-width: 991.98px) {
+        #disease-priority-workspace .dx-hero, #disease-priority-workspace .dx-columns { grid-template-columns: 1fr; gap: 20px; }
+        #disease-priority-workspace .dx-facts { grid-template-columns: 1fr; }
+        #disease-priority-workspace .dx-facts > div + div { border-left: 0; padding-left: 0; }
+    }
+    #disease-priority-workspace .dz-header-grid { display: grid; grid-template-columns: 120px minmax(0, 1fr) minmax(520px, 1.1fr); gap: 24px; align-items: center; }
+    #disease-priority-workspace .dz-avatar { width: 120px; height: 120px; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 35% 30%, #eef4ff, #d6e4fb); display: flex; align-items: center; justify-content: center; }
+    #disease-priority-workspace .dz-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    #disease-priority-workspace .dz-photo-credit { width: 120px; margin-top: 6px; font-size: 10px; line-height: 1.3; color: var(--tblr-secondary, #6c7a91); text-align: center; }
+    #disease-priority-workspace .dz-photo-credit a { color: inherit; text-decoration: underline dotted; }
+    #disease-priority-workspace .dz-title { font-size: 2rem; line-height: 1.15; font-weight: 800; color: #1a2b4c; margin: 0 0 8px; }
+    #disease-priority-workspace .dz-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    #disease-priority-workspace .dz-badges .badge { font-size: .9rem; padding: .45em .85em; border-radius: 999px; }
+    #disease-priority-workspace .dz-lead { margin: 0; font-size: 1.1rem; line-height: 1.5; }
+    #disease-priority-workspace .dz-facts { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; }
+    #disease-priority-workspace .dz-facts > div { padding: 0 14px; border-left: 1px solid var(--tblr-border-color, #e6e7e9); }
+    #disease-priority-workspace .dz-facts dt { font-weight: 400; color: var(--tblr-secondary, #6c7a91); font-size: .95rem; margin-bottom: 4px; }
+    #disease-priority-workspace .dz-facts dd { margin: 0; font-size: 1.15rem; font-weight: 500; line-height: 1.35; }
+    #disease-priority-workspace .dz-tabbar { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 16px; border-bottom: 1px solid var(--tblr-border-color, #e6e7e9); }
+    #disease-priority-workspace .dz-tabbar .nav-tabs { border-bottom: 0; }
+    #disease-priority-workspace .dz-tabbar .nav-link { font-size: 1.1rem; }
+    #disease-priority-workspace .dz-tabbar .btn { margin-bottom: 6px; }
+    #disease-priority-workspace .dz-section-title { font-size: 1.3rem; font-weight: 600; margin-bottom: 14px; }
+    #disease-priority-workspace .dz-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    #disease-priority-workspace .dz-pill { background: #f1f3f5; border: 1px solid #e9ecef; border-radius: 999px; padding: 6px 16px; font-size: 1.02rem; }
+    #disease-priority-workspace .dz-pill-muted { background: #f8f9fa; }
+    #disease-priority-workspace .dz-arrow { color: #868e96; white-space: nowrap; }
+    #disease-priority-workspace .dz-list { padding-left: 1.2rem; margin-bottom: 14px; }
+    #disease-priority-workspace .dz-list li { margin-bottom: 4px; font-size: 1.05rem; }
+    #disease-priority-workspace .dz-danger { background: #fde8e8; border: 1px solid #f5b5b5; border-radius: 8px; padding: 10px 12px; }
+    #disease-priority-workspace .dz-check { list-style: none; padding: 0; margin: 0; }
+    #disease-priority-workspace .dz-check li { position: relative; padding: 4px 0 4px 30px; font-size: 1.05rem; }
+    #disease-priority-workspace .dz-check li::before { content: "\2713"; position: absolute; left: 0; top: 4px; width: 20px; height: 20px; border-radius: 50%; background: #2fb344; color: #fff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+    #disease-priority-workspace .dz-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    #disease-priority-workspace .dz-chip { border: 1px solid #dee2e6; border-radius: 999px; padding: 5px 14px; background: #f8f9fa; font-size: .95rem; }
+    #disease-priority-workspace .dz-regions { list-style: none; padding: 0; margin: 0 0 10px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, auto); grid-auto-flow: column; gap: 10px 18px; }
+    #disease-priority-workspace .dz-regions li { display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: center; gap: 8px; }
+    #disease-priority-workspace .dz-rank { background: #f1f3f5; border-radius: 8px; text-align: center; padding: 6px 0; font-weight: 600; font-size: 1.05rem; }
+    #disease-priority-workspace .dz-region-name { display: flex; align-items: center; gap: 8px; background: #f1f3f5; border-radius: 8px; padding: 6px 12px; font-size: 1.05rem; color: inherit; text-decoration: none; min-width: 0; }
+    #disease-priority-workspace a.dz-region-name:hover { background: #e7f0fd; color: #206bc4; text-decoration: none; }
+    #disease-priority-workspace .dz-region-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #disease-priority-workspace .dz-region-chevron { color: #868e96; font-size: 1.3rem; line-height: 1; }
+    #disease-priority-workspace .dz-region-value { font-weight: 600; white-space: nowrap; }
+    #disease-priority-workspace #dz-ref .card-body p { font-size: 1.05rem; }
+    #disease-priority-workspace .dz-note { text-align: center; font-size: .9rem; color: var(--tblr-secondary, #6c7a91); margin: 4px 0 16px; }
+    @media (max-width: 1399.98px) {
+        #disease-priority-workspace .dz-header-grid { grid-template-columns: 96px 1fr; }
+        #disease-priority-workspace .dz-avatar { width: 96px; height: 96px; }
+        #disease-priority-workspace .dz-facts { grid-column: 1 / -1; }
+    }
+    @media (max-width: 575.98px) {
+        #disease-priority-workspace .dz-facts { grid-template-columns: 1fr; gap: 8px; }
+        #disease-priority-workspace .dz-tabbar { flex-direction: column; align-items: stretch; }
+        #disease-priority-workspace .dz-regions { grid-template-columns: 1fr; grid-auto-flow: row; grid-template-rows: none; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="disease-priority-workspace">
+    <div class="page-header mb-3">
+        <div class="row align-items-center">
+            <div class="col">
+                <div class="page-pretitle">Intelijen dan Peringatan</div>
+                <h2 class="page-title">Penyakit Prioritas</h2>
+                <div class="text-secondary mt-1">
+                    Pantau penyakit dalam Disease Master berdasarkan sinyal tervalidasi, assessment terkonfirmasi, dan peringatan dini aktif.
+                </div>
+            </div>
+            <div class="col-auto ms-auto d-print-none">
+                <div class="text-secondary small text-end">
+                    Diperbarui<br>
+                    <span class="fw-semibold text-body">{{ as_of|date:"d M Y H:i" }} WIB</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row row-cards mb-3">
+        <div class="col-sm-6 col-xl-3">
+            <div class="card"><div class="card-body detail-kpi medintel-stat-card">
+                <div class="medintel-stat-icon bg-blue-lt text-blue"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3"></path></svg></div>
+                <div class="medintel-stat-body">
+                    <div class="text-secondary">Penyakit Dipantau</div>
+                    <div class="h1 mb-0">{{ summary.monitored }}</div>
+                    <div class="small text-secondary">Disease Master aktif</div>
+                </div>
+            </div></div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card"><div class="card-body detail-kpi medintel-stat-card">
+                <div class="medintel-stat-icon bg-primary-lt text-primary"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3 8l4 -16l3 8h4"></path></svg></div>
+                <div class="medintel-stat-body">
+                    <div class="text-secondary">Penyakit dengan Sinyal Aktif</div>
+                    <div class="h1 mb-0 text-primary">{{ summary.active_diseases }}</div>
+                    <div class="small text-secondary">Sinyal tervalidasi/dieskalasi</div>
+                </div>
+            </div></div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card"><div class="card-body detail-kpi medintel-stat-card">
+                <div class="medintel-stat-icon bg-warning-lt text-warning"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6"></path><path d="M9 17v1a3 3 0 0 0 6 0v-1"></path></svg></div>
+                <div class="medintel-stat-body">
+                    <div class="text-secondary">Peringatan Aktif</div>
+                    <div class="h1 mb-0 text-warning">{{ summary.active_warnings }}</div>
+                    <div class="small text-secondary">Produk yang masih berlaku</div>
+                </div>
+            </div></div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card"><div class="card-body detail-kpi medintel-stat-card">
+                <div class="medintel-stat-icon bg-danger-lt text-danger"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v5l3 3"></path><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"></path></svg></div>
+                <div class="medintel-stat-body">
+                    <div class="text-secondary">Menunggu Assessment</div>
+                    <div class="h1 mb-0 {% if summary.needs_assessment %}text-danger{% endif %}">{{ summary.needs_assessment }}</div>
+                    <div class="small text-secondary">Sinyal aktif belum dikonfirmasi</div>
+                </div>
+            </div></div>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <form method="get" class="row g-2 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label" for="priority-search">Cari penyakit</label>
+                    <input
+                        class="form-control"
+                        id="priority-search"
+                        type="search"
+                        name="q"
+                        value="{{ query }}"
+                        placeholder="Nama penyakit atau program"
+                    >
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="priority-category">Kategori</label>
+                    <select class="form-select" id="priority-category" name="category">
+                        <option value="">Semua kategori</option>
+                        {% for value, label in category_choices %}
+                            <option value="{{ value }}"{% if selected_category == value %} selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="priority-attention">Level perhatian</label>
+                    <select class="form-select" id="priority-attention" name="attention">
+                        <option value="">Semua level</option>
+                        {% for value, label in attention_choices %}
+                            <option value="{{ value }}"{% if selected_attention == value %} selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex gap-2">
+                    <button class="btn btn-primary flex-fill" type="submit">Terapkan</button>
+                    <a class="btn btn-ghost-secondary" href="{% url 'dashboard:disease-priority' %}" aria-label="Reset filter">Reset</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header">
+            <div>
+                <h3 class="card-title">Daftar Penyakit yang Dipantau</h3>
+                <div class="text-secondary small">
+                    Tren membandingkan sinyal tervalidasi baru 7 hari terakhir dengan 7 hari sebelumnya.
+                </div>
+            </div>
+            <div class="card-actions">
+                <span class="badge bg-blue-lt">{{ items|length }} ditampilkan</span>
+            </div>
+        </div>
+        <div class="table-responsive priority-table-wrap">
+            <table class="table table-vcenter card-table priority-table">
+                <thead>
+                    <tr>
+                        <th>Penyakit</th>
+                        <th>Perhatian Operasional</th>
+                        <th>Tren 7 Hari</th>
+                        <th class="text-center">Sinyal Aktif</th>
+                        <th class="text-center">Peringatan</th>
+                        <th>Lokasi Terakhir</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in items %}
+                        <tr class="{% if selected_item and selected_item.id == item.id %}is-selected{% endif %}">
+                            <td class="priority-name">
+                                <div class="fw-semibold">{{ item.name }}</div>
+                                <div class="small text-secondary">{{ item.category_label }}</div>
+                            </td>
+                            <td>
+                                <span class="badge {{ item.attention.badge }}">{{ item.attention.label }}</span>
+                                <div class="small text-secondary mt-1">{{ item.attention.basis }}</div>
+                            </td>
+                            <td class="priority-metric">
+                                <div class="fw-semibold {{ item.trend.class }}">{{ item.trend.label }}</div>
+                                <div class="small text-secondary">
+                                    {{ item.current_signal_count }} kini · {{ item.previous_signal_count }} sebelumnya
+                                </div>
+                            </td>
+                            <td class="text-center">
+                                <span class="h3 mb-0">{{ item.active_signal_count }}</span>
+                            </td>
+                            <td class="text-center">
+                                {% if item.active_warning_count %}
+                                    <span class="badge bg-warning-lt">{{ item.active_warning_count }} aktif</span>
+                                {% else %}
+                                    <span class="text-secondary">0</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {{ item.latest_location|default:"—" }}
+                            </td>
+                            <td class="text-end">
+                                <a
+                                    class="btn btn-sm btn-ghost-primary"
+                                    href="?disease={{ item.id }}&category={{ selected_category }}&attention={{ selected_attention }}&q={{ query|urlencode }}#disease-priority-detail"
+                                >Detail</a>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="7">
+                                <div class="empty py-5">
+                                    <p class="empty-title">Tidak ada penyakit sesuai filter</p>
+                                    <p class="empty-subtitle text-secondary">Ubah atau reset filter untuk menampilkan kembali Disease Master.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% if selected_item %}
+        <div id="disease-priority-detail" class="row row-cards">
+            {% if disease_explainer %}
+            <div class="col-12" id="disease-info">
+                <div class="card dz-header mb-3">
+                    <div class="card-body">
+                        <div class="dz-header-grid">
+                            <div>
+                                <div class="dz-avatar">
+                                    {% if disease_photo %}
+                                        <img src="{% static disease_photo.file %}" alt="{{ disease_photo.caption }}" title="{{ disease_photo.caption }}">
+                                    {% elif disease_explainer.source_icon %}
+                                        <img src="{% static disease_explainer.source_icon %}" alt="{{ disease_explainer.source_label }}">
+                                    {% endif %}
+                                </div>
+                                {% if disease_photo %}
+                                    <div class="dz-photo-credit">
+                                        {{ disease_photo.caption }}.
+                                        <a href="{{ disease_photo.source_url }}" target="_blank" rel="noopener noreferrer">Foto: {{ disease_photo.author }}, {{ disease_photo.license }}</a>
+                                    </div>
+                                {% endif %}
+                            </div>
+                            <div class="dz-main">
+                                <h2 class="dz-title">{{ selected_item.name }}</h2>
+                                <div class="dz-badges">
+                                    <span class="badge bg-red-lt">{{ disease_context.kategori|default:selected_item.category_label }}</span>
+                                    {% if selected_item.active_signal_count %}
+                                        <span class="badge bg-yellow-lt">&#9888; {{ selected_item.active_signal_count }} Sinyal Aktif</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary-lt">Belum ada sinyal aktif</span>
+                                    {% endif %}
+                                    {% if disease_context.puncak %}<span class="badge bg-secondary-lt">Puncak: {{ disease_context.puncak }}</span>{% endif %}
+                                </div>
+                                <p class="dz-lead">{{ disease_explainer.gambaran }}</p>
+                            </div>
+                            <dl class="dz-facts">
+                                <div><dt>Penyebab:</dt><dd>{{ disease_explainer.penyebab }}</dd></div>
+                                <div><dt>Masa Inkubasi</dt><dd>{{ disease_explainer.inkubasi }}</dd></div>
+                                <div><dt>Paling Berisiko</dt><dd>{{ disease_explainer.risiko }}</dd></div>
+                            </dl>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dz-tabbar">
+                    <ul class="nav nav-tabs" role="tablist">
+                        <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#dz-ref" type="button" role="tab">Ringkasan &amp; Referensi Penyakit</button></li>
+                        <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#dz-osint" type="button" role="tab">Parameter OSINT &amp; EWS</button></li>
+                    </ul>
+                    <a class="btn btn-primary" href="{% url 'dashboard:signal-workspace' %}?mode=signals">+ Eskalasi Sinyal</a>
+                </div>
+
+                <div class="tab-content">
+                    <div class="tab-pane fade show active" id="dz-ref" role="tabpanel">
+                        <div class="card mb-3">
+                            <div class="card-body">
+                                <h3 class="dz-section-title">Bagaimana Penyakit Ini Menular &amp; Pemicu Lingkungan</h3>
+                                <div class="dz-flow">
+                                    <span class="dz-pill">{{ disease_explainer.source_label }}</span>
+                                    <span class="dz-arrow" aria-hidden="true">- - -&rarr;</span>
+                                    <span class="dz-pill">{{ disease_explainer.penularan }}</span>
+                                    <span class="dz-arrow" aria-hidden="true">- - -&rarr;</span>
+                                    <span class="dz-pill">Inang: Manusia ({{ disease_explainer.symptom_label|cut:"Gejala: "|cut:"Risiko: " }})</span>
+                                </div>
+                                {% if disease_context.pemicu %}
+                                    <div class="dz-flow mt-2">
+                                        <span class="dz-pill dz-pill-muted">Pemicu Lingkungan: {{ disease_context.pemicu.0 }}</span>
+                                        {% for item in disease_context.pemicu|slice:"1:" %}<span class="dz-pill dz-pill-muted">{{ item }}</span>{% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="row row-cards mb-3">
+                            <div class="col-lg-4">
+                                <div class="card h-100"><div class="card-body">
+                                    <h3 class="dz-section-title">Gejala &amp; Tanda Bahaya</h3>
+                                    <ol class="dz-list">
+                                        {% for item in disease_explainer.gejala %}<li>{{ item }}</li>{% endfor %}
+                                    </ol>
+                                    {% if disease_explainer.komplikasi %}
+                                        <div class="dz-danger">
+                                            <strong>Bila Terlambat Ditangani:</strong>
+                                            {{ disease_explainer.komplikasi|join:", " }}
+                                        </div>
+                                    {% endif %}
+                                </div></div>
+                            </div>
+                            <div class="col-lg-4">
+                                <div class="card h-100"><div class="card-body">
+                                    <h3 class="dz-section-title">Penanganan &amp; Pengendalian</h3>
+                                    <p><strong>Penanganan:</strong> {{ disease_explainer.pengobatan }}</p>
+                                    <div class="fw-bold mb-2" style="font-size:1.1rem">Pengendalian</div>
+                                    <ul class="dz-check">
+                                        {% for item in disease_explainer.pencegahan %}<li>{{ item }}</li>{% endfor %}
+                                    </ul>
+                                </div></div>
+                            </div>
+                            <div class="col-lg-4">
+                                <div class="card h-100"><div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start gap-2">
+                                        <h3 class="dz-section-title mb-0">Radar Kata Kunci OSINT</h3>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" data-copy-keywords="{{ disease_context.kata_kunci|join:', ' }}">Salin Semua</button>
+                                    </div>
+                                    <div class="fw-bold mt-3 mb-2">Kata Kunci Pemantauan:</div>
+                                    <div class="dz-chips">
+                                        {% for keyword in disease_context.kata_kunci %}<span class="dz-chip">&#128269; {{ keyword }}</span>{% endfor %}
+                                    </div>
+                                    {% if disease_context.ews %}
+                                        <div class="fw-bold mt-3">Aturan EWS</div>
+                                        <div>{{ disease_context.ews }}</div>
+                                    {% endif %}
+                                </div></div>
+                            </div>
+                        </div>
+
+                        {% if disease_brief %}
+                        <div class="row row-cards mb-3">
+                            <div class="col-lg-6">
+                                <div class="card h-100"><div class="card-body">
+                                    <h3 class="dz-section-title mb-0">Tren Sinyal &amp; Artikel OSINT (30 Hari{% if disease_brief.anchored %} s.d. {{ disease_brief.period_end|date:"d M Y" }}{% else %} Terakhir{% endif %})</h3>
+                                    <canvas id="disease-daily-chart" height="130" class="mt-2"></canvas>
+                                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-1"><span class="small text-secondary">{% if disease_brief.change_pct is not None %}{% if disease_brief.change_pct >= 0 %}+{% endif %}{{ disease_brief.change_pct }}% dibanding 30 hari sebelumnya{% else %}Belum ada data 30 hari sebelumnya{% endif %}</span><span class="text-secondary">Total data: <strong class="text-body" style="font-size:1.15rem">{{ disease_brief.total_30 }}</strong></span></div>
+                                </div></div>
+                            </div>
+                            <div class="col-lg-6">
+                                <div class="card h-100"><div class="card-body">
+                                    <h3 class="dz-section-title">Top 5 Wilayah Terdampak</h3>
+                                    {% if disease_brief.top_regions %}
+                                        <ol class="dz-regions">
+                                            {% for region in disease_brief.top_regions %}
+                                                <li><span class="dz-rank">{{ forloop.counter }}</span><a class="dz-region-name" href="{% url 'dashboard:spread-map' %}?disease={{ selected_item.code|urlencode }}" title="Lihat di Peta Sebaran"><span class="dz-region-label">{{ region.name }}</span><span class="dz-region-value">- {{ region.cases_label }}</span><span class="dz-region-chevron" aria-hidden="true">&rsaquo;</span></a></li>
+                                            {% endfor %}
+                                        </ol>
+                                        <div class="small text-secondary">Angka kasus terlapor media, dijumlahkan per provinsi.</div>
+                                    {% else %}
+                                        <div class="text-secondary small">Belum ada angka kasus per wilayah.</div>
+                                    {% endif %}
+                                </div></div>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="tab-pane fade" id="dz-osint" role="tabpanel">
+                        <div class="card mb-3"><div class="card-body">
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-4"><div class="text-secondary small">Level perhatian</div><div class="fw-semibold"><span class="badge {{ selected_item.attention.badge }}">{{ selected_item.attention.label }}</span></div></div>
+                                <div class="col-md-4"><div class="text-secondary small">Dasar level saat ini</div><div class="fw-semibold">{{ selected_item.attention.basis }}</div></div>
+                                <div class="col-md-4"><div class="text-secondary small">Sinyal 7 hari</div><div class="fw-semibold">{{ selected_item.current_signal_count }} baru · {{ selected_item.previous_signal_count }} minggu sebelumnya</div></div>
+                            </div>
+                            {% if disease_brief %}
+                                <p>{{ disease_brief.narrative }}</p>
+                                <div class="row g-3">
+                                    <div class="col-lg-7">
+                                        <div class="text-secondary small mb-1">Pemberitaan &amp; kasus terlapor per minggu (8 minggu)</div>
+                                        <canvas id="disease-brief-weekly" height="150"></canvas>
+                                    </div>
+                                    <div class="col-lg-5">
+                                        <div class="text-secondary small mb-1">Lokasi dengan angka terlapor tertinggi</div>
+                                        {% if disease_brief.chart.locations %}<canvas id="disease-brief-locations" height="150"></canvas>{% else %}<div class="text-secondary small">Belum ada angka kasus per lokasi.</div>{% endif %}
+                                    </div>
+                                </div>
+                                {% if disease_brief.recent_articles %}
+                                    <div class="text-secondary small mt-3 mb-1">Artikel tervalidasi terbaru</div>
+                                    <ul class="small mb-0 ps-3">
+                                        {% for article in disease_brief.recent_articles %}
+                                            <li><a href="{% url 'dashboard:article-validation' %}?workspace=history&amp;history_status=validated&amp;article={{ article.id }}">{{ article.title }}</a></li>
+                                        {% endfor %}
+                                    </ul>
+                                {% endif %}
+                            {% endif %}
+                        </div></div>
+                    </div>
+                </div>
+                <p class="dz-note">Ringkasan referensi cepat untuk analisis intelijen medik, bukan pengganti pedoman klinis resmi Kemenkes/WHO.</p>
+            </div>
+            {% endif %}
+            <div class="col-xl-8">
+
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <h3 class="card-title">Sinyal Aktif</h3>
+                            <div class="text-secondary small">Urutan mengikuti level tertinggi dan pembaruan terakhir.</div>
+                        </div>
+                    </div>
+                    <div class="list-group list-group-flush">
+                        {% for signal in selected_item.signals %}
+                            <div class="list-group-item signal-row level-{{ signal.attention.key }}">
+                                <div class="d-flex justify-content-between gap-3">
+                                    <div>
+                                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                                            <span class="fw-semibold">{{ signal.code }}</span>
+                                            <span class="badge {{ signal.attention.badge }}">{{ signal.attention.label }}</span>
+                                            <span class="badge bg-secondary-lt">{{ signal.status_label }}</span>
+                                        </div>
+                                        <div class="mt-1">{{ signal.title }}</div>
+                                        <div class="small text-secondary mt-1">
+                                            {{ signal.location }} · {{ signal.attention.basis }} · diperbarui {{ signal.updated_at|date:"d M Y H:i" }}
+                                        </div>
+                                    </div>
+                                    <div class="d-flex gap-1 align-items-start flex-wrap justify-content-end">
+                                        <a class="btn btn-sm btn-ghost-primary" href="{{ signal.signal_url }}">Sinyal</a>
+                                        <a class="btn btn-sm btn-ghost-secondary" href="{{ signal.assessment_url }}">Assessment</a>
+                                        {% if signal.warning_url %}
+                                            <a class="btn btn-sm btn-warning" href="{{ signal.warning_url }}">Peringatan</a>
+                                        {% endif %}
+                                        {% if signal.map_url %}
+                                            <a class="btn btn-sm btn-ghost-secondary" href="{{ signal.map_url }}">Peta</a>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        {% empty %}
+                            <div class="empty py-5">
+                                <p class="empty-title">Belum ada sinyal aktif</p>
+                                <p class="empty-subtitle text-secondary">Penyakit tetap dipantau melalui Disease Master dan baru naik dalam urutan setelah ada sinyal tervalidasi.</p>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-4">
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <h3 class="card-title">Assessment Terkini</h3>
+                        {% if selected_item.latest_assessment %}
+                            <div class="card-actions">
+                                {% if selected_item.latest_assessment_applied %}
+                                    <span class="badge bg-success-lt">Dikonfirmasi analis</span>
+                                {% else %}
+                                    <span class="badge bg-secondary-lt">Belum dikonfirmasi</span>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="card-body">
+                        {% if selected_item.latest_assessment %}
+                            {% widthratio selected_item.latest_assessment.priority_score 1 100 as priority_percent %}
+                            {% widthratio selected_item.latest_assessment.confidence_score 1 100 as confidence_percent %}
+                            <div class="d-flex justify-content-between mb-1">
+                                <span>Prioritas</span>
+                                <span class="fw-semibold">{{ priority_percent }}% · {{ selected_item.latest_assessment.get_recommended_priority_display }}</span>
+                            </div>
+                            <div class="progress mb-3">
+                                <div class="progress-bar bg-warning" style="width: {{ priority_percent }}%"></div>
+                            </div>
+                            <div class="d-flex justify-content-between mb-1">
+                                <span>Keyakinan</span>
+                                <span class="fw-semibold">{{ confidence_percent }}% · {{ selected_item.latest_assessment.get_recommended_confidence_display }}</span>
+                            </div>
+                            <div class="progress mb-3">
+                                <div class="progress-bar bg-blue" style="width: {{ confidence_percent }}%"></div>
+                            </div>
+                            <div class="text-secondary small">Judgement analis</div>
+                            <div class="mt-1">{{ selected_item.latest_assessment.analytical_judgement|linebreaksbr }}</div>
+                        {% else %}
+                            <div class="empty py-4">
+                                <p class="empty-title">Belum ada assessment</p>
+                                <p class="empty-subtitle text-secondary">Level tidak akan dinaikkan sebelum assessment selesai dan dikonfirmasi analis.</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Peringatan Aktif</h3>
+                    </div>
+                    <div class="list-group list-group-flush">
+                        {% for warning in selected_item.active_warnings %}
+                            <a class="list-group-item list-group-item-action" href="{% url 'dashboard:early-warning' %}?assessment={{ warning.assessment_id }}">
+                                <div class="d-flex justify-content-between gap-2">
+                                    <span class="fw-semibold">{{ warning.code }}</span>
+                                    <span class="badge {% if warning.level == 'critical' %}bg-danger text-white{% elif warning.level == 'high' %}bg-orange-lt{% elif warning.level == 'advisory' %}bg-yellow-lt{% else %}bg-blue-lt{% endif %}">{{ warning.get_level_display }}</span>
+                                </div>
+                                <div class="small text-secondary mt-1">Diterbitkan {{ warning.issued_at|date:"d M Y H:i" }}</div>
+                            </a>
+                        {% empty %}
+                            <div class="empty py-4">
+                                <p class="empty-title">Tidak ada peringatan aktif</p>
+                                <p class="empty-subtitle text-secondary">Assessment dapat tetap ditampilkan tanpa menghasilkan peringatan otomatis.</p>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if trend_chart_data or disease_brief_chart %}
+    <script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
+{% endif %}
+{% if disease_brief_chart %}
+    {{ disease_brief_chart|json_script:"disease-brief-data" }}
+    <script>
+    (function () {
+        "use strict";
+        document.querySelectorAll("[data-copy-keywords]").forEach(function (button) {
+            button.addEventListener("click", function () {
+                var text = button.getAttribute("data-copy-keywords");
+                if (navigator.clipboard) {
+                    navigator.clipboard.writeText(text).then(function () {
+                        button.textContent = "Tersalin";
+                        setTimeout(function () { button.textContent = "Salin Semua"; }, 1500);
+                    });
+                }
+            });
+        });
+        if (typeof Chart === "undefined") return;
+        var data = JSON.parse(document.getElementById("disease-brief-data").textContent);
+        var canvas = document.getElementById("disease-daily-chart");
+        if (!canvas) return;
+        var changePct = data.change_pct;
+        var changeLabel = data.change_label;
+        var lastIndex = data.daily_articles.length - 1;
+        // Titik penanda: hari terakhir yang ada artikelnya.
+        for (var i = data.daily_articles.length - 1; i >= 0; i--) {
+            if (data.daily_articles[i] > 0) { lastIndex = i; break; }
+        }
+        var markerPlugin = {
+            id: "dzMarker",
+            afterDatasetsDraw: function (chart) {
+                if (!changeLabel || lastIndex < 0) return;
+                var point = chart.getDatasetMeta(0).data[lastIndex];
+                if (!point) return;
+                var ctx = chart.ctx;
+                var text = changeLabel;
+                ctx.save();
+                ctx.font = "600 13px system-ui, sans-serif";
+                var w = ctx.measureText(text).width + 18, h = 24;
+                var x = Math.min(Math.max(point.x - w / 2, chart.chartArea.left), chart.chartArea.right - w);
+                var y = Math.max(point.y - h - 12, 2);
+                ctx.fillStyle = changePct !== null && changePct < 0 ? "#2fb344" : "#206bc4";
+                ctx.beginPath();
+                if (ctx.roundRect) { ctx.roundRect(x, y, w, h, 6); } else { ctx.rect(x, y, w, h); }
+                ctx.fill();
+                ctx.fillStyle = "#fff";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText(text, x + w / 2, y + h / 2);
+                ctx.beginPath();
+                ctx.arc(point.x, point.y, 6, 0, Math.PI * 2);
+                ctx.fillStyle = "#fff";
+                ctx.fill();
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = "#206bc4";
+                ctx.stroke();
+                ctx.restore();
+            }
+        };
+        new Chart(canvas, {
+            type: "line",
+            plugins: [markerPlugin],
+            data: {
+                labels: data.daily_labels,
+                datasets: [
+                    { label: "Artikel tervalidasi", data: data.daily_articles, borderColor: "#206bc4", borderWidth: 2.5, backgroundColor: "rgba(32,107,196,0.12)", fill: true, cubicInterpolationMode: "monotone", pointRadius: 0 },
+                    { label: "Sinyal baru", data: data.daily_signals, borderColor: "#f76707", backgroundColor: "transparent", cubicInterpolationMode: "monotone", pointRadius: 2 }
+                ]
+            },
+            options: {
+                responsive: true,
+                layout: { padding: { top: 34, right: 8 } },
+                interaction: { mode: "index", intersect: false },
+                plugins: { legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 13 } } } },
+                scales: { y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: "rgba(0,0,0,0.05)" } }, x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } } }
+            }
+        });
+    })();
+    </script>
+    <script>
+    (function () {
+        "use strict";
+        if (typeof Chart === "undefined") return;
+        var data = JSON.parse(document.getElementById("disease-brief-data").textContent);
+        // Grafik ada di dalam <details> yang tertutup; gambar saat pertama dibuka
+        // agar ukuran kanvas benar.
+        var holder = document.querySelector("[data-brief-charts]");
+        if (holder && !holder.open) {
+            holder.addEventListener("toggle", function once() {
+                if (!holder.open) return;
+                holder.removeEventListener("toggle", once);
+                render();
+            });
+            return;
+        }
+        render();
+
+        function render() {
+        var weekly = document.getElementById("disease-brief-weekly");
+        if (weekly) {
+            new Chart(weekly, {
+                data: {
+                    labels: data.weeks,
+                    datasets: [
+                        {
+                            type: "bar",
+                            label: "Artikel tervalidasi",
+                            data: data.articles,
+                            backgroundColor: "rgba(32,107,196,0.55)",
+                            yAxisID: "y",
+                        },
+                        {
+                            type: "line",
+                            label: "Kasus terlapor",
+                            data: data.cases,
+                            borderColor: "#d63939",
+                            backgroundColor: "rgba(214,57,57,0.1)",
+                            tension: 0.3,
+                            yAxisID: "y1",
+                        },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    interaction: { mode: "index", intersect: false },
+                    plugins: { legend: { position: "bottom", labels: { boxWidth: 12 } } },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { precision: 0 }, title: { display: true, text: "Artikel" } },
+                        y1: { beginAtZero: true, position: "right", grid: { drawOnChartArea: false }, title: { display: true, text: "Kasus" } },
+                    },
+                },
+            });
+        }
+
+        var locations = document.getElementById("disease-brief-locations");
+        if (locations && data.locations.length) {
+            new Chart(locations, {
+                type: "bar",
+                data: {
+                    labels: data.locations,
+                    datasets: [{
+                        label: "Kasus terlapor",
+                        data: data.location_cases,
+                        backgroundColor: "rgba(247,103,7,0.65)",
+                    }],
+                },
+                options: {
+                    indexAxis: "y",
+                    responsive: true,
+                    plugins: { legend: { display: false } },
+                    scales: { x: { beginAtZero: true, ticks: { precision: 0 } } },
+                },
+            });
+        }
+        }
+    })();
+    </script>
+{% endif %}
+{% if trend_chart_data %}
+    {{ trend_chart_data|json_script:"disease-trend-data" }}
+    <script>
+    (function () {
+        "use strict";
+
+        var canvas = document.getElementById("disease-trend-chart");
+        if (!canvas) {
+            return;
+        }
+
+        var trendData = JSON.parse(document.getElementById("disease-trend-data").textContent);
+
+        new Chart(canvas, {
+            type: "line",
+            data: {
+                labels: trendData.labels,
+                datasets: [
+                    {
+                        label: "Sinyal Baru",
+                        data: trendData.values,
+                        borderColor: "#d63939",
+                        backgroundColor: "rgba(214,57,57,0.1)",
+                        tension: 0.3,
+                        fill: true,
+                    },
+                ],
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: true, ticks: { precision: 0 } },
+                },
+            },
+        });
+    })();
+    </script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Sakit perut/diare"><circle cx="80" cy="80" r="76" fill="#fff9db"/>
+<rect x="46" y="96" width="68" height="52" rx="26" fill="#4c6ef5"/>
+<rect x="72" y="84" width="16" height="16" fill="#f2c9a0"/>
+<circle cx="80" cy="62" r="28" fill="#f2c9a0"/>
+<path d="M52 58c0-18 12-30 28-30s28 12 28 30c-6-8-16-12-28-12s-22 4-28 12z" fill="#5c3d2e"/>
+<circle cx="70" cy="64" r="3" fill="#333"/><circle cx="90" cy="64" r="3" fill="#333"/><path d="M72 80q8-6 16 0" stroke="#333" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M62 120q18 10 36 0" stroke="#f2c9a0" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M112 96q8 6 0 12q8 6 0 12" stroke="#fab005" stroke-width="3" fill="none"/></svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Bakteri"><circle cx="80" cy="80" r="76" fill="#ebfbee"/>
+<g transform="rotate(-25 80 80)">
+<rect x="34" y="56" width="92" height="48" rx="24" fill="#51cf66"/>
+<g fill="#b2f2bb"><circle cx="58" cy="72" r="6"/><circle cx="82" cy="88" r="7"/><circle cx="104" cy="72" r="5"/></g>
+<path d="M126 80q14-8 22 4q6 10 -4 18" stroke="#2f9e44" stroke-width="3" fill="none"/>
+<path d="M34 80q-14 8 -22 -4" stroke="#2f9e44" stroke-width="3" fill="none"/>
+</g>
+<g transform="rotate(30 112 124)"><rect x="92" y="114" width="40" height="20" rx="10" fill="#8ce99a"/></g>
+<g transform="rotate(15 40 34)"><rect x="22" y="26" width="38" height="18" rx="9" fill="#8ce99a"/></g></svg>

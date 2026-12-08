@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Anjing"><circle cx="80" cy="80" r="76" fill="#fff4e6"/>
+<ellipse cx="88" cy="104" rx="38" ry="22" fill="#c08457"/>
+<rect x="58" y="112" width="10" height="26" rx="5" fill="#a86b3c"/><rect x="104" y="112" width="10" height="26" rx="5" fill="#a86b3c"/>
+<path d="M124 96q16-14 10-30" stroke="#a86b3c" stroke-width="8" fill="none" stroke-linecap="round"/>
+<circle cx="58" cy="74" r="24" fill="#c08457"/>
+<path d="M40 60l-6-24 18 14z" fill="#8a5530"/><path d="M70 54l10-20 4 24z" fill="#8a5530"/>
+<ellipse cx="44" cy="84" rx="12" ry="9" fill="#e9c39b"/><circle cx="36" cy="82" r="4" fill="#333"/>
+<circle cx="56" cy="70" r="3.5" fill="#333"/>
+<path d="M40 92q8 6 16 0" stroke="#e03131" stroke-width="3" fill="none"/></svg>

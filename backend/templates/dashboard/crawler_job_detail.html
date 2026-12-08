@@ -1,0 +1,290 @@
+{% extends "base.html" %}
+{% load role_tags %}
+{# Pesan ditampilkan di dalam halaman ini, bukan oleh base.html. #}
+{% block messages %}{% endblock %}
+
+{% block title %}Detail Pengumpulan | Episteme-ID OSINT{% endblock %}
+
+{% block content %}
+<div class="page-header d-print-none mb-3">
+    <div class="row align-items-center">
+        <div class="col">
+            <div class="page-pretitle">Pengumpulan Artikel · {{ job.get_job_type_display }}</div>
+            <h2 class="page-title">{% if job.source %}{{ job.source.name }}{% else %}Penemuan Lintas Sumber{% endif %}</h2>
+            <div class="text-secondary mt-1">Proses {{ job.id }}</div>
+            {% if job.job_type == "google_news" %}
+                <div class="text-secondary small mt-1">Disease Master global · URL penerbit dipetakan ke sumber yang diizinkan · maksimum {{ job.metadata.max_age_days|default:7 }} hari</div>
+            {% endif %}
+        </div>
+        <div class="col-auto ms-auto d-flex gap-2">
+            {% if request.user|has_role:"Admin,Analyst" %}
+                {% if job.status == "running" or job.status == "pending" or job.status == "retry_waiting" %}
+                <form method="post" action="{% url 'dashboard:crawler-job-pause' job.id %}">{% csrf_token %}<button class="btn btn-outline-warning" type="submit">Jeda</button></form>
+                <form method="post" action="{% url 'dashboard:crawler-job-cancel' job.id %}" onsubmit="return confirm('Batalkan proses ini?');">{% csrf_token %}<button class="btn btn-outline-danger" type="submit">Batalkan</button></form>
+                {% elif job.status == "paused" %}
+                <form method="post" action="{% url 'dashboard:crawler-job-resume' job.id %}">{% csrf_token %}<button class="btn btn-success" type="submit">Lanjutkan</button></form>
+                <form method="post" action="{% url 'dashboard:crawler-job-cancel' job.id %}">{% csrf_token %}<button class="btn btn-outline-danger" type="submit">Batalkan</button></form>
+                {% else %}
+                <form method="post" action="{% url 'dashboard:crawler-job-rerun' job.id %}">{% csrf_token %}<button class="btn btn-primary" type="submit">Jalankan Ulang</button></form>
+                {% endif %}
+            {% endif %}
+            <a class="btn btn-outline-secondary" href="{% url 'dashboard:crawler-list' %}">Kembali ke Riwayat</a>
+        </div>
+    </div>
+</div>
+
+{% if messages %}{% for message in messages %}
+<div class="alert {% if message.tags == 'error' %}alert-danger{% elif message.tags == 'warning' %}alert-warning{% else %}alert-success{% endif %}" role="alert">{{ message }}</div>
+{% endfor %}{% endif %}
+
+{% if job.session %}
+<div class="alert alert-info d-flex align-items-center justify-content-between" role="alert">
+    <div>
+        Bagian dari sesi Koleksi Terpadu <strong>{{ job.session.reference }}</strong>.
+    </div>
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'dashboard:crawler-session-detail' job.session.id %}">Lihat ringkasan sesi</a>
+</div>
+{% endif %}
+
+{% if job.error_message %}
+    <div class="alert {% if job.status == 'retry_waiting' %}alert-warning{% else %}alert-danger{% endif %}" role="alert">
+        <div class="fw-semibold mb-1">{% if job.status == 'retry_waiting' %}Kegagalan sementara—percobaan ulang dijadwalkan{% else %}Proses gagal{% endif %}</div>
+        <div>{{ job.error_message }}</div>
+    </div>
+{% endif %}
+
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md">
+                <div class="text-secondary">Kanal</div>
+                <div class="mt-1">
+                    {% if job.job_type == "google_news" %}
+                        <span class="badge bg-purple-lt">Google News RSS</span>
+                    {% elif job.job_type == "rss" %}
+                        <span class="badge bg-azure-lt">RSS resmi</span>
+                    {% else %}
+                        <span class="badge bg-blue-lt">HTML</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="col-md">
+                <div class="text-secondary">Status</div>
+                <div class="mt-1">
+                    {% if job.status == "completed" %}<span class="badge bg-success-lt">Selesai</span>
+                    {% elif job.status == "completed_with_errors" %}<span class="badge bg-warning-lt">Selesai dengan kesalahan</span>
+                    {% elif job.status == "running" %}<span class="badge bg-blue-lt">Sedang berjalan</span>
+                    {% elif job.status == "failed" %}<span class="badge bg-danger-lt">Gagal</span>
+                    {% elif job.status == "retry_waiting" %}<span class="badge bg-orange-lt">Menunggu percobaan ulang</span>
+                    {% elif job.status == "paused" %}<span class="badge bg-warning-lt">Dijeda</span>
+                    {% elif job.status == "cancelled" %}<span class="badge bg-secondary-lt">Dibatalkan</span>
+                    {% else %}<span class="badge bg-secondary-lt">{{ job.get_status_display }}</span>{% endif %}
+                </div>
+            </div>
+            <div class="col-md">
+                <div class="text-secondary">Mulai</div>
+                <div class="fw-semibold">{{ job.started_at|date:"d M Y H:i:s"|default:"-" }}</div>
+            </div>
+            <div class="col-md">
+                <div class="text-secondary">Selesai</div>
+                <div class="fw-semibold">{{ job.finished_at|date:"d M Y H:i:s"|default:"-" }}</div>
+            </div>
+            <div class="col-md">
+                <div class="text-secondary">Durasi</div>
+                <div class="fw-semibold">{{ duration_label }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md"><div class="text-secondary">Percobaan</div><div class="fw-semibold">{{ job.attempt_count }} dari {{ job.max_attempts }}</div></div>
+            <div class="col-md"><div class="text-secondary">Siap dieksekusi</div><div class="fw-semibold">{{ job.available_at|date:"d M Y H:i:s" }}</div></div>
+            <div class="col-md"><div class="text-secondary">Heartbeat</div><div class="fw-semibold">{{ job.heartbeat_at|date:"d M Y H:i:s"|default:"-" }}</div></div>
+            <div class="col-md"><div class="text-secondary">Worker</div><div class="fw-semibold">{% if worker_online %}<span class="badge bg-success-lt">Aktif</span>{% elif job.worker_id %}<span class="badge bg-warning-lt">Tidak terdeteksi</span>{% else %}-{% endif %}</div><div class="small text-secondary">{{ job.worker_id }}</div></div>
+            <div class="col-md"><div class="text-secondary">Kontrol</div><div class="fw-semibold">{% if job.control_requested == "pause" %}Jeda diminta{% elif job.control_requested == "cancel" %}Batal diminta{% else %}Normal{% endif %}</div></div>
+        </div>
+        {% if job.rerun_of or job_reruns %}
+        <div class="border-top mt-3 pt-3 small">
+            {% if job.rerun_of %}Jalankan ulang dari <a href="{% url 'dashboard:crawler-job-detail' job.rerun_of.id %}">{{ job.rerun_of.id }}</a>.{% endif %}
+            {% if job_reruns %} Turunan: {% for rerun in job_reruns %}<a class="me-2" href="{% url 'dashboard:crawler-job-detail' rerun.id %}">{{ rerun.id }}</a>{% endfor %}{% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row row-deck row-cards mb-3">
+    <div class="col-sm-6 col-xl"><div class="card"><div class="card-body"><div class="text-secondary">Kandidat</div><div class="h1 mb-0">{{ job.total_found }}</div></div></div></div>
+    <div class="col-sm-6 col-xl"><div class="card"><div class="card-body"><div class="text-secondary">Artikel Baru</div><div class="h1 text-success mb-0">{{ job.total_created }}</div></div></div></div>
+    <div class="col-sm-6 col-xl"><div class="card"><div class="card-body"><div class="text-secondary">Duplikat</div><div class="h1 mb-0">{{ job.total_duplicate }}</div></div></div></div>
+    <div class="col-sm-6 col-xl"><div class="card"><div class="card-body"><div class="text-secondary">Ditolak</div><div class="h1 text-warning mb-0">{{ job.total_rejected }}</div></div></div></div>
+    <div class="col-sm-6 col-xl"><div class="card"><div class="card-body"><div class="text-secondary">Gagal</div><div class="h1 text-danger mb-0">{{ job.total_failed }}</div></div></div></div>
+</div>
+
+{% if job.job_type == "google_news" %}
+<div class="card mb-3">
+    <div class="card-header">
+        <div>
+            <h3 class="card-title">Alur Penyaringan Google News</h3>
+            <div class="text-secondary small">
+                Kueri {{ job.metadata.query_policy|default:"when:7d" }} · kandidat dibagi bergiliran antarbatch penyakit.
+            </div>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-6 col-md-3"><div class="text-secondary small">Entri RSS ditemukan</div><div class="h2 mb-0">{{ job.metadata.funnel.feed_entries_found|default:0 }}</div></div>
+            <div class="col-6 col-md-3"><div class="text-secondary small">Dalam batas usia</div><div class="h2 mb-0">{{ job.metadata.funnel.feed_entries_within_age|default:0 }}</div></div>
+            <div class="col-6 col-md-3"><div class="text-secondary small">Kandidat diperiksa</div><div class="h2 mb-0">{{ job.metadata.funnel.candidates_checked|default:0 }}</div></div>
+            <div class="col-6 col-md-3"><div class="text-secondary small">URL penerbit terurai</div><div class="h2 mb-0">{{ job.metadata.funnel.publisher_urls_resolved|default:0 }}</div></div>
+            <div class="col-6 col-md-3"><div class="text-secondary small">Cocok dengan sumber</div><div class="h2 mb-0">{{ job.metadata.funnel.sources_matched|default:0 }}</div></div>
+            <div class="col-6 col-md-3"><div class="text-secondary small">Halaman berhasil diambil</div><div class="h2 mb-0">{{ job.metadata.funnel.publisher_pages_fetched|default:0 }}</div></div>
+            <div class="col-6 col-md-3"><div class="text-secondary small">Lolos filter artikel</div><div class="h2 mb-0">{{ job.metadata.funnel.article_payloads_eligible|default:0 }}</div></div>
+            <div class="col-6 col-md-3"><div class="text-secondary small">Artikel baru tersimpan</div><div class="h2 text-success mb-0">{{ job.total_created }}</div></div>
+        </div>
+        <div class="text-secondary small mt-3">
+            Jumlah entri RSS dapat lebih besar daripada kandidat diperiksa karena batas kandidat diterapkan setelah seluruh batch feed ditemukan.
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="card mb-3">
+    <div class="card-header"><div><h3 class="card-title">Log Proses</h3><div class="text-secondary small">Riwayat antrean, klaim worker, retry, kontrol pengguna, dan penyelesaian.</div></div></div>
+    <div class="table-responsive" style="max-height: 320px;">
+        <table class="table table-sm table-vcenter card-table">
+            <thead><tr><th>Waktu</th><th>Peristiwa</th><th>Pesan</th></tr></thead>
+            <tbody>
+            {% for log in job_logs %}
+                <tr><td class="text-nowrap">{{ log.created_at|date:"d M Y H:i:s" }}</td><td><span class="badge {% if log.level == 'error' %}bg-danger-lt{% elif log.level == 'warning' %}bg-warning-lt{% else %}bg-blue-lt{% endif %}">{{ log.event }}</span></td><td>{{ log.message }}</td></tr>
+            {% empty %}<tr><td colspan="3" class="text-center text-secondary py-4">Belum ada log proses.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h3 class="card-title">Detail Kandidat</h3>
+            <div class="text-secondary small">Alasan berasal dari tahap validasi URL, filter awal, filter lengkap, penyimpanan, atau koneksi HTTP.</div>
+        </div>
+    </div>
+    <div class="card-body border-bottom py-3">
+        <form method="get" class="row g-2">
+            <div class="col-md-6">
+                <input class="form-control" type="search" name="q" value="{{ search_query }}" placeholder="Cari judul, URL, alasan, atau error">
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" name="status">
+                    <option value="">Semua status</option>
+                    {% for value, label in item_statuses %}
+                        <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button class="btn btn-outline-primary flex-fill" type="submit">Terapkan</button>
+                <a class="btn btn-outline-secondary" href="{% url 'dashboard:crawler-job-detail' job.id %}">Reset</a>
+            </div>
+        </form>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-vcenter card-table crawler-detail-table">
+            <thead><tr><th>Kandidat</th><th>Status</th><th>Hasil pemeriksaan</th><th>Tahap / waktu</th></tr></thead>
+            <tbody>
+                {% for item in page_obj %}
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">
+                                {% if item.title %}
+                                    {{ item.title|truncatechars:100 }}
+                                {% elif job.job_type == "google_news" and item.metadata.query_batch %}
+                                    Kueri penyakit batch {{ item.metadata.query_batch }}/{{ item.metadata.query_batch_total }}
+                                {% else %}
+                                    Kandidat tanpa judul
+                                {% endif %}
+                            </div>
+                            {% if item.metadata.stage == "google_news_feed_download" %}
+                                <details class="small mt-1">
+                                    <summary class="text-secondary">Lihat URL feed teknis</summary>
+                                    <div class="text-secondary crawler-break mt-1">{{ item.original_url }}</div>
+                                </details>
+                            {% elif item.normalized_url %}
+                                <a class="text-secondary small crawler-break" href="{{ item.normalized_url }}" target="_blank" rel="noopener noreferrer">{{ item.normalized_url|truncatechars:90 }}</a>
+                            {% else %}
+                                <span class="text-secondary small crawler-break">{{ item.original_url|truncatechars:90 }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if item.status == "created" %}<span class="badge bg-success-lt">Dibuat</span>
+                            {% elif item.status == "duplicate" %}<span class="badge bg-secondary-lt">Duplikat</span>
+                            {% elif item.status == "rejected" %}<span class="badge bg-warning-lt">Ditolak</span>
+                            {% elif item.status == "metadata_only" %}<span class="badge bg-azure-lt">Metadata Saja</span>
+                            {% elif item.status == "fetch_blocked" %}<span class="badge bg-orange-lt">Pengambilan Terblokir</span>
+                            {% elif item.status == "failed" %}<span class="badge bg-danger-lt">Gagal</span>
+                            {% else %}<span class="badge bg-blue-lt">Ditemukan</span>{% endif %}
+                        </td>
+                        <td>
+                            {% if item.reason %}<div>{{ item.reason }}</div>{% endif %}
+                            {% if item.error_message %}
+                                <details class="mt-1">
+                                    <summary class="text-danger">{{ item.error_message|truncatechars:150 }}</summary>
+                                    <div class="text-danger small crawler-break mt-1">{{ item.error_message }}</div>
+                                </details>
+                            {% endif %}
+                            {% if not item.error_message and not item.reason %}<span class="text-secondary">-</span>{% endif %}
+                        </td>
+                        <td>
+                            <div class="text-secondary small">{{ item.metadata.stage|default:"penyimpanan" }}</div>
+                            <div class="text-nowrap small mt-1">{{ item.processed_at|date:"d M Y H:i:s"|default:"-" }}</div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="4" class="text-center text-secondary py-5">Tidak ada kandidat untuk filter ini.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if page_obj.paginator.num_pages > 1 %}
+        <div class="card-footer d-flex align-items-center">
+            <div class="text-secondary">Halaman {{ page_obj.number }} dari {{ page_obj.paginator.num_pages }}</div>
+            <ul class="pagination m-0 ms-auto">
+                {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if selected_status %}&status={{ selected_status }}{% endif %}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}">Sebelumnya</a></li>{% endif %}
+                {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% if selected_status %}&status={{ selected_status }}{% endif %}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}">Berikutnya</a></li>{% endif %}
+            </ul>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if job.status == "running" or job.status == "pending" or job.status == "retry_waiting" %}
+<script>window.setTimeout(function () { window.location.reload(); }, 5000);</script>
+{% endif %}
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.crawler-detail-table {
+    table-layout: fixed;
+    width: 100%;
+}
+.crawler-detail-table th:nth-child(1) { width: 30%; }
+.crawler-detail-table th:nth-child(2) { width: 11%; }
+.crawler-detail-table th:nth-child(3) { width: 43%; }
+.crawler-detail-table th:nth-child(4) { width: 16%; }
+.crawler-break {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+.crawler-detail-table details summary {
+    cursor: pointer;
+}
+@media (max-width: 991.98px) {
+    .crawler-detail-table { table-layout: auto; }
+}
+</style>
+{% endblock %}
