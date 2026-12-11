@@ -70,3 +70,140 @@ Sumber OSINT lalu ditambahkan lewat menu Sumber OSINT.
 - `https://<domain>/login/` terbuka dan bisa login.
 - Pengumpulan Artikel menampilkan "Worker koleksi aktif".
 - `python manage.py diagnose_maps` menjelaskan bila peta masih kosong.
+
+## Mode UAT di Railway
+
+Untuk uji coba pengguna (UAT) dan validasi ahli. **Satu service** berisi
+**banyak salinan data beku**, satu file SQLite per peserta, dipilih dari link:
+
+| Link | Salinan | Akun utama |
+|---|---|---|
+| `https://<domain>/p1/` .. `https://<domain>/p30/` | P1 .. P30 | `peserta_p1` .. `peserta_p30` (hanya ada di salinannya) |
+| `https://<domain>/ahli/` | AHLI | `pakar_1`, `pakar_2`, `pakar_3` |
+| `https://<domain>/kontrol/` | halaman peneliti | password admin UAT |
+
+- Password semua akun: `Episteme-UAT-2026` (atau nilai `MEDINTEL_UAT_PASSWORD`).
+  Akun lain di setiap salinan: `uat_analis`, `uat_reviewer`, `uat_pimpinan`, `uat_admin`.
+- Tindakan peserta (validasi, status, tindak lanjut) hanya tersimpan di file
+  salinannya. Satu browser boleh membuka beberapa salinan sekaligus (cookie
+  login dibatasi per link).
+- Isi tiap salinan identik (K-01..K-05 + data latar); `uat_verify` menampilkan
+  **sidik data** yang harus sama di semua salinan peserta setelah reset.
+- Tidak ada Postgres, tidak ada worker koleksi, AI memakai jawaban rekaman
+  (`uat/ai_cache.json`). Bila `DATABASE_URL` Postgres terpasang, service
+  menolak start.
+
+### 1. Buat service (project Railway terpisah)
+
+Pakai **project Railway baru**, bukan project produksi, supaya variabel
+Postgres produksi tidak mungkin ikut terpasang.
+
+1. New Project → Deploy from GitHub repo `subagja/Medintel`, branch yang
+   memuat fitur ini (setelah PR digabung: `improvement/workflow-ui-uat`).
+2. Settings → Source → **Root Directory** = `backend`.
+3. Klik kanan service → **Attach Volume**, mount path **`/data`** (1 GB cukup).
+4. Settings → Networking → **Generate Domain**.
+5. Variables (hanya ini; **jangan** isi `DATABASE_URL` dan `ANTHROPIC_API_KEY`):
+
+```
+MEDINTEL_UAT_MULTI=1
+MEDINTEL_UAT_COPIES=30
+MEDINTEL_UAT_ADMIN_PASSWORD=<password halaman /kontrol/, panjang dan acak>
+DJANGO_SECRET_KEY=<string acak panjang, minimal 50 karakter>
+DJANGO_DEBUG=False
+```
+
+Opsional: `MEDINTEL_UAT_PASSWORD` (ganti password akun uji),
+`MEDINTEL_UAT_DATA_DIR` (bawaan `/data/uat`), `WEB_CONCURRENCY` (bawaan 2) dan
+`GUNICORN_THREADS` (bawaan 8).
+
+Perintah start tidak perlu diubah: `scripts/start_web.sh` otomatis beralih ke
+`scripts/start_uat.sh` bila `MEDINTEL_UAT_MULTI=1`. Saat start, salinan yang
+sudah ada hanya dimigrasi (datanya tidak diubah).
+
+### 2. Masukkan artikel_nyata.json (tanpa commit)
+
+Isi berita kasus K tidak boleh masuk git maupun image. Di laptop penelitian:
+
+```powershell
+cd backend
+.\uat.ps1 ekspor-nyata      # membuat uat\data\artikel_nyata.json (nama sudah disamarkan)
+```
+
+Lalu pilih salah satu:
+
+- **Halaman kontrol** (disarankan): buka `https://<domain>/kontrol/`, masuk
+  dengan `MEDINTEL_UAT_ADMIN_PASSWORD`, bagian *Artikel nyata kasus K* →
+  pilih berkas → **Unggah**. Berkas diperiksa (kelima kasus harus ada) lalu
+  disimpan di Volume `/data/uat/artikel_nyata.json`. Halaman hanya
+  menampilkan sha256-nya; isinya tidak bisa diunduh balik.
+- **SSH**: `railway link` ke project UAT, lalu salin dengan `scp` lewat
+  `ssh.railway.com` ke `/data/uat/artikel_nyata.json` (langkah dan nama host
+  ada di <https://docs.railway.com/cli/ssh>).
+
+### 3. Siapkan semua salinan (reset)
+
+Di `/kontrol/`:
+
+- **Reset semua salinan peserta**: isi D0 (bawaan hari ini), ketik `RESET`,
+  klik tombol. P1..P30 dibangun ulang dengan D0 yang sama (3 salinan
+  sekaligus, sekitar 17 detik per salinan, jadi sekitar 3–5 menit untuk 30
+  salinan). Kemajuan dan ringkasan tampil di *Tugas latar*.
+- **Salinan ahli**: tombol Reset di baris AHLI, ketik `AHLI`. Salinan ahli
+  tidak pernah ikut "reset semua".
+
+Atau lewat Railway CLI (dijalankan di dalam container):
+
+```
+railway ssh -- python /app/manage.py uat_multi reset --semua --anchor-date 2026-12-14
+railway ssh -- python /app/manage.py uat_multi reset --salinan P7
+railway ssh -- python /app/manage.py uat_multi reset --salinan AHLI
+```
+
+Bila perintah lewat `railway ssh` menjawab "Mode multi-salinan belum aktif",
+awali dengan `env MEDINTEL_UAT_MULTI=1`.
+
+Setiap reset otomatis menjalankan `uat_verify` (Instrumen F) pada salinan itu
+dan menampilkan ringkasan per salinan: LOLOS/GAGAL, jumlah butir, dan sidik
+data. Baris terakhir menyatakan apakah sidik data semua salinan peserta sama.
+
+### 4. Ekspor hasil peserta (data penelitian)
+
+- `/kontrol/` → kolom *Ekspor* → **Excel** atau **CSV** (zip) per salinan.
+- CLI: `railway ssh -- python /app/manage.py uat_multi ekspor --semua` (berkas di
+  `/data/uat/ekspor/<waktu>/`, unduh lewat `scp` atau `railway volume browse`).
+
+Isi Excel:
+
+| Lembar | Isi |
+|---|---|
+| Tindakan | satu baris per tindakan: waktu, asal (`peserta` = setelah reset, `data awal` = isi data beku), akun, kasus K-xx, jenis (validasi artikel, status sinyal, peringatan dini, rekomendasi/tindak lanjut, assessment, evaluasi), objek, tindakan, status sebelum/sesudah, alasan/catatan, rincian |
+| Status akhir | keadaan K-01..K-05 saat diekspor (validasi, status sinyal, ancaman, saran dan keputusan tindak lanjut, peringatan, rekomendasi) |
+| Info | salinan, D0, waktu reset, waktu ekspor, sidik data, jumlah tindakan peserta |
+| Mentah-* | semua kolom tabel riwayat untuk analisis lanjutan |
+
+**Arsip otomatis:** sebelum salinan direset, file SQLite, Excel hasil, dan
+catatan resetnya disimpan ke `/data/uat/arsip/<SALINAN>-<waktu>/` dan bisa
+diunduh di bagian *Arsip* halaman kontrol. Jadi hasil peserta tetap ada
+meskipun lupa ekspor sebelum reset. Semua file ada di Volume, sehingga tidak
+hilang saat redeploy.
+
+### 5. Verify kapan saja
+
+- `/kontrol/` → **Verify** per salinan atau **Verify semua salinan**.
+- CLI: `railway ssh -- python /app/manage.py uat_multi verify --semua` dan
+  `railway ssh -- python /app/manage.py uat_multi status`.
+
+Verify tidak mengubah data (simulasi tindakan di-rollback). Setelah peserta
+bekerja, sidik data salinannya memang berubah.
+
+### 6. Selama sesi
+
+- **Jangan deploy ulang selama sesi.** Service ber-Volume berhenti sebentar
+  saat deploy.
+- Satu replica saja (Volume tidak bisa dipakai bersama replica lain).
+- Perkiraan kebutuhan untuk 30 peserta bersamaan: sekitar 0,3–0,8 GB RAM dan
+  1–2 vCPU saat ramai. Biaya Railway sekitar USD 5–7/bulan bila menyala terus
+  (RAM USD 10/GB/bulan, CPU USD 20/vCPU/bulan, Volume USD 0,15/GB/bulan).
+- Laptop tetap bisa memakai `.\uat.ps1` seperti sebelumnya. Mode multi-salinan
+  hanya aktif bila `MEDINTEL_UAT_MULTI=1`.

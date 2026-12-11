@@ -221,3 +221,35 @@ class FrozenDatasetTests(TestCase):
                 if ok is False
             ]
         self.assertEqual(failures, [])
+
+    def test_export_marks_participant_actions(self):
+        from django.utils import timezone
+
+        from apps.signals.models import SignalHistory
+        from apps.uat.export import build_sheets, to_csv_zip, to_xlsx
+        from apps.uat.scenarios import signal_of, user
+
+        reset_at = timezone.now()
+        sig = signal_of("K-03")
+        SignalHistory.objects.create(
+            signal=sig, from_status=sig.status, to_status="validated",
+            changed_by=user("peserta_p1"), reason="=alasan peserta",
+        )
+        with mock.patch.dict(os.environ, UAT_P1_ENV):
+            sheets = {s.name: s for s in build_sheets(copy="P1", reset_at=reset_at)}
+        participant = [r for r in sheets["Tindakan"].rows if r[1] == "peserta"]
+        self.assertEqual(len(participant), 1)
+        self.assertEqual(participant[0][2:5], ["peserta_p1", "K-03", "Status sinyal"])
+        self.assertTrue(any(r[1] == "data awal" for r in sheets["Tindakan"].rows))
+        self.assertEqual([r[0] for r in sheets["Status akhir"].rows], ["K-01", "K-02", "K-03", "K-04", "K-05"])
+        self.assertTrue(to_xlsx(list(sheets.values())).startswith(b"PK"))
+        # Teks diawali "=" tidak boleh menjadi formula di Excel/CSV.
+        self.assertIn("'=alasan peserta", _csv_text(to_csv_zip(list(sheets.values())), "Tindakan.csv"))
+
+
+def _csv_text(data, name):
+    import io
+    import zipfile
+
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        return archive.read(name).decode("utf-8-sig")

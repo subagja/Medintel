@@ -539,12 +539,10 @@ def dataset_fingerprint():
 
 
 def check_identical_copies():
-    from django.conf import settings
-
-    from .mode import uat_copy
+    from .mode import active_database_name, uat_copy
 
     fingerprint, count = dataset_fingerprint()
-    name = str(settings.DATABASES["default"].get("NAME") or "")
+    name = active_database_name()
     return True, (
         f"salinan {uat_copy() or '-'} ({name.rsplit('/', 1)[-1]}), D0 {anchor_date():%d-%m-%Y}, "
         f"sidik data {fingerprint} ({count} baris). Bandingkan sidik antarsalinan: harus sama."
@@ -658,16 +656,16 @@ def check_participant_account():
     username = participant_username()
     copy = uat_copy()
     if not copy.startswith("P"):
-        return True, "bukan salinan peserta (P1..P5); akun peserta tidak dibuat"
+        return True, "bukan salinan peserta (P1, P2, ...); akun peserta tidak dibuat"
     from apps.accounts.permissions import Roles, has_role
 
     account = user(username)
-    others = [
-        f"peserta_p{n}" for n in range(1, 6) if f"p{n}" != copy.lower()
-    ]
     from django.contrib.auth import get_user_model
 
-    foreign = get_user_model().objects.filter(username__in=others).count()
+    foreign = (
+        get_user_model().objects.filter(username__startswith="peserta_")
+        .exclude(username=username).count()
+    )
     ok = account.is_active and has_role(account, *Roles.APPROVERS) and foreign == 0
     return ok, (
         f"{username} aktif dengan peran Reviewer; akun peserta lain di salinan ini: {foreign} "
