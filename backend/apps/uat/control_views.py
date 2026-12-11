@@ -76,6 +76,22 @@ def landing(request):
     return _page(request, "uat/landing.html")
 
 
+def uat_status(request):
+    """Bukti publik bahwa service ini mode UAT multi-salinan (tanpa rahasia).
+
+    Service produksi tidak punya alamat ini (404 / diarahkan ke login).
+    """
+    from django.http import JsonResponse
+
+    return JsonResponse({
+        "mode": "uat-multi-salinan",
+        "salinan_peserta": len(multi.participant_copies()),
+        "salinan_siap": sum(1 for c in multi.all_copies() if multi.db_path(c).exists()),
+        "database": "sqlite per salinan",
+        "worker_koleksi": False,
+    })
+
+
 def not_found(request, exception=None):
     return _page(request, "uat/landing.html", {"not_found": True}, status=404)
 

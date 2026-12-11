@@ -741,7 +741,8 @@ EXPERT_GUIDE = (
     ("A3-SI", "5", "Pengendalian akses sesuai peran",
      "Login uat_pimpinan (hanya baca) vs uat_analis/uat_reviewer", "Tombol ubah hilang untuk Viewer"),
     ("A3-SI", "6", "Riwayat perubahan dan reset salinan kerja",
-     "Riwayat Sinyal; perintah .\\uat.ps1 reset -Copy P1", "K-03 setelah divalidasi lalu reset"),
+     "Riwayat Sinyal; reset salinan oleh peneliti di halaman /kontrol/ (Railway, tombol Reset per salinan)",
+     "K-03 setelah divalidasi lalu reset"),
 )
 
 

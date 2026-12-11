@@ -117,6 +117,11 @@ Opsional: `MEDINTEL_UAT_PASSWORD` (ganti password akun uji),
 `MEDINTEL_UAT_DATA_DIR` (bawaan `/data/uat`), `WEB_CONCURRENCY` (bawaan 2) dan
 `GUNICORN_THREADS` (bawaan 8).
 
+**Cek bahwa service ini memang mode UAT:** buka `https://<domain>/status-uat/`.
+Service UAT menjawab `{"mode": "uat-multi-salinan", ...}`, dan halaman depan
+`https://<domain>/` berbunyi "Buka link salinan yang diberikan peneliti".
+Service produksi tidak punya alamat itu (404 atau diarahkan ke login).
+
 Perintah start tidak perlu diubah: `scripts/start_web.sh` otomatis beralih ke
 `scripts/start_uat.sh` bila `MEDINTEL_UAT_MULTI=1`. Saat start, salinan yang
 sudah ada hanya dimigrasi (datanya tidak diubah).
@@ -178,9 +183,18 @@ Isi Excel:
 | Lembar | Isi |
 |---|---|
 | Tindakan | satu baris per tindakan: waktu, asal (`peserta` = setelah reset, `data awal` = isi data beku), akun, kasus K-xx, jenis (validasi artikel, status sinyal, peringatan dini, rekomendasi/tindak lanjut, assessment, evaluasi), objek, tindakan, status sebelum/sesudah, alasan/catatan, rincian |
+| Kunjungan | halaman yang dibuka peserta, klik tautan (termasuk "Buka artikel sumber"), bagian yang dibuka (mis. Riwayat Sinyal), tab, filter, dan kata kunci pencarian, dengan waktu, akun, kasus K-xx, dan kode sinyal/artikel |
+| Ringkasan per tugas | perkiraan waktu pertama dan terakhir menyentuh K-01..K-05 per akun, jumlah kunjungan, klik, dan tindakan; ditambah Dashboard, Peta, dan Riwayat untuk UAT 05 |
 | Status akhir | keadaan K-01..K-05 saat diekspor (validasi, status sinyal, ancaman, saran dan keputusan tindak lanjut, peringatan, rekomendasi) |
 | Info | salinan, D0, waktu reset, waktu ekspor, sidik data, jumlah tindakan peserta |
 | Mentah-* | semua kolom tabel riwayat untuk analisis lanjutan |
+
+**Log kunjungan** hanya aktif di mode ini (tidak pernah di produksi atau
+laptop). Isi formulir dan ketikan lain tidak dicatat, kecuali kata kunci
+pencarian. Nilai filter yang berupa teks bebas ditulis `(teks)`. Pita kuning di
+setiap halaman memberi tahu peserta bahwa aktivitasnya dicatat untuk
+penelitian. Log tersimpan di `/data/uat/kunjungan_<salinan>.jsonl`, ikut
+diarsipkan, dan dikosongkan saat salinan direset. Verify tidak tercatat.
 
 **Arsip otomatis:** sebelum salinan direset, file SQLite, Excel hasil, dan
 catatan resetnya disimpan ke `/data/uat/arsip/<SALINAN>-<waktu>/` dan bisa

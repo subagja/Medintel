@@ -7,6 +7,10 @@ pada database UAT dari DATABASE_URL. Isi:
                  sinyal, peringatan dini, rekomendasi/tindak lanjut, laporan,
                  tinjauan) plus keadaan terakhir assessment dan penilaian.
                  Kolom "Asal" = "peserta" bila waktunya setelah reset selesai.
+* Kunjungan    : halaman yang dibuka, klik tautan, bagian/tab, filter dan
+                 pencarian (mode multi-salinan; apps/uat/visits.py).
+* Ringkasan per tugas: perkiraan waktu pertama/terakhir menyentuh K-01..K-05
+                 per akun, plus Dashboard/Peta/Riwayat untuk UAT 05.
 * Status akhir : keadaan kasus K-01..K-05 saat diekspor.
 * Info         : salinan, D0, waktu reset, waktu ekspor, sidik data.
 * Mentah-*     : semua kolom tabel riwayat, untuk analisis lanjutan.
@@ -93,12 +97,18 @@ class _Cases:
         by_fixture = {item.fixture: item.code for item in CASES}
         self.article_key = {}
         self.article_case = {}
-        for pk, meta in Article.objects.values_list("pk", "raw_metadata"):
+        self.article_by_url = {}
+        for pk, meta, url in Article.objects.values_list("pk", "raw_metadata", "original_url"):
             key = (meta or {}).get("uat_fixture", "")
             self.article_key[pk] = key
+            if url:
+                self.article_by_url[url] = pk
             if key in by_fixture:
                 self.article_case[pk] = by_fixture[key]
-        from apps.signals.models import SignalArticle
+        from apps.signals.models import Signal, SignalArticle
+
+        self.signal_code = dict(Signal.objects.values_list("pk", "code"))
+        self.code_signal = {code: pk for pk, code in self.signal_code.items()}
 
         self.signal_case = {}
         for signal_id, article_id in SignalArticle.objects.values_list("signal_id", "article_id"):
@@ -111,6 +121,40 @@ class _Cases:
 
     def of_signal(self, signal_id):
         return ", ".join(sorted(self.signal_case.get(signal_id, ())))
+
+    def resolve_refs(self, refs, href=""):
+        """UUID/kode sinyal/URL artikel pada log kunjungan -> (kasus, objek)."""
+        import uuid
+
+        cases, objects = [], []
+        ids = []
+        for ref in refs or []:
+            if ref.upper().startswith("SIG-"):
+                ids.append(("signal", self.code_signal.get(ref.upper())))
+                continue
+            try:
+                value = uuid.UUID(ref)
+            except ValueError:
+                continue
+            if value in self.signal_code:
+                ids.append(("signal", value))
+            elif value in self.article_key:
+                ids.append(("article", value))
+        if href in self.article_by_url:
+            ids.append(("article", self.article_by_url[href]))
+        for kind, pk in ids:
+            if pk is None:
+                continue
+            if kind == "signal":
+                case, label = self.of_signal(pk), self.signal_code[pk]
+            else:
+                case, label = self.of_article(pk), self.article_key.get(pk) or "artikel"
+            for item in case.split(", "):
+                if item and item not in cases:
+                    cases.append(item)
+            if label not in objects:
+                objects.append(label)
+        return ", ".join(cases), ", ".join(objects)
 
 
 def _uuid(value):
@@ -239,8 +283,101 @@ def action_rows(reset_at=None) -> list[list]:
             _display(ev, "credibility_level"), ev.notes, f"skor {ev.credibility_score}")
 
     rows.sort(key=lambda r: (r[0] or timezone.now(), r[4]))
-    for row in rows:
-        row[0] = _local(row[0])
+    return rows
+
+
+VISIT_COLUMNS = [
+    "Waktu", "Akun", "Jenis", "Kategori", "Halaman", "Kasus", "Objek",
+    "Pencarian / filter", "Label / tautan", "URL",
+]
+VISIT_KINDS = {
+    "halaman": "Buka halaman",
+    "klik_tautan": "Klik tautan",
+    "klik_tautan_luar": "Klik tautan ke luar",
+    "buka_bagian": "Buka bagian",
+    "tab": "Pindah tab",
+    "filter": "Filter",
+    "cari": "Pencarian",
+}
+
+
+def visit_rows(copy: str, cases: _Cases | None = None) -> list[list]:
+    from .visits import read
+
+    events = read(copy)
+    if not events:
+        return []
+    cases = cases or _Cases()
+    rows = []
+    for event in events:
+        case, objects = cases.resolve_refs(event.get("ref"), event.get("href", ""))
+        if not case and event.get("ref_halaman"):
+            case, objects = cases.resolve_refs(event["ref_halaman"])
+        params = event.get("param") or {}
+        rows.append([
+            event["t"],
+            event.get("akun", ""),
+            VISIT_KINDS.get(event.get("jenis"), event.get("jenis", "")),
+            event.get("kategori", ""),
+            event.get("halaman", ""),
+            case,
+            objects,
+            "; ".join(f"{k}={v}" for k, v in params.items()),
+            " ".join(x for x in (event.get("label", ""), event.get("href", "")) if x),
+            event.get("path", ""),
+        ])
+    rows.sort(key=lambda r: r[0])
+    return rows
+
+
+SUMMARY_COLUMNS = [
+    "Skenario", "Kasus / area", "Akun", "Pertama", "Terakhir", "Durasi (menit)",
+    "Kunjungan halaman", "Klik / buka bagian / filter", "Tindakan ubah data", "Catatan",
+]
+AREAS = ("Dashboard", "Peta", "Riwayat")
+
+
+def task_summary_rows(actions, visits) -> list[list]:
+    """Perkiraan waktu pertama dan terakhir menyentuh tiap kasus K per akun.
+
+    Menyentuh = membuka halaman/klik/tindakan yang merujuk kasus itu. Untuk UAT
+    05 juga diringkas kunjungan Dashboard, Peta, dan Riwayat (tanpa kasus).
+    """
+    from .scenarios import CASES
+
+    scenario = {item.code: item.scenario for item in CASES}
+    buckets = {}
+
+    def touch(key, account, when, column):
+        bucket = buckets.setdefault((key, account), {"first": when, "last": when, "n": [0, 0, 0]})
+        bucket["first"] = min(bucket["first"], when)
+        bucket["last"] = max(bucket["last"], when)
+        bucket["n"][column] += 1
+
+    for row in visits:
+        when, account, kind, area, case = row[0], row[1], row[2], row[3], row[5]
+        column = 0 if kind == VISIT_KINDS["halaman"] else 1
+        for code in filter(None, case.split(", ")):
+            touch(code, account, when, column)
+        if area in AREAS:
+            touch(area, account, when, column)
+    for row in actions:
+        if row[1] != PARTICIPANT or not row[0]:
+            continue
+        for code in filter(None, (row[3] or "").split(", ")):
+            touch(code, row[2], row[0], 2)
+
+    order = [item.code for item in CASES] + list(AREAS)
+    rows = []
+    for (key, account), bucket in sorted(
+        buckets.items(), key=lambda kv: (order.index(kv[0][0]) if kv[0][0] in order else 99, kv[0][1])
+    ):
+        minutes = round((bucket["last"] - bucket["first"]).total_seconds() / 60, 1)
+        rows.append([
+            scenario.get(key, "UAT 05" if key in AREAS else ""),
+            key, account, bucket["first"], bucket["last"], minutes, *bucket["n"],
+            "Perkiraan dari log; jeda di antara pertama dan terakhir bisa berisi tugas lain.",
+        ])
     return rows
 
 
@@ -305,7 +442,14 @@ def build_sheets(copy: str = "", reset_at=None) -> list[Sheet]:
 
     from .scenarios import anchor_date, dataset_fingerprint
 
+    cases = _Cases()
     actions = action_rows(reset_at)
+    visits = visit_rows(copy, cases) if copy else []
+    summary = task_summary_rows(actions, visits)
+    for rows, columns in ((actions, (0,)), (visits, (0,)), (summary, (3, 4))):
+        for row in rows:
+            for index in columns:
+                row[index] = _local(row[index])
     fingerprint, count = dataset_fingerprint()
     participant_rows = [r for r in actions if r[1] == PARTICIPANT]
     info = Sheet("Info", ["Butir", "Nilai"], [
@@ -315,11 +459,14 @@ def build_sheets(copy: str = "", reset_at=None) -> list[Sheet]:
         ["Diekspor", _local(timezone.now())],
         ["Sidik data saat ekspor", f"{fingerprint} ({count} baris)"],
         ["Jumlah tindakan peserta", len(participant_rows)],
+        ["Jumlah kejadian kunjungan", len(visits)],
         ["Catatan", "Asal 'peserta' = tindakan setelah reset selesai; 'data awal' = isi data beku. "
                     "Baris '(keadaan terakhir)' menunjukkan isian terakhir, bukan riwayat lengkap."],
     ])
     sheets = [
         Sheet("Tindakan", ACTION_COLUMNS, actions),
+        Sheet("Kunjungan", VISIT_COLUMNS, visits),
+        Sheet("Ringkasan per tugas", SUMMARY_COLUMNS, summary),
         Sheet("Status akhir", FINAL_COLUMNS, final_state_rows()),
         info,
     ]

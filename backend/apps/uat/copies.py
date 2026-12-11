@@ -56,9 +56,11 @@ def archive(copy: str) -> str:
     target.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(str(source)) as src, sqlite3.connect(str(target / source.name)) as dst:
         src.backup(dst)
-    meta = multi.meta_path(copy)
-    if meta.exists():
-        (target / meta.name).write_bytes(meta.read_bytes())
+    from .visits import log_path
+
+    for extra in (multi.meta_path(copy), log_path(copy)):
+        if extra.exists():
+            (target / extra.name).write_bytes(extra.read_bytes())
     try:
         (target / f"hasil_{copy}.xlsx").write_bytes(export_bytes(copy, "xlsx"))
     except Exception as exc:  # noqa: BLE001 - file SQLite tetap tersimpan
@@ -69,7 +71,10 @@ def archive(copy: str) -> str:
 def verify(copy: str) -> dict:
     from .scenarios import dataset_fingerprint, run_checks
 
-    with multi.use_copy(copy):
+    from .visits import suppress
+
+    # Verify membuka halaman sungguhan: jangan dicatat sebagai kunjungan peserta.
+    with multi.use_copy(copy), suppress():
         results = run_checks()
         fingerprint, count = dataset_fingerprint()
     failed = [f"{item.group}: {item.text} -> {observed}" for item, ok, observed in results if ok is False]
@@ -99,6 +104,9 @@ def reset_one(copy: str, anchor: date, password: str | None = None, stdout=None)
         for suffix in ("-journal", "-wal", "-shm"):
             Path(f"{final}{suffix}").unlink(missing_ok=True)
         os.replace(temp, final)
+        from .visits import log_path
+
+        log_path(copy).unlink(missing_ok=True)  # sudah diarsipkan di atas
         multi.write_meta(
             copy,
             reset_at=timezone.now().isoformat(),

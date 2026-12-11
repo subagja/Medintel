@@ -31,7 +31,7 @@
             {% include "includes/topbar.html" %}
             {% if UAT_MODE %}
                 <div class="alert alert-warning rounded-0 mb-0 py-2 text-center" role="status">
-                    <strong>Mode UAT / validasi ahli{% if UAT_COPY %} · salinan kerja {{ UAT_COPY }}{% endif %}:</strong> data simulasi beku, koleksi memakai korpus tetap, AI: {{ UAT_AI_MODE }}.
+                    <strong>Mode UAT / validasi ahli{% if UAT_COPY %} · salinan kerja {{ UAT_COPY }}{% endif %}:</strong> data simulasi beku, koleksi memakai korpus tetap, AI: {{ UAT_AI_MODE }}.{% if UAT_VISIT_LOG %} Halaman yang dibuka dan tindakan di salinan ini dicatat untuk penelitian.{% endif %}
                 </div>
             {% endif %}
 
@@ -56,5 +56,8 @@
     <script src="{% static 'js/medintel.js' %}?v=20260814-2"></script>
 
     {% block extra_js %}{% endblock %}
+    {% if UAT_VISIT_LOG %}
+    <script src="{% static 'js/uat_visits.js' %}?v=1" data-url="{% url 'uat-visit-event' %}" defer></script>
+    {% endif %}
 </body>
 </html>

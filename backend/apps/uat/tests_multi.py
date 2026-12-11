@@ -232,6 +232,8 @@ class ControlPageTests(SimpleTestCase):
         self.assertContains(response, "http://testserver/ahli/")
         self.assertContains(response, "Episteme-UAT-2026")
         self.assertContains(self.client.get("/"), "link salinan")
+        status = self.client.get("/status-uat/").json()
+        self.assertEqual((status["mode"], status["salinan_peserta"]), ("uat-multi-salinan", 3))
 
     def test_upload_real_file_is_validated(self):
         from apps.uat.tests import write_placeholder_real_file
@@ -289,6 +291,11 @@ from wsgiref.util import setup_testing_defaults
 
 sys.path.insert(0, os.getcwd())
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
+import django
+django.setup()
+from django.conf import settings
+# Tanpa collectstatic: pakai storage statis biasa seperti test runner.
+settings.STORAGES["staticfiles"]["BACKEND"] = "django.contrib.staticfiles.storage.StaticFilesStorage"
 from config.wsgi import application
 
 jar = {}
@@ -355,6 +362,18 @@ with multi.use_copy("P1"):
 with multi.use_copy("P2"):
     r["p2_k03"] = signal_of("K-03").status
 
+# Log kunjungan: buka halaman sinyal K-03 dengan pencarian, klik sumber K-02,
+# buka bagian Riwayat Sinyal.
+from apps.uat.scenarios import article, case
+with multi.use_copy("P1"):
+    k02_url = article(case("K-02").fixture).original_url
+r["visit_page"] = call("GET", f"/p1{url}?signal={sig.pk}&q=DBD Pekanbaru&catatan=teks bebas rahasia")["status"]
+beacon = {"csrfmiddlewaretoken": jar[("csrftoken", "/p1/")], "halaman": f"/p1{url}?signal={sig.pk}"}
+r["beacon_source"] = call("POST", "/p1/uat/kejadian/", {**beacon, "jenis": "klik_tautan_luar",
+                                                        "label": "Buka artikel sumber", "href": k02_url})["status"]
+r["beacon_history"] = call("POST", "/p1/uat/kejadian/", {**beacon, "jenis": "buka_bagian",
+                                                         "label": "Riwayat Sinyal"})["status"]
+
 from apps.uat.copies import export_bytes
 import openpyxl
 for copy in ("P1", "P2"):
@@ -363,6 +382,8 @@ for copy in ("P1", "P2"):
     r[f"{copy}_participant_rows"] = [
         [row[1], row[2], row[3], row[4], row[8], row[9]] for row in rows if row[1] == "peserta"
     ]
+    r[f"{copy}_visits"] = [[c.value for c in row][1:9] for row in book["Kunjungan"].iter_rows(min_row=2)]
+    r[f"{copy}_summary"] = [[c.value for c in row] for row in book["Ringkasan per tugas"].iter_rows(min_row=2)]
 print("HASIL " + json.dumps(r))
 '''
 
@@ -409,12 +430,113 @@ class MultiCopyEndToEndTests(SimpleTestCase):
             self.assertEqual(signal_rows[0][:3], ["peserta", "peserta_p1", "K-03"])
             self.assertIn("Alasan peserta P1", signal_rows[0][5])
 
+            # Log kunjungan: hanya P1, verify tidak ikut tercatat, isi ketikan lain tidak disimpan.
+            self.assertEqual(result["P2_visits"], [])
+            visits = result["P1_visits"]
+            self.assertTrue(all(v[0] == "peserta_p1" for v in visits), visits)
+            page = next(v for v in visits if v[1] == "Buka halaman" and v[4] == "K-03")
+            self.assertEqual(page[2:4], ["Sinyal", "dashboard:signal-workspace"])
+            self.assertIn("q=DBD Pekanbaru", page[6])
+            self.assertIn("catatan=(teks)", page[6])
+            self.assertNotIn("rahasia", json.dumps(visits))
+            self.assertEqual((result["beacon_source"], result["beacon_history"]), (204, 204))
+            source = next(v for v in visits if v[1] == "Klik tautan ke luar")
+            self.assertEqual(source[4], "K-02")
+            self.assertIn("Buka artikel sumber", source[7])
+            self.assertTrue(any(v[1] == "Buka bagian" and v[2] == "Riwayat" for v in visits))
+            summary = {(row[1], row[2]): row for row in result["P1_summary"]}
+            k03 = summary[("K-03", "peserta_p1")]
+            self.assertEqual(k03[0], "UAT 03")
+            self.assertGreaterEqual(k03[6], 1)  # kunjungan halaman
+            self.assertGreaterEqual(k03[8], 1)  # tindakan validasi
+            self.assertIn(("K-02", "peserta_p1"), summary)
+            self.assertIn(("Riwayat", "peserta_p1"), summary)
+
             # Reset P1: hasil lama diarsipkan, salinan kembali identik dengan P2.
             run("reset", "--salinan", "P1", "--anchor-date", "2026-12-08")
             archives = list(Path(tmp, "arsip").iterdir())
             self.assertEqual(len(archives), 1)
             names = {p.name for p in archives[0].iterdir()}
-            self.assertTrue({"uat_p1.sqlite3", "hasil_P1.xlsx", "uat_p1.meta.json"} <= names)
+            self.assertTrue(
+                {"uat_p1.sqlite3", "hasil_P1.xlsx", "uat_p1.meta.json", "kunjungan_p1.jsonl"} <= names
+            )
+            self.assertFalse(Path(tmp, "kunjungan_p1.jsonl").exists())
             out = run("verify", "--semua")
             self.assertIn("Sidik data salinan peserta sama semua", out)
             self.assertNotIn("AHLI", out)  # salinan ahli tidak dibuat/disentuh reset peserta
+            self.assertFalse(Path(tmp, "kunjungan_p1.jsonl").exists())  # verify tidak tercatat
+
+
+class VisitLogTests(SimpleTestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+
+    def user(self):
+        return mock.Mock(is_authenticated=True, get_username=lambda: "peserta_p1")
+
+    def run_mw(self, request, response):
+        from django.urls import resolve
+
+        from apps.uat.middleware import UatVisitLogMiddleware
+
+        request.user = self.user()
+        request.resolver_match = resolve(request.path_info)
+        return UatVisitLogMiddleware(lambda r: response)(request)
+
+    def lines(self):
+        path = Path(self.tmp.name, "kunjungan_p1.jsonl")
+        return [json.loads(x) for x in path.read_text().splitlines()] if path.exists() else []
+
+    def test_clean_params_keeps_only_keywords_and_choices(self):
+        from django.http import QueryDict
+
+        from apps.uat.visits import clean_params
+
+        cleaned = clean_params(QueryDict(
+            "q=demam berdarah&status=validated&date_from=2026-12-01&page=2&catatan=ini teks bebas"
+        ))
+        self.assertEqual(cleaned, {
+            "q": "demam berdarah", "status": "validated", "date_from": "2026-12-01", "catatan": "(teks)",
+        })
+
+    def test_logs_html_get_in_multi_copy_only(self):
+        factory = RequestFactory()
+        html = HttpResponse("<html></html>")
+        with multi_env(self.tmp.name):
+            with in_copy("P1"):
+                self.run_mw(factory.get("/peta-sebaran/?disease=dbd"), html)
+                self.run_mw(factory.post("/peta-sebaran/"), html)
+                self.run_mw(factory.get("/peta-sebaran/"), HttpResponse("{}", content_type="application/json"))
+                from apps.uat.visits import suppress
+
+                with suppress():
+                    self.run_mw(factory.get("/sinyal-intelijen/"), html)
+            self.run_mw(factory.get("/sinyal-intelijen/"), html)  # tanpa salinan
+        with in_copy("P1"):
+            self.run_mw(factory.get("/sinyal-intelijen/"), html)  # bukan mode multi (produksi)
+        lines = self.lines()
+        self.assertEqual(len(lines), 1, lines)
+        self.assertEqual(
+            (lines[0]["akun"], lines[0]["halaman"], lines[0]["kategori"], lines[0]["param"]),
+            ("peserta_p1", "dashboard:spread-map", "Peta", {"disease": "dbd"}),
+        )
+
+    def test_beacon_endpoint_off_outside_multi(self):
+        self.assertEqual(self.client.post("/uat/kejadian/", {"jenis": "tab"}).status_code, 404)
+
+    def test_client_event_trims_and_filters(self):
+        from apps.uat.visits import client_event
+
+        request = RequestFactory().post("/uat/kejadian/", {
+            "jenis": "filter", "nama": "status", "nilai": "x" * 80,
+            "halaman": "/p1/sinyal-intelijen/?workspace=history", "label": "",
+        }, SCRIPT_NAME="/p1")
+        request.user = self.user()
+        event = client_event(request)
+        self.assertEqual(event["halaman"], "dashboard:signal-workspace")
+        self.assertEqual(event["kategori"], "Riwayat")
+        self.assertEqual(event["param"]["status"], "(teks)")
+        bad = RequestFactory().post("/uat/kejadian/", {"jenis": "ketik", "nilai": "rahasia"})
+        bad.user = self.user()
+        self.assertIsNone(client_event(bad))
