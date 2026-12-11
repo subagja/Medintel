@@ -21,4 +21,4 @@ Ahli masuk dengan akun pakar_1 / pakar_2 / pakar_3 (peran Reviewer) atau uat_pim
 | A3-Epi | 6 | Penggabungan berita menjadi satu kejadian | Sinyal Intelijen (2 artikel pada satu sinyal); koleksi duplikat | K-05 (Agustus lalu November 2026, dikaitkan manual) |
 | A3-SI | 1-4 | Fungsi tanpa galat; navigasi; label dan pesan; waktu muat | Semua menu | Hasil daftar periksa Instrumen F |
 | A3-SI | 5 | Pengendalian akses sesuai peran | Login uat_pimpinan (hanya baca) vs uat_analis/uat_reviewer | Tombol ubah hilang untuk Viewer |
-| A3-SI | 6 | Riwayat perubahan dan reset salinan kerja | Riwayat Sinyal; perintah .\uat.ps1 reset -Copy P1 | K-03 setelah divalidasi lalu reset |
+| A3-SI | 6 | Riwayat perubahan dan reset salinan kerja | Riwayat Sinyal; reset salinan oleh peneliti di halaman /kontrol/ (Railway, tombol Reset per salinan) | K-03 setelah divalidasi lalu reset |

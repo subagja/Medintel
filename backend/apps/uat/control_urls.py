@@ -5,6 +5,7 @@ from . import control_views as views
 
 urlpatterns = [
     path("", views.landing, name="landing"),
+    path("status-uat/", views.uat_status, name="uat-status"),
     path("kontrol/", views.dashboard, name="kontrol"),
     path("kontrol/masuk/", views.login_view, name="kontrol-masuk"),
     path("kontrol/keluar/", views.logout_view, name="kontrol-keluar"),

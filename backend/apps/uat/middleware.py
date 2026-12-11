@@ -29,3 +29,35 @@ class UatCopyMiddleware:
         for morsel in response.cookies.values():
             morsel["path"] = path
         return response
+
+
+class UatVisitLogMiddleware:
+    """Catat halaman HTML yang dibuka peserta (hanya mode multi-salinan).
+
+    Ditempatkan setelah AuthenticationMiddleware. Hanya GET yang berhasil
+    (200, text/html) dari akun yang sudah login; polling AJAX tidak dicatat.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        from . import visits
+
+        if not visits.active():
+            return response
+        try:
+            if (
+                request.method == "GET"
+                and response.status_code == 200
+                and "text/html" in response.get("Content-Type", "")
+                and request.headers.get("x-requested-with") != "XMLHttpRequest"
+                and request.user.is_authenticated
+            ):
+                visits.record(visits.page_event(request))
+        except Exception:  # noqa: BLE001 - log tidak boleh menggagalkan halaman
+            import logging
+
+            logging.getLogger(__name__).exception("Gagal mencatat kunjungan UAT")
+        return response
