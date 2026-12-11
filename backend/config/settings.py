@@ -15,6 +15,7 @@ import sys
 import dj_database_url
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -120,6 +121,9 @@ MIDDLEWARE = [
     # Kompres HTML (halaman Validasi ~360 KB menjadi puluhan KB). Token CSRF
     # Django sudah di-mask per request sehingga risiko BREACH termitigasi.
     'django.middleware.gzip.GZipMiddleware',
+    # Mode UAT multi-salinan: URLconf kontrol + path cookie per salinan.
+    # Harus di luar SessionMiddleware/CSRF agar cookie mereka ikut diatur.
+    "apps.uat.middleware.UatCopyMiddleware",
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -225,6 +229,44 @@ else:
             "PORT": "5432",
         }
     }
+
+
+# Mode UAT online (Railway): satu service, banyak salinan SQLite beku yang
+# dipilih dari awalan URL (/p1/ .. /pN/, /ahli/). Lihat apps/uat/multi.py dan
+# DEPLOY.md bagian "Mode UAT di Railway". DATABASE_URL sengaja diabaikan dan
+# Postgres ditolak, supaya database penelitian tidak mungkin tersentuh.
+from apps.uat.multi import data_dir as _uat_data_dir  # noqa: E402
+from apps.uat.multi import multi_enabled as _uat_multi_enabled  # noqa: E402
+
+UAT_MULTI = _uat_multi_enabled()
+if UAT_MULTI:
+    if DATABASE_URL and not DATABASE_URL.lower().startswith("sqlite"):
+        raise ImproperlyConfigured(
+            "MEDINTEL_UAT_MULTI=1 tidak boleh disertai DATABASE_URL Postgres. "
+            "Hapus DATABASE_URL dari service UAT (database riset tidak boleh tersentuh)."
+        )
+    DATABASES = {
+        "default": {
+            "ENGINE": "apps.uat.sqlite_multi",
+            # Diganti per request dengan file salinan aktif.
+            "NAME": str(_uat_data_dir() / "uat_belum_dipilih.sqlite3"),
+            "CONN_MAX_AGE": 0,
+            "OPTIONS": {
+                # Tunggu (bukan langsung gagal) bila file sedang ditulis, dan
+                # ambil kunci tulis di awal transaksi agar tidak "database is locked".
+                "timeout": 20,
+                "transaction_mode": "IMMEDIATE",
+            },
+        }
+    }
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "KEY_FUNCTION": "apps.uat.multi.cache_key",
+        }
+    }
+    # Tanpa worker dan tanpa otomasi latar: data kasus tetap beku.
+    AUTO_INTEGRATED_PROCESSING = False
 
 
 # Password validation

@@ -530,7 +530,14 @@ def _uat_data_dir() -> Path:
 
 
 def real_file_path() -> Path:
-    return Path(os.environ.get(REAL_FILE_ENV) or _uat_data_dir() / "artikel_nyata.json")
+    if os.environ.get(REAL_FILE_ENV):
+        return Path(os.environ[REAL_FILE_ENV])
+    from .multi import multi_enabled, real_file
+
+    if multi_enabled():
+        # Online: diunggah lewat /kontrol/ (atau scp) ke Volume, bukan ke image.
+        return real_file()
+    return _uat_data_dir() / "artikel_nyata.json"
 
 
 def mask_file_path() -> Path:

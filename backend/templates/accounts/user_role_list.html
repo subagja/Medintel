@@ -14,7 +14,7 @@
             <div class="text-secondary mt-1">
                 Lihat, buat, dan ubah peran user. Untuk kelola
                 superuser atau permission lanjutan, tetap gunakan
-                <a href="/admin/auth/user/" target="_blank">Django Admin</a>.
+                <a href="{% url 'admin:auth_user_changelist' %}" target="_blank">Django Admin</a>.
             </div>
         </div>
         <div class="col-auto d-flex gap-2 align-items-center">

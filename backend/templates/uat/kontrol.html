@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>Kontrol UAT</title>{% include "uat/_style.html" %}</head>
+<body><div class="band">Mode UAT · halaman kontrol peneliti · {{ now|date:"d-m-Y H:i" }}
+ · <a href="{% url 'kontrol-keluar' %}">keluar</a></div><main>
+<h1>Kontrol UAT ({{ participants }} salinan peserta + AHLI)</h1>
+{% if message %}<p class="msg">{{ message }}</p>{% endif %}
+{% if error %}<p class="err">{{ error }}</p>{% endif %}
+
+<h2>Tugas latar</h2>
+<div class="card">
+{% if job %}
+  <p><strong>{{ job.label }}</strong> · mulai {{ job.started|slice:":19" }} ·
+  {% if job.running %}<span class="muted">sedang berjalan…</span>{% elif job.exit_code == 0 %}<span class="ok">selesai, lolos</span>{% else %}<span class="bad">selesai dengan galat (kode {{ job.exit_code }})</span>{% endif %}
+  · <a href="{% url 'kontrol-log' %}">log lengkap</a></p>
+  <pre>{{ job_log }}</pre>
+{% else %}<p class="muted">Belum ada tugas.</p>{% endif %}
+</div>
+
+<h2>Reset dan verify</h2>
+<div class="card">
+<form method="post" action="{% url 'kontrol-aksi' %}" class="inline">
+  <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token_value }}">
+  <input type="hidden" name="aksi" value="reset"><input type="hidden" name="salinan" value="SEMUA">
+  D0 <input name="anchor_date" value="{{ today }}" size="10">
+  Ketik <code>RESET</code> <input name="konfirmasi" size="6">
+  <button class="danger" type="submit">Reset semua salinan peserta (P1–P{{ participants }})</button>
+</form>
+<form method="post" action="{% url 'kontrol-aksi' %}" class="inline">
+  <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token_value }}">
+  <input type="hidden" name="aksi" value="verify"><input type="hidden" name="salinan" value="SEMUA">
+  <button type="submit">Verify semua salinan</button>
+</form>
+<p class="muted">Sebelum reset, file SQLite dan Excel hasil tiap salinan otomatis diarsipkan (lihat Arsip). AHLI tidak ikut reset massal.
+Sidik data salinan peserta: {% if fingerprints_same %}<span class="ok">sama</span>{% else %}<span class="bad">berbeda</span> (wajar bila peserta sudah bekerja){% endif %}.</p>
+</div>
+
+<h2>Salinan</h2>
+<p>Password semua akun: <code>{{ account_password }}</code>. Akun lain di setiap salinan: uat_analis, uat_reviewer, uat_pimpinan, uat_admin.</p>
+<table>
+<tr><th>Salinan</th><th>Link</th><th>Akun</th><th>Reset</th><th>Verify</th><th>Sidik</th><th>Ekspor</th><th>Aksi</th></tr>
+{% for row in rows %}
+<tr>
+  <td><strong>{{ row.copy }}</strong>{% if not row.ada %}<br><span class="bad">belum dibuat</span>{% endif %}</td>
+  <td><a href="{{ row.url }}" target="_blank">{{ row.url }}</a></td>
+  <td>{{ row.akun }}</td>
+  <td>{{ row.reset_at|slice:":16"|default:"-" }}<br><span class="muted">D0 {{ row.anchor|default:"-" }}</span></td>
+  <td>{% if row.verify.checked_at %}{% if row.verify.gagal %}<span class="bad">GAGAL {{ row.verify.gagal }}</span>{% for line in row.verify.gagal_rincian %}<br><small>{{ line }}</small>{% endfor %}{% else %}<span class="ok">LOLOS {{ row.verify.lolos }}</span>{% endif %}<br><span class="muted">{{ row.verify.checked_at|slice:":16" }}</span>{% else %}-{% endif %}</td>
+  <td><code>{{ row.fingerprint|default:"-" }}</code></td>
+  <td>{% if row.ada %}<a href="{% url 'kontrol-ekspor' row.copy %}">Excel</a> · <a href="{% url 'kontrol-ekspor' row.copy %}?format=csv">CSV</a>{% endif %}</td>
+  <td>
+    <form method="post" action="{% url 'kontrol-aksi' %}" class="inline">
+      <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token_value }}">
+      <input type="hidden" name="aksi" value="reset"><input type="hidden" name="salinan" value="{{ row.copy }}">
+      <input type="hidden" name="anchor_date" value="{{ today }}">
+      {% if row.copy == "AHLI" %}Ketik <code>AHLI</code> <input name="konfirmasi" size="4">{% endif %}
+      <button class="danger" type="submit">Reset</button>
+    </form>
+    {% if row.ada %}<form method="post" action="{% url 'kontrol-aksi' %}" class="inline">
+      <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token_value }}">
+      <input type="hidden" name="aksi" value="verify"><input type="hidden" name="salinan" value="{{ row.copy }}">
+      <button type="submit">Verify</button>
+    </form>{% endif %}
+  </td>
+</tr>
+{% endfor %}
+</table>
+
+<h2>Artikel nyata kasus K (artikel_nyata.json)</h2>
+<div class="card">
+{% if real.ada %}
+  <p>{% if real.valid %}<span class="ok">Lengkap</span>{% else %}<span class="bad">Tidak lengkap</span> {{ real.kurang|join:", " }}{% endif %}
+  · {{ real.artikel }} artikel · sha256 <code>{{ real.sha256|slice:":16" }}</code>. Isinya tidak bisa diunduh dari halaman ini.</p>
+{% else %}<p class="bad">Belum ada. Unggah hasil <code>.\uat.ps1 ekspor-nyata</code> dari laptop penelitian sebelum reset.</p>{% endif %}
+<form method="post" action="{% url 'kontrol-artikel' %}" enctype="multipart/form-data">
+  <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token_value }}">
+  <input type="file" name="berkas" accept=".json,application/json" required>
+  <button type="submit">Unggah / ganti</button>
+</form>
+</div>
+
+<h2>Arsip (sebelum reset)</h2>
+<table><tr><th>Arsip</th><th>Berkas</th></tr>
+{% for item in archives %}<tr><td>{{ item.name }}</td><td>{% for f in item.files %}<a href="{% url 'kontrol-arsip' item.name f %}">{{ f }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}</td></tr>
+{% empty %}<tr><td colspan="2" class="muted">Belum ada arsip.</td></tr>{% endfor %}
+</table>
+</main></body></html>

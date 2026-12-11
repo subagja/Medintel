@@ -7,6 +7,16 @@ set -u
 
 cd "$(dirname "$0")/.."
 
+# Mode UAT: data kasus harus beku, jadi worker koleksi/AI tidak boleh jalan.
+for flag in "${MEDINTEL_UAT_MULTI:-}" "${MEDINTEL_UAT_MODE:-}"; do
+    case "$flag" in
+        1|true|True|TRUE|yes|on)
+            echo "Mode UAT aktif: worker tidak dijalankan (data kasus K-01..K-05 harus beku)." >&2
+            exit 1
+            ;;
+    esac
+done
+
 PYTHON="${PYTHON:-python}"
 if ! command -v "$PYTHON" >/dev/null 2>&1 && [ -x /app/.venv/bin/python ]; then
     PYTHON=/app/.venv/bin/python

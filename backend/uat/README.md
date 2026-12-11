@@ -25,6 +25,11 @@ dan **selalu sama** setiap kali di-reset.
   berubah selama sesi.
 - Password semua akun: `Episteme-UAT-2026` (ganti lewat `MEDINTEL_UAT_PASSWORD`).
 
+**Online (Railway, banyak peserta bersamaan):** satu service dengan salinan
+`/p1/` .. `/p30/` dan `/ahli/`, halaman peneliti `/kontrol/` untuk reset,
+verify, ekspor Excel/CSV, dan unggah `artikel_nyata.json`. Langkahnya di
+`DEPLOY.md` bagian "Mode UAT di Railway" (perintah `manage.py uat_multi`).
+
 ## Kasus uji (Instrumen B)
 
 Kelima kasus memakai **artikel nyata** dari database penelitian (subbab 3.4).
