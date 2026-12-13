@@ -64,6 +64,23 @@ function Reset-Copy([string]$name, [string]$anchor) {
 
 $anchor = if ($AnchorDate) { $AnchorDate } else { (Get-Date).ToString("yyyy-MM-dd") }
 
+# Variabel di bawah hanya berlaku selama skrip ini berjalan. Tanpa ini, $env:
+# yang diubah (mis. MEDINTEL_UAT_MULTI dari "multi") tertinggal di jendela
+# PowerShell dan membuat perintah berikutnya (mis. ekspor-nyata) salah database.
+$touched = @(
+    "DATABASE_URL", "MEDINTEL_UAT_MODE", "MEDINTEL_UAT_COPY", "MEDINTEL_UAT_MULTI",
+    "MEDINTEL_UAT_DATA_DIR", "MEDINTEL_UAT_COPIES", "MEDINTEL_UAT_ADMIN_PASSWORD",
+    "MEDINTEL_AI_MODE", "AUTO_INTEGRATED_PROCESSING"
+)
+# Sisa dari versi skrip lama yang belum membersihkan diri.
+foreach ($name in @("MEDINTEL_UAT_MULTI", "MEDINTEL_UAT_DATA_DIR", "MEDINTEL_UAT_COPIES")) {
+    Remove-Item "Env:$name" -ErrorAction SilentlyContinue
+}
+if ($env:DATABASE_URL -like "sqlite:*uat*") { Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue }
+
+$saved = @{}
+foreach ($name in $touched) { $saved[$name] = [Environment]::GetEnvironmentVariable($name) }
+try {
 switch ($Action) {
     "ekspor-nyata" {
         # Pakai database penelitian dari backend\.env, bukan salinan UAT.
@@ -146,4 +163,7 @@ switch ($Action) {
     }
     "verify" { Use-Copy $Copy; & $python manage.py uat_verify }
     "tabel" { Use-Copy $Copy; & $python manage.py uat_scenarios --with-results }
+}
+} finally {
+    foreach ($name in $touched) { [Environment]::SetEnvironmentVariable($name, $saved[$name]) }
 }
