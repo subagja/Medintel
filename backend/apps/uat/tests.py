@@ -3,6 +3,7 @@ from datetime import date
 from unittest import mock
 
 from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
 
 from apps.uat.management.commands.uat_reset import MASTER_SEEDS
@@ -152,6 +153,28 @@ class RealArticleFileTests(TestCase):
             self.assertIn("URL", note)
             Article.objects.filter.side_effect = lambda **kw: []
             self.assertEqual(cmd._find_spec(Article, spec), (None, ""))
+
+    def test_export_temporary_placeholder_for_missing_article(self):
+        import json
+        import tempfile
+
+        from apps.uat.corpus import real_specs
+
+        specs = real_specs()
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {
+            "MEDINTEL_UAT_REAL_FILE": os.path.join(tmp, "out.json"),
+            "MEDINTEL_UAT_MASK_FILE": os.path.join(tmp, "mask.json"),
+        }), mock.patch("apps.uat.management.commands.uat_export_real._find_spec",
+                       return_value=(None, "")):
+            with self.assertRaises(CommandError):
+                call_command("uat_export_real", stdout=open(os.devnull, "w"))
+            call_command("uat_export_real", "--sementara", stdout=open(os.devnull, "w"))
+            with open(os.path.join(tmp, "out.json"), encoding="utf-8") as handle:
+                data = json.load(handle)
+        self.assertEqual(data["sementara"], [s["key"] for s in specs])
+        item = data["articles"][specs[0]["db_id"]]
+        self.assertTrue(item["sementara"])
+        self.assertIn("TEKS SEMENTARA", item["content"])
 
     def test_real_cases_have_no_text_in_repository(self):
         from apps.uat.corpus import real_specs

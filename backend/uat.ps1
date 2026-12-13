@@ -9,6 +9,8 @@
 #   .\uat.ps1 ekspor-nyata       # SEKALI, sebelum reset: salin isi artikel nyata
 #                                # kasus K dari database penelitian (hanya baca)
 #                                # ke uat\data\artikel_nyata.json (tidak ikut git)
+#   .\uat.ps1 ekspor-nyata -Sementara   # artikel yang tidak ada di DB ini diberi
+#                                # teks pengganti berlabel (uji coba saja)
 #   .\uat.ps1 reset -AnchorDate 2026-12-10   # kunci D0 ke tanggal tertentu
 #
 # Mode multi-salinan, SAMA dengan Railway (/p1/ .. /p50/, /ahli/, /kontrol/):
@@ -30,7 +32,8 @@ param(
     [string]$Copy = "",
     [string]$AnchorDate = "",
     [string]$Port = "",
-    [int]$Copies = 50
+    [int]$Copies = 50,
+    [switch]$Sementara
 )
 
 $ErrorActionPreference = "Stop"
@@ -91,7 +94,9 @@ switch ($Action) {
         }
         # Bukan mode multi-salinan, walaupun .env memuat MEDINTEL_UAT_MULTI=1.
         $env:MEDINTEL_UAT_MULTI = "0"
-        & $python manage.py uat_export_real
+        $exportArgs = @("manage.py", "uat_export_real")
+        if ($Sementara) { $exportArgs += "--sementara" }
+        & $python @exportArgs
         exit $LASTEXITCODE
     }
     "reset" { Reset-Copy $Copy $anchor }

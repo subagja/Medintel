@@ -79,6 +79,7 @@ Sidik data salinan peserta: {% if fingerprints_same %}<span class="ok">sama</spa
 {% if real.ada %}
   <p>{% if real.valid %}<span class="ok">Lengkap</span>{% else %}<span class="bad">Tidak lengkap</span> {{ real.kurang|join:", " }}{% endif %}
   · {{ real.artikel }} artikel · sha256 <code>{{ real.sha256|slice:":16" }}</code>. Isinya tidak bisa diunduh dari halaman ini.</p>
+{% if real.sementara %}<p class="err">Teks pengganti SEMENTARA untuk {{ real.sementara|join:", " }}. Unggah ekspor lengkap lalu reset semua salinan sebelum UAT sungguhan.</p>{% endif %}
 {% else %}<p class="bad">Belum ada. Unggah hasil <code>.\uat.ps1 ekspor-nyata</code> dari laptop penelitian sebelum reset.</p>{% endif %}
 <form method="post" action="{% url 'kontrol-artikel' %}" enctype="multipart/form-data">
   <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token_value }}">
