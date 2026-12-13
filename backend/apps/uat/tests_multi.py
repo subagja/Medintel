@@ -540,3 +540,36 @@ class VisitLogTests(SimpleTestCase):
         bad = RequestFactory().post("/uat/kejadian/", {"jenis": "ketik", "nilai": "rahasia"})
         bad.user = self.user()
         self.assertIsNone(client_event(bad))
+
+
+class MigrateCommandTests(SimpleTestCase):
+    """Start command lama Railway (`migrate && ... gunicorn`) tidak boleh
+    membuat service UAT multi-salinan crash sebelum gunicorn jalan."""
+
+    def run_migrate(self, data_dir):
+        env = {
+            **os.environ, "MEDINTEL_UAT_MULTI": "1", "MEDINTEL_UAT_DATA_DIR": str(data_dir),
+            "MEDINTEL_UAT_COPIES": "2", "DJANGO_SECRET_KEY": "tes",
+        }
+        env.pop("DATABASE_URL", None)
+        return subprocess.run(
+            [sys.executable, "manage.py", "migrate", "--noinput"], cwd=settings.BASE_DIR, env=env,
+            capture_output=True, text=True, timeout=300,
+        )
+
+    def test_migrate_without_copy_migrates_each_existing_copy(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            done = self.run_migrate(tmp)
+            self.assertEqual(done.returncode, 0, done.stderr[-2000:])
+            self.assertIn("belum ada salinan", done.stdout)
+
+            Path(tmp, "uat_p2.sqlite3").touch()
+            done = self.run_migrate(tmp)
+            self.assertEqual(done.returncode, 0, done.stderr[-2000:])
+            self.assertIn("Migrasi salinan P2", done.stdout)
+            import sqlite3
+
+            with sqlite3.connect(Path(tmp, "uat_p2.sqlite3")) as db:
+                tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            self.assertIn("signals_signal", tables)
+            self.assertFalse(Path(tmp, "uat_p1.sqlite3").exists())

@@ -122,6 +122,11 @@ Service UAT menjawab `{"mode": "uat-multi-salinan", ...}`, dan halaman depan
 `https://<domain>/` berbunyi "Buka link salinan yang diberikan peneliti".
 Service produksi tidak punya alamat itu (404 atau diarahkan ke login).
 
+**Settings → Deploy → Custom Start Command harus kosong** (jangan pakai
+perintah lama `python manage.py migrate ... && gunicorn ...`). Bila diisi,
+gunicorn wajib memakai `--bind 0.0.0.0:$PORT`; tanpa itu Railway menampilkan
+"Application failed to respond".
+
 Perintah start tidak perlu diubah: `scripts/start_web.sh` otomatis beralih ke
 `scripts/start_uat.sh` bila `MEDINTEL_UAT_MULTI=1`. Saat start, salinan yang
 sudah ada hanya dimigrasi (datanya tidak diubah).
