@@ -233,5 +233,12 @@ bekerja, sidik data salinannya memang berubah.
   lambat). Volume: sekitar 3,3 MB per salinan, jadi 50 salinan + arsip tetap
   jauh di bawah 1 GB. Biaya Railway sekitar USD 5–7/bulan bila menyala terus
   (RAM USD 10/GB/bulan, CPU USD 20/vCPU/bulan, Volume USD 0,15/GB/bulan).
-- Laptop tetap bisa memakai `.\uat.ps1` seperti sebelumnya. Mode multi-salinan
-  hanya aktif bila `MEDINTEL_UAT_MULTI=1`.
+- **Laptop/PC dengan tampilan yang sama persis dengan Railway:** dari folder
+  `backend`, jalankan `.\uat.ps1 multi` lalu buka `http://127.0.0.1:8000/p1/`,
+  `/ahli/`, dan `/kontrol/`. Data di `uat\data\multi\` (tidak ikut git),
+  `artikel_nyata.json` dari `.\uat.ps1 ekspor-nyata` disalin otomatis, dan
+  salinan yang belum ada dibuat sekali di awal (50 salinan, beberapa menit).
+  `DATABASE_URL` diarahkan ke SQLite, jadi Postgres riset di `.env` tidak
+  dipakai. Password `/kontrol/` = `MEDINTEL_UAT_ADMIN_PASSWORD` di `.env`,
+  atau `Episteme-UAT-2026` bila kosong. Cara lama (`.\uat.ps1 server -Copy P1`,
+  port 8001..8005) tetap ada.
