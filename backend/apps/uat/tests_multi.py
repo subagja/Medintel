@@ -52,6 +52,8 @@ class CopySelectionTests(SimpleTestCase):
             self.assertEqual(multi.all_copies(), ["P1", "P2", "P3", "AHLI"])
             with self.assertRaises(ValueError):
                 multi.normalize_copy("P9")
+        with mock.patch.dict(os.environ, {"MEDINTEL_UAT_COPIES": ""}):
+            self.assertEqual(multi.participant_copies()[-1], "P50")  # bawaan 50
 
     def test_uat_mode_follows_multi(self):
         from apps.uat.mode import uat_copy, uat_enabled
@@ -264,6 +266,27 @@ class ControlPageTests(SimpleTestCase):
             start.assert_called_once_with(
                 "reset semua", ["reset", "--semua", "--anchor-date", "2026-12-14"]
             )
+
+    def test_create_missing_copies_only(self):
+        self.login()
+        Path(self.tmp.name, "uat_p1.sqlite3").touch()
+        page = self.client.get("/kontrol/")
+        self.assertContains(page, "Buat 2 salinan yang belum ada (P2–P3)")
+        with mock.patch("apps.uat.control_views.ops.real_file_status", return_value={"valid": True}), \
+                mock.patch("apps.uat.control_views.jobs.start_job") as start:
+            self.client.post("/kontrol/aksi/", {"aksi": "reset", "salinan": "BARU", "anchor_date": "2026-12-14"})
+        start.assert_called_once_with("reset baru", ["reset", "--yang-belum-ada", "--anchor-date", "2026-12-14"])
+
+    def test_command_skips_when_nothing_missing(self):
+        import io
+
+        from django.core.management import call_command
+
+        for n in (1, 2, 3):
+            Path(self.tmp.name, f"uat_p{n}.sqlite3").touch()
+        out = io.StringIO()
+        call_command("uat_multi", "reset", "--yang-belum-ada", stdout=out)
+        self.assertIn("Tidak ada salinan yang perlu dibuat", out.getvalue())
 
     def test_archive_download_rejects_traversal(self):
         self.login()

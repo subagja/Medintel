@@ -2,6 +2,7 @@
 
     python manage.py uat_multi status
     python manage.py uat_multi reset --semua             # P1..PN, bukan AHLI
+    python manage.py uat_multi reset --yang-belum-ada    # buat salinan peserta baru saja
     python manage.py uat_multi reset --salinan P3        # satu salinan
     python manage.py uat_multi reset --salinan AHLI      # salinan ahli (eksplisit)
     python manage.py uat_multi verify --semua            # Instrumen F per salinan
@@ -36,6 +37,9 @@ class Command(BaseCommand):
         parser.add_argument("--semua", action="store_true",
                             help="reset: semua salinan peserta (AHLI tidak ikut); "
                                  "verify/ekspor: semua salinan yang ada.")
+        parser.add_argument("--yang-belum-ada", action="store_true",
+                            help="reset: hanya salinan peserta yang belum dibuat (mis. setelah "
+                                 "MEDINTEL_UAT_COPIES dinaikkan); salinan lama tidak disentuh.")
         parser.add_argument("--anchor-date", help="D0 (YYYY-MM-DD). Bawaan: hari ini.")
         parser.add_argument("--paralel", type=int, default=3,
                             help="Jumlah salinan yang direset bersamaan (bawaan 3).")
@@ -59,6 +63,8 @@ class Command(BaseCommand):
 
     # ------------------------------------------------------------------
     def _existing(self, targets, options, *, participants_only=False):
+        if options.get("yang_belum_ada"):
+            return [c for c in multi.participant_copies() if not multi.db_path(c).exists()]
         if options["semua"]:
             pool = multi.participant_copies() if participants_only else multi.all_copies()
             return [c for c in pool if participants_only or multi.db_path(c).exists()]
@@ -101,6 +107,9 @@ class Command(BaseCommand):
 
     def do_reset(self, targets, anchor, options):
         copies = self._existing(targets, options, participants_only=True)
+        if not copies:
+            self.stdout.write("Tidak ada salinan yang perlu dibuat.")
+            return
         real = ops.real_file_status()
         if not real.get("valid"):
             raise CommandError(

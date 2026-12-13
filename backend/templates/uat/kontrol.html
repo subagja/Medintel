@@ -26,12 +26,20 @@
   Ketik <code>RESET</code> <input name="konfirmasi" size="6">
   <button class="danger" type="submit">Reset semua salinan peserta (P1–P{{ participants }})</button>
 </form>
+{% if missing %}
+<form method="post" action="{% url 'kontrol-aksi' %}" class="inline">
+  <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token_value }}">
+  <input type="hidden" name="aksi" value="reset"><input type="hidden" name="salinan" value="BARU">
+  D0 <input name="anchor_date" value="{{ today }}" size="10">
+  <button type="submit">Buat {{ missing|length }} salinan yang belum ada ({{ missing|first }}–{{ missing|last }})</button>
+</form>
+{% endif %}
 <form method="post" action="{% url 'kontrol-aksi' %}" class="inline">
   <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token_value }}">
   <input type="hidden" name="aksi" value="verify"><input type="hidden" name="salinan" value="SEMUA">
   <button type="submit">Verify semua salinan</button>
 </form>
-<p class="muted">Sebelum reset, file SQLite dan Excel hasil tiap salinan otomatis diarsipkan (lihat Arsip). AHLI tidak ikut reset massal.
+<p class="muted">"Buat salinan yang belum ada" hanya membangun salinan baru (mis. setelah MEDINTEL_UAT_COPIES dinaikkan); salinan lain dan hasil pesertanya tidak disentuh. Sebelum reset, file SQLite dan Excel hasil tiap salinan otomatis diarsipkan (lihat Arsip). AHLI tidak ikut reset massal.
 Sidik data salinan peserta: {% if fingerprints_same %}<span class="ok">sama</span>{% else %}<span class="bad">berbeda</span> (wajar bila peserta sudah bekerja){% endif %}.</p>
 </div>
 

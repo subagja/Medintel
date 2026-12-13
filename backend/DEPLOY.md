@@ -78,7 +78,7 @@ Untuk uji coba pengguna (UAT) dan validasi ahli. **Satu service** berisi
 
 | Link | Salinan | Akun utama |
 |---|---|---|
-| `https://<domain>/p1/` .. `https://<domain>/p30/` | P1 .. P30 | `peserta_p1` .. `peserta_p30` (hanya ada di salinannya) |
+| `https://<domain>/p1/` .. `https://<domain>/p50/` | P1 .. P50 | `peserta_p1` .. `peserta_p50` (hanya ada di salinannya) |
 | `https://<domain>/ahli/` | AHLI | `pakar_1`, `pakar_2`, `pakar_3` |
 | `https://<domain>/kontrol/` | halaman peneliti | password admin UAT |
 
@@ -107,7 +107,7 @@ Postgres produksi tidak mungkin ikut terpasang.
 
 ```
 MEDINTEL_UAT_MULTI=1
-MEDINTEL_UAT_COPIES=30
+MEDINTEL_UAT_COPIES=50
 MEDINTEL_UAT_ADMIN_PASSWORD=<password halaman /kontrol/, panjang dan acak>
 DJANGO_SECRET_KEY=<string acak panjang, minimal 50 karakter>
 DJANGO_DEBUG=False
@@ -156,17 +156,24 @@ Lalu pilih salah satu:
 Di `/kontrol/`:
 
 - **Reset semua salinan peserta**: isi D0 (bawaan hari ini), ketik `RESET`,
-  klik tombol. P1..P30 dibangun ulang dengan D0 yang sama (3 salinan
-  sekaligus, sekitar 17 detik per salinan, jadi sekitar 3–5 menit untuk 30
+  klik tombol. P1..P50 dibangun ulang dengan D0 yang sama (3 salinan
+  sekaligus, sekitar 17 detik per salinan, jadi sekitar 5–8 menit untuk 50
   salinan). Kemajuan dan ringkasan tampil di *Tugas latar*.
 - **Salinan ahli**: tombol Reset di baris AHLI, ketik `AHLI`. Salinan ahli
   tidak pernah ikut "reset semua".
+
+**Menambah jumlah salinan** (mis. dari 30 ke 50): ubah variabel
+`MEDINTEL_UAT_COPIES`, deploy, lalu di `/kontrol/` klik **Buat N salinan
+yang belum ada**. Hanya salinan baru yang dibangun; salinan lama dan hasil
+pesertanya tidak disentuh. Pakai D0 yang sama dengan salinan lama supaya
+sidik datanya sama. Maksimal 99 salinan.
 
 Atau lewat Railway CLI (dijalankan di dalam container):
 
 ```
 railway ssh -- python /app/manage.py uat_multi reset --semua --anchor-date 2026-12-14
 railway ssh -- python /app/manage.py uat_multi reset --salinan P7
+railway ssh -- python /app/manage.py uat_multi reset --yang-belum-ada --anchor-date 2026-12-14
 railway ssh -- python /app/manage.py uat_multi reset --salinan AHLI
 ```
 
@@ -221,8 +228,10 @@ bekerja, sidik data salinannya memang berubah.
 - **Jangan deploy ulang selama sesi.** Service ber-Volume berhenti sebentar
   saat deploy.
 - Satu replica saja (Volume tidak bisa dipakai bersama replica lain).
-- Perkiraan kebutuhan untuk 30 peserta bersamaan: sekitar 0,3–0,8 GB RAM dan
-  1–2 vCPU saat ramai. Biaya Railway sekitar USD 5–7/bulan bila menyala terus
+- Perkiraan kebutuhan untuk 50 peserta bersamaan: sekitar 0,4–1 GB RAM dan
+  1–2 vCPU saat ramai (naikkan `GUNICORN_THREADS` ke 12 bila halaman terasa
+  lambat). Volume: sekitar 3,3 MB per salinan, jadi 50 salinan + arsip tetap
+  jauh di bawah 1 GB. Biaya Railway sekitar USD 5–7/bulan bila menyala terus
   (RAM USD 10/GB/bulan, CPU USD 20/vCPU/bulan, Volume USD 0,15/GB/bulan).
 - Laptop tetap bisa memakai `.\uat.ps1` seperti sebelumnya. Mode multi-salinan
   hanya aktif bila `MEDINTEL_UAT_MULTI=1`.
