@@ -74,13 +74,22 @@ Sumber OSINT lalu ditambahkan lewat menu Sumber OSINT.
 ## Mode UAT di Railway
 
 Untuk uji coba pengguna (UAT) dan validasi ahli. **Satu service** berisi
-**banyak salinan data beku**, satu file SQLite per peserta, dipilih dari link:
+**banyak salinan data beku**, satu file SQLite per peserta.
 
-| Link | Salinan | Akun utama |
-|---|---|---|
-| `https://<domain>/p1/` .. `https://<domain>/p50/` | P1 .. P50 | `peserta_p1` .. `peserta_p50` (hanya ada di salinannya) |
-| `https://<domain>/ahli/` | AHLI | `pakar_1`, `pakar_2`, `pakar_3` |
-| `https://<domain>/kontrol/` | halaman peneliti | password admin UAT |
+**Cara utama: alamat biasa, akun menentukan salinan.** Semua peserta membuka
+`https://<domain>/` (diarahkan ke `/login/`) seperti aplikasi biasa:
+
+| Akun yang login | Salinan |
+|---|---|
+| `peserta_p1` .. `peserta_p50` | P1 .. P50 (akun hanya ada di salinannya) |
+| `pakar_1` .. `pakar_3` dan akun lain (`uat_analis`, `uat_admin`, ...) | AHLI |
+
+Pilihan salinan disimpan di cookie bertanda tangan `uat_salinan` sampai
+logout. Satu browser = satu akun; untuk pindah akun, logout dulu.
+
+**Cadangan: link per salinan** (tetap jalan): `https://<domain>/p1/` ..
+`/p50/` dan `/ahli/`, berguna bila satu browser perlu membuka beberapa
+salinan sekaligus. Halaman peneliti: `https://<domain>/kontrol/`.
 
 - Password semua akun: `Episteme-UAT-2026` (atau nilai `MEDINTEL_UAT_PASSWORD`).
   Akun lain di setiap salinan: `uat_analis`, `uat_reviewer`, `uat_pimpinan`, `uat_admin`.
@@ -233,5 +242,12 @@ bekerja, sidik data salinannya memang berubah.
   lambat). Volume: sekitar 3,3 MB per salinan, jadi 50 salinan + arsip tetap
   jauh di bawah 1 GB. Biaya Railway sekitar USD 5–7/bulan bila menyala terus
   (RAM USD 10/GB/bulan, CPU USD 20/vCPU/bulan, Volume USD 0,15/GB/bulan).
-- Laptop tetap bisa memakai `.\uat.ps1` seperti sebelumnya. Mode multi-salinan
-  hanya aktif bila `MEDINTEL_UAT_MULTI=1`.
+- **Laptop/PC dengan tampilan yang sama persis dengan Railway:** dari folder
+  `backend`, jalankan `.\uat.ps1 multi` lalu buka `http://127.0.0.1:8000/`
+  (login dengan `peserta_p1` dst.) dan `/kontrol/`. Data di `uat\data\multi\` (tidak ikut git),
+  `artikel_nyata.json` dari `.\uat.ps1 ekspor-nyata` disalin otomatis, dan
+  salinan yang belum ada dibuat sekali di awal (50 salinan, beberapa menit).
+  `DATABASE_URL` diarahkan ke SQLite, jadi Postgres riset di `.env` tidak
+  dipakai. Password `/kontrol/` = `MEDINTEL_UAT_ADMIN_PASSWORD` di `.env`,
+  atau `Episteme-UAT-2026` bila kosong. Cara lama (`.\uat.ps1 server -Copy P1`,
+  port 8001..8005) tetap ada.

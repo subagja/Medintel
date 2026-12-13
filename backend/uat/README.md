@@ -13,6 +13,7 @@ dan **selalu sama** setiap kali di-reset.
 .\uat.ps1 reset -Copy AHLI     # salinan untuk validasi ahli (port 8010)
 .\uat.ps1 verify -Copy P1      # daftar periksa Instrumen F
 .\uat.ps1 tabel                # skenario, kunci jawaban, panduan ahli
+.\uat.ps1 multi                # SAMA dengan Railway: /p1/../p50/, /ahli/, /kontrol/ di port 8000
 ```
 
 - **Salinan kerja** = database SQLite terpisah (`uat/uat_p1.sqlite3` dst., tidak

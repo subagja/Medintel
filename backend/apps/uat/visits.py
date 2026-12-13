@@ -16,7 +16,6 @@ mode multi-salinan (produksi, laptop) tidak ada yang dicatat.
 from __future__ import annotations
 
 import contextvars
-import fcntl
 import json
 import re
 from contextlib import contextmanager
@@ -25,7 +24,7 @@ from pathlib import Path
 
 from django.utils import timezone
 
-from . import multi
+from . import filelock, multi
 
 SEARCH_KEYS = {"q", "search", "cari", "keyword", "kata_kunci", "kata-kunci"}
 SKIP_KEYS = {"csrfmiddlewaretoken", "page", "next"}
@@ -123,11 +122,11 @@ def record(event: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     line = json.dumps(entry, ensure_ascii=False) + "\n"
     with open(path, "a", encoding="utf-8") as handle:
-        fcntl.flock(handle, fcntl.LOCK_EX)
+        filelock.lock(handle)
         try:
             handle.write(line)
         finally:
-            fcntl.flock(handle, fcntl.LOCK_UN)
+            filelock.unlock(handle)
 
 
 def read(copy: str) -> list[dict]:

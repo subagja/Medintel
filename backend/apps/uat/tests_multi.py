@@ -78,32 +78,45 @@ class WsgiWrapperTests(SimpleTestCase):
         self.addCleanup(self.tmp.cleanup)
         self.seen = []
 
+    inner_status = "200 OK"
+
     def inner(self, environ, start_response):
         self.seen.append((environ.get("SCRIPT_NAME"), environ.get("PATH_INFO"), multi.current_copy()))
-        start_response("200 OK", [("Content-Type", "text/plain")])
+        self.inner_body = environ["wsgi.input"].read()
+        start_response(self.inner_status, [("Content-Type", "text/plain")])
 
         def body():  # dibaca belakangan: konteks salinan harus tetap ada
             yield multi.current_copy().encode() or b"-"
 
         return body()
 
-    def call(self, path):
+    def call(self, path, *, method="GET", body=b"", cookie=""):
+        import io
         from wsgiref.util import setup_testing_defaults
 
         from apps.uat.wsgi import wrap
 
-        environ = {"PATH_INFO": path}
+        environ = {"PATH_INFO": path, "REQUEST_METHOD": method}
+        if body:
+            environ.update({
+                "CONTENT_TYPE": "application/x-www-form-urlencoded",
+                "CONTENT_LENGTH": str(len(body)), "wsgi.input": io.BytesIO(body),
+            })
+        if cookie:
+            environ["HTTP_COOKIE"] = cookie
         setup_testing_defaults(environ)
         captured = {}
 
         def start_response(status, headers):
             captured["status"], captured["headers"] = status, dict(headers)
+            captured["cookies"] = [v for k, v in headers if k == "Set-Cookie"]
 
         with multi_env(self.tmp.name):
             result = wrap(self.inner)(environ, start_response)
             body = b"".join(result)
             if hasattr(result, "close"):
                 result.close()
+        self._last_cookies = captured.get("cookies", [])
         return captured["status"], captured["headers"], body
 
     def test_routes_by_prefix(self):
@@ -123,9 +136,58 @@ class WsgiWrapperTests(SimpleTestCase):
         self.assertEqual(headers["Location"], "/p1/")
 
     def test_non_copy_paths_have_no_copy(self):
-        for path in ("/", "/static/x.css", "/kontrol/", "/p9/"):
+        for path in ("/static/x.css", "/kontrol/", "/kontrol/masuk/", "/status-uat/"):
             self.call(path)
             self.assertEqual(self.seen[-1][2], "")
+
+    def test_plain_address_without_login_goes_to_login(self):
+        status, headers, _ = self.call("/")
+        self.assertTrue(status.startswith("302"))
+        self.assertEqual(headers["Location"], "/login/")
+        status, headers, _ = self.call("/p9/")  # bukan salinan: diminta login dulu
+        self.assertEqual(headers["Location"], "/login/?next=%2Fp9%2F")
+        self.assertEqual(self.seen, [])
+
+    def test_username_picks_copy_then_cookie_keeps_it(self):
+        for name in ("uat_p1.sqlite3", "uat_p2.sqlite3", "uat_ahli.sqlite3"):
+            Path(self.tmp.name, name).touch()
+        # Halaman login sebelum tahu akunnya.
+        status, _, _ = self.call("/login/")
+        self.assertEqual(status, "200 OK")
+        # Login gagal (200): tidak ada cookie salinan; body diteruskan utuh ke Django.
+        body = b"csrfmiddlewaretoken=t&username=peserta_p2&password=salah"
+        status, headers, _ = self.call("/login/", method="POST", body=body)
+        self.assertEqual(self.seen[-1][1:], ("/login/", "P2"))
+        self.assertEqual(self.inner_body, body)
+        self.assertFalse(any(c.startswith("uat_salinan=") and "Max-Age=0" not in c
+                             for c in self._last_cookies))
+        # Login berhasil (302): cookie salinan P2.
+        self.inner_status = "302 Found"
+        _, _, _ = self.call("/login/", method="POST", body=b"username=peserta_p2&password=x")
+        captured_cookie = self._last_cookies[-1]
+        self.assertTrue(captured_cookie.startswith("uat_salinan="))
+        value = captured_cookie.split(";")[0]
+        self.inner_status = "200 OK"
+        status, _, body = self.call("/dashboard/", cookie=value)
+        self.assertEqual(self.seen[-1][1:], ("/dashboard/", "P2"))
+        self.assertEqual(body, b"P2")
+        # Akun pakar masuk salinan AHLI.
+        self.call("/login/", method="POST", body=b"username=pakar_1&password=x")
+        self.assertEqual(self.seen[-1][2], "AHLI")
+        # Cookie dipalsukan: diminta login lagi.
+        status, headers, _ = self.call("/dashboard/", cookie="uat_salinan=P1")
+        self.assertTrue(status.startswith("302"))
+        # Logout menghapus cookie salinan.
+        self.call("/logout/", method="POST", cookie=value)
+        self.assertIn("Max-Age=0", self._last_cookies[-1])
+
+    def test_copy_for_username(self):
+        with multi_env(self.tmp.name):
+            self.assertEqual(multi.copy_for_username("peserta_p3"), "P3")
+            self.assertEqual(multi.copy_for_username(" PESERTA_P1 "), "P1")
+            self.assertEqual(multi.copy_for_username("peserta_p4"), "AHLI")  # di luar P1..P3
+            self.assertEqual(multi.copy_for_username("pakar_2"), "AHLI")
+            self.assertEqual(multi.copy_for_username("uat_analis"), "AHLI")
 
 
 class SqliteBackendTests(SimpleTestCase):
@@ -233,7 +295,7 @@ class ControlPageTests(SimpleTestCase):
         self.assertContains(response, "http://testserver/p1/")
         self.assertContains(response, "http://testserver/ahli/")
         self.assertContains(response, "Episteme-UAT-2026")
-        self.assertContains(self.client.get("/"), "link salinan")
+        self.assertContains(self.client.get("/"), "halaman login")
         status = self.client.get("/status-uat/").json()
         self.assertEqual((status["mode"], status["salinan_peserta"]), ("uat-multi-salinan", 3))
 
@@ -596,3 +658,27 @@ class MigrateCommandTests(SimpleTestCase):
                 tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
             self.assertIn("signals_signal", tables)
             self.assertFalse(Path(tmp, "uat_p1.sqlite3").exists())
+
+
+class WindowsImportTests(SimpleTestCase):
+    """Laptop Windows tidak punya fcntl: modul UAT tetap harus bisa di-import."""
+
+    def test_modules_import_without_fcntl(self):
+        import importlib
+
+        from apps.uat import copies, filelock, visits
+
+        try:
+            with mock.patch.dict(sys.modules, {"fcntl": None}):
+                importlib.reload(filelock)
+                self.assertIsNone(filelock.fcntl)
+                importlib.reload(visits)
+                importlib.reload(copies)
+                with tempfile.TemporaryFile("w+") as handle:
+                    filelock.lock(handle)
+                    filelock.unlock(handle)
+        finally:
+            importlib.reload(filelock)
+            importlib.reload(visits)
+            importlib.reload(copies)
+        self.assertIsNotNone(filelock.fcntl)
