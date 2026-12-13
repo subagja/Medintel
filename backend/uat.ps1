@@ -138,8 +138,8 @@ switch ($Action) {
         if (-not $Port) { $Port = "8000" }
         Write-Host ""
         Write-Host "Mode UAT multi-salinan (sama dengan Railway)."
-        Write-Host "  Peserta : http://127.0.0.1:$Port/p1/ .. /p$Copies/  (akun peserta_p1 .. peserta_p$Copies)"
-        Write-Host "  Ahli    : http://127.0.0.1:$Port/ahli/  (pakar_1 .. pakar_3)"
+        Write-Host "  Aplikasi: http://127.0.0.1:$Port/  (login peserta_p1 .. peserta_p$Copies = data peserta itu; pakar_1..3 = data ahli)"
+        Write-Host "  Cadangan: http://127.0.0.1:$Port/p1/ .. /p$Copies/ dan /ahli/"
         Write-Host "  Kontrol : http://127.0.0.1:$Port/kontrol/"
         Write-Host "Worker koleksi tidak dijalankan. Hentikan dengan Ctrl+C."
         & $python manage.py runserver $Port
