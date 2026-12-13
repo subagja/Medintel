@@ -136,6 +136,7 @@ def dashboard(request):
         "rows": rows,
         "participants": len(multi.participant_copies()),
         "fingerprints_same": len(prints) <= 1,
+        "missing": [r["copy"] for r in rows if not r["ada"] and r["copy"] != multi.AHLI],
         "real": ops.real_file_status(),
         "job": job,
         "job_log": jobs.log_text(job, 4000) if job else "",
@@ -155,7 +156,11 @@ def action(request):
     anchor = request.POST.get("anchor_date", "").strip() or timezone.localdate().isoformat()
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", anchor):
         return _back(error="Tanggal D0 harus YYYY-MM-DD.")
-    if target == "SEMUA":
+    if target == "BARU":
+        if kind != "reset":
+            return _back(error="Aksi tidak dikenal.")
+        selector = ["--yang-belum-ada"]
+    elif target == "SEMUA":
         if kind == "reset" and request.POST.get("konfirmasi", "").strip().upper() != "RESET":
             return _back(error="Ketik RESET untuk menyetel ulang semua salinan peserta.")
         selector = ["--semua"]

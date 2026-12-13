@@ -3,7 +3,7 @@
 MEDINTEL_UAT_MULTI=1 menyalakan mode ini. Setiap salinan adalah satu file
 SQLite di MEDINTEL_UAT_DATA_DIR (bawaan /data/uat, taruh di Railway Volume):
 
-    /p1/ .. /pN/  -> uat_p1.sqlite3 .. uat_pN.sqlite3 (N = MEDINTEL_UAT_COPIES)
+    /p1/ .. /pN/  -> uat_p1.sqlite3 .. uat_pN.sqlite3 (N = MEDINTEL_UAT_COPIES, bawaan 50)
     /ahli/        -> uat_ahli.sqlite3 (validasi ahli, tidak ikut reset massal)
 
 Salinan dipilih dari awalan URL oleh pembungkus WSGI (apps/uat/wsgi.py), yang
@@ -23,7 +23,7 @@ from pathlib import Path
 
 TRUE_VALUES = {"1", "true", "yes", "on"}
 AHLI = "AHLI"
-DEFAULT_COPIES = 30
+DEFAULT_COPIES = 50
 MAX_COPIES = 99
 
 _copy: contextvars.ContextVar[str] = contextvars.ContextVar("uat_copy", default="")
