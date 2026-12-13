@@ -4,6 +4,11 @@ set -eu
 
 cd "$(dirname "$0")/.."
 
+# Service UAT online: tanpa Postgres, banyak salinan SQLite (scripts/start_uat.sh).
+case "${MEDINTEL_UAT_MULTI:-}" in
+    1|true|True|TRUE|yes|on) exec bash scripts/start_uat.sh ;;
+esac
+
 python manage.py migrate --noinput
 
 exec gunicorn config.wsgi:application \

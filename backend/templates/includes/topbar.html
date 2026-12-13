@@ -124,11 +124,11 @@
 
         html += (
             '<div class="dropdown-divider"></div>' +
-            '<form method="post" action="/notifikasi/tandai-semua-dibaca/">' +
+            '<form method="post" action="{% url 'notifications:mark-all-read' %}">' +
             '<input type="hidden" name="csrfmiddlewaretoken" value="' + getCsrfToken() + '">' +
             '<button type="submit" class="dropdown-item text-center text-secondary small">Tandai semua dibaca</button>' +
             '</form>' +
-            '<a href="/notifikasi/" class="dropdown-item text-center small">Lihat semua</a>'
+            '<a href="{% url 'notifications:list' %}" class="dropdown-item text-center small">Lihat semua</a>'
         );
 
         dropdown.innerHTML = html;
@@ -140,7 +140,7 @@
     }
 
     function poll() {
-        fetch("/notifikasi/status/", {
+        fetch("{% url 'notifications:status' %}", {
             headers: { "X-Requested-With": "XMLHttpRequest" }
         })
             .then(function (response) { return response.json(); })

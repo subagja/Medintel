@@ -270,7 +270,10 @@ def _validate_article(article, spec, analyst, anchor):
     from apps.locations.models import Location
 
     decision = spec["analyst"]
-    reliability, credibility = decision["admiralty"]
+    from apps.assessments.models import cap_admiralty
+
+    # Artikel media terbuka paling tinggi C3 (sama dengan formulir analis).
+    reliability, credibility = cap_admiralty(*decision["admiralty"])
     note = f"Keputusan analis skenario {spec['key']} (data uji beku)."
 
     assessment, _ = ArticleValidationAssessment.objects.update_or_create(

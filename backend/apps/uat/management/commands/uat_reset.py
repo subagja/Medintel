@@ -12,7 +12,6 @@ import os
 from datetime import date
 from pathlib import Path
 
-from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection
@@ -32,7 +31,9 @@ MASTER_SEEDS = (
 
 
 def database_name() -> str:
-    return str(settings.DATABASES["default"].get("NAME") or "")
+    from apps.uat.mode import active_database_name
+
+    return active_database_name()
 
 
 class Command(BaseCommand):

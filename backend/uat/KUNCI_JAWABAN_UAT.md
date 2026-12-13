@@ -7,7 +7,7 @@ Data beku D0 = 08-12-2026 (tanggal reset). Kasus uji K-01, K-02, K-03, K-04, K-0
 ## K-01 (UAT 01) – Demam Berdarah Dengue, Kota Denpasar
 
 - Indikasi: **SIG-2026-0004**, artikel terbit 05-11-2026
-- Ringkasan bukti: 193 kasus DBD di Kota Denpasar Januari s.d. Oktober 2026 menurut data Dinas Kesehatan, tanpa kematian yang disebut, menurun dibanding periode yang sama 2025; artikel berisi imbauan waspada musim hujan (Bali Post, neraca B2).
+- Ringkasan bukti: 193 kasus DBD di Kota Denpasar Januari s.d. Oktober 2026 menurut data Dinas Kesehatan, tanpa kematian yang disebut, menurun dibanding periode yang sama 2025; artikel berisi imbauan waspada musim hujan (Bali Post, neraca C3).
 - Status awal: **Perlu Ditinjau**
 - Status validasi yang tepat: Tidak dinilai pada UAT 01 (cukup menyebut status awal).
 - Tindak lanjut yang tepat: Tidak dinilai pada UAT 01.
@@ -17,7 +17,7 @@ Data beku D0 = 08-12-2026 (tanggal reset). Kasus uji K-01, K-02, K-03, K-04, K-0
 ## K-02 (UAT 02) – Demam Berdarah Dengue, Kota Administrasi Jakarta Barat
 
 - Indikasi: **SIG-2026-0005**, artikel terbit 31-07-2026
-- Ringkasan bukti: Suku Dinas Kesehatan Jakarta Barat mencatat 1.538 kasus DBD sejak Januari sampai 30 Juli 2026 (ANTARA, neraca B2).
+- Ringkasan bukti: Suku Dinas Kesehatan Jakarta Barat mencatat 1.538 kasus DBD sejak Januari sampai 30 Juli 2026 (ANTARA, neraca C3).
 - Status awal: **Tervalidasi**
 - Status validasi yang tepat: Tidak dinilai pada UAT 02.
 - Tindak lanjut yang tepat: Tidak dinilai pada UAT 02.
@@ -27,7 +27,7 @@ Data beku D0 = 08-12-2026 (tanggal reset). Kasus uji K-01, K-02, K-03, K-04, K-0
 ## K-03 (UAT 03) – Demam Berdarah Dengue, Kota Pekanbaru
 
 - Indikasi: **SIG-2026-0003**, artikel terbit 13-08-2026
-- Ringkasan bukti: 534 kasus DBD Januari s.d. Juli 2026 dan 1 kematian, disebut ada peningkatan; angka per kecamatan dikutip dari Dinas Kesehatan Kota Pekanbaru (Media Indonesia, neraca B2).
+- Ringkasan bukti: 534 kasus DBD Januari s.d. Juli 2026 dan 1 kematian, disebut ada peningkatan; angka per kecamatan dikutip dari Dinas Kesehatan Kota Pekanbaru (Media Indonesia, neraca C3).
 - Status awal: **Perlu Ditinjau**
 - Status validasi yang tepat: Konfirmasi Sinyal (status menjadi Tervalidasi). Menolak = tidak sesuai kunci.
 - Tindak lanjut yang tepat: Tidak dinilai pada UAT 03.
@@ -37,7 +37,7 @@ Data beku D0 = 08-12-2026 (tanggal reset). Kasus uji K-01, K-02, K-03, K-04, K-0
 ## K-04 (UAT 04) – Rabies, Kabupaten Buleleng
 
 - Indikasi: **SIG-2026-0007**, artikel terbit 10-08-2026
-- Ringkasan bukti: Seorang anak di Kabupaten Buleleng meninggal dengan dugaan (suspek) rabies; belum ada konfirmasi laboratorium dan anjing penggigit tidak diperiksa; enam warga lain digigit atau kontak erat dan sudah diberi VAR (Bali Post, mengutip Kepala Dinas Kesehatan; neraca B3).
+- Ringkasan bukti: Seorang anak di Kabupaten Buleleng meninggal dengan dugaan (suspek) rabies; belum ada konfirmasi laboratorium dan anjing penggigit tidak diperiksa; enam warga lain digigit atau kontak erat dan sudah diberi VAR (Bali Post, mengutip Kepala Dinas Kesehatan; neraca C3).
 - Status awal: **Tervalidasi; assessment v1 selesai, rekomendasi belum diterapkan**
 - Status validasi yang tepat: Tidak dinilai pada UAT 04.
 - Tindak lanjut yang tepat: Perlu verifikasi (konfirmasi laboratorium dan data resmi Dinas Kesehatan, telusuri sumber lain). Dipantau saja, Ditutup, atau Dilaporkan tanpa verifikasi = tidak sesuai kunci.

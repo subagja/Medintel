@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>Kontrol UAT · masuk</title>{% include "uat/_style.html" %}</head>
+<body><div class="band">Mode UAT · halaman kontrol peneliti</div><main>
+<h1>Kontrol UAT</h1>
+{% if disabled %}
+<div class="err">Halaman kontrol nonaktif. Isi variabel <code>MEDINTEL_UAT_ADMIN_PASSWORD</code> di Railway lalu deploy ulang.</div>
+{% else %}
+{% if error %}<p class="err">{{ error }}</p>{% endif %}
+<form method="post" class="card"><input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token_value }}">
+<label>Password admin UAT <input type="password" name="password" autofocus required></label>
+<button type="submit">Masuk</button></form>
+{% endif %}
+</main></body></html>

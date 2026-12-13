@@ -182,9 +182,13 @@ def _run_bulk_article_validation_job(job_id) -> None:
 def _launch_bulk_article_validation_job(job_id) -> None:
     import threading
 
+    import contextvars
+
+    # Bawa konteks request (mis. salinan UAT aktif) ke thread latar.
+    context = contextvars.copy_context()
     thread = threading.Thread(
-        target=_run_bulk_article_validation_job,
-        args=(job_id,),
+        target=context.run,
+        args=(_run_bulk_article_validation_job, job_id),
         name=f"bulk-article-validation-{job_id}",
         daemon=True,
     )
@@ -5956,8 +5960,13 @@ def entity_extraction_run(request: HttpRequest) -> HttpResponse:
         finally:
             close_old_connections()
 
+    import contextvars
+
+    # Bawa konteks request (mis. salinan UAT aktif) ke thread latar.
+    context = contextvars.copy_context()
     thread = threading.Thread(
-        target=_run,
+        target=context.run,
+        args=(_run,),
         name="entity-extraction-batch",
         daemon=True,
     )
