@@ -1,7 +1,6 @@
 """Operasi per salinan untuk mode multi-salinan: reset, arsip, verify, ekspor."""
 from __future__ import annotations
 
-import fcntl
 import hashlib
 import io
 import json
@@ -17,7 +16,7 @@ from django.conf import settings
 from django.core.management import call_command
 from django.utils import timezone
 
-from . import multi
+from . import filelock, multi
 
 
 @contextmanager
@@ -27,13 +26,13 @@ def copy_lock(copy: str):
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w") as handle:
         try:
-            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            filelock.lock(handle, blocking=False)
         except BlockingIOError as exc:
             raise RuntimeError(f"Salinan {copy} sedang diproses perintah lain.") from exc
         try:
             yield
         finally:
-            fcntl.flock(handle, fcntl.LOCK_UN)
+            filelock.unlock(handle)
 
 
 def stamp() -> str:

@@ -596,3 +596,27 @@ class MigrateCommandTests(SimpleTestCase):
                 tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
             self.assertIn("signals_signal", tables)
             self.assertFalse(Path(tmp, "uat_p1.sqlite3").exists())
+
+
+class WindowsImportTests(SimpleTestCase):
+    """Laptop Windows tidak punya fcntl: modul UAT tetap harus bisa di-import."""
+
+    def test_modules_import_without_fcntl(self):
+        import importlib
+
+        from apps.uat import copies, filelock, visits
+
+        try:
+            with mock.patch.dict(sys.modules, {"fcntl": None}):
+                importlib.reload(filelock)
+                self.assertIsNone(filelock.fcntl)
+                importlib.reload(visits)
+                importlib.reload(copies)
+                with tempfile.TemporaryFile("w+") as handle:
+                    filelock.lock(handle)
+                    filelock.unlock(handle)
+        finally:
+            importlib.reload(filelock)
+            importlib.reload(visits)
+            importlib.reload(copies)
+        self.assertIsNotNone(filelock.fcntl)
