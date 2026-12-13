@@ -137,6 +137,22 @@ class RealArticleFileTests(TestCase):
         self.assertNotIn("Fulan", json.dumps(data))
         self.assertEqual(item["url"], spec["url"])
 
+    def test_export_falls_back_to_url_when_id_differs(self):
+        from apps.uat.management.commands import uat_export_real as cmd
+
+        spec = {"db_id": "ab307533-791a-40d1-92c9-1b1aa9e7f878", "url": "https://x/a", "title": "Judul"}
+        other = mock.Mock(pk="11111111-2222-3333-4444-555555555555")
+        Article = mock.Mock()
+        Article.objects.filter.side_effect = lambda **kw: (
+            [other] if kw.get("original_url") == "https://x/a" else []
+        )
+        with mock.patch.object(cmd, "_find", return_value=None):
+            article, note = cmd._find_spec(Article, spec)
+            self.assertIs(article, other)
+            self.assertIn("URL", note)
+            Article.objects.filter.side_effect = lambda **kw: []
+            self.assertEqual(cmd._find_spec(Article, spec), (None, ""))
+
     def test_real_cases_have_no_text_in_repository(self):
         from apps.uat.corpus import real_specs
 

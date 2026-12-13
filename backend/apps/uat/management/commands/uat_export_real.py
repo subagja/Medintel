@@ -44,6 +44,21 @@ def _find(Article, db_id):
     return Article.objects.filter(pk=matches[0]).first() if matches else None
 
 
+def _find_spec(Article, spec):
+    """Cari menurut id; bila id berbeda (database lain), cari menurut URL lalu judul."""
+    article = _find(Article, spec["db_id"])
+    if article is not None:
+        return article, ""
+    for field in ("original_url", "title"):
+        value = spec.get("url" if field == "original_url" else "title")
+        if not value:
+            continue
+        matches = list(Article.objects.filter(**{field: value})[:2])
+        if len(matches) == 1:
+            return matches[0], f" (ditemukan menurut {'URL' if field == 'original_url' else 'judul'}, id {matches[0].pk})"
+    return None, ""
+
+
 class Command(BaseCommand):
     help = (
         "Ekspor isi artikel nyata kasus uji K dari database penelitian ke "
@@ -64,9 +79,13 @@ class Command(BaseCommand):
 
         out = {"exported_at": timezone.now().isoformat(), "articles": {}}
         for spec in real_specs():
-            article = _find(Article, spec["db_id"])
+            article, found_by = _find_spec(Article, spec)
             if article is None:
-                raise CommandError(f"{spec['key']}: artikel {spec['db_id']} tidak ada di database ini.")
+                raise CommandError(
+                    f"{spec['key']}: artikel {spec['db_id']} ({spec['title']}) tidak ada di database ini, "
+                    "juga tidak ketemu menurut URL atau judul. Jalankan ekspor-nyata di komputer yang "
+                    "database-nya memuat artikel ini, lalu salin uat/data/artikel_nyata.json ke sini."
+                )
             own_masks = masks.get(str(article.pk), masks.get(spec["db_id"], []))
             content, masked = apply_masks(article.content_text or "", own_masks)
             missing = [m["cari"] for m in own_masks if m["cari"] not in (article.content_text or "")]
@@ -79,7 +98,7 @@ class Command(BaseCommand):
                 "sha256": content_digest(content),
                 "masked": masked,
             }
-            note = f"{spec['key']}: {len(content)} karakter, {masked} nama disamarkan"
+            note = f"{spec['key']}: {len(content)} karakter, {masked} nama disamarkan{found_by}"
             if missing:
                 note += f", {len(missing)} entri samaran tidak ditemukan"
             if article.title != spec["title"] or article.original_url != spec["url"]:
