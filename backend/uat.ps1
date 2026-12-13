@@ -45,6 +45,8 @@ function Use-Copy([string]$name) {
     $file = if ($name) { "uat_$($name.ToLower()).sqlite3" } else { "uat.sqlite3" }
     $dbPath = (Join-Path $backend "uat\$file") -replace "\\", "/"
     $env:MEDINTEL_UAT_MODE = "1"
+    # "0" (bukan dihapus) supaya MEDINTEL_UAT_MULTI=1 di .env tidak ikut terbaca.
+    $env:MEDINTEL_UAT_MULTI = "0"
     if (-not $env:MEDINTEL_AI_MODE) { $env:MEDINTEL_AI_MODE = "replay" }
     $env:MEDINTEL_UAT_COPY = $name
     $env:DATABASE_URL = "sqlite:///$dbPath"
@@ -64,12 +66,31 @@ function Reset-Copy([string]$name, [string]$anchor) {
 
 $anchor = if ($AnchorDate) { $AnchorDate } else { (Get-Date).ToString("yyyy-MM-dd") }
 
+# Variabel di bawah hanya berlaku selama skrip ini berjalan. Tanpa ini, $env:
+# yang diubah (mis. MEDINTEL_UAT_MULTI dari "multi") tertinggal di jendela
+# PowerShell dan membuat perintah berikutnya (mis. ekspor-nyata) salah database.
+$touched = @(
+    "DATABASE_URL", "MEDINTEL_UAT_MODE", "MEDINTEL_UAT_COPY", "MEDINTEL_UAT_MULTI",
+    "MEDINTEL_UAT_DATA_DIR", "MEDINTEL_UAT_COPIES", "MEDINTEL_UAT_ADMIN_PASSWORD",
+    "MEDINTEL_AI_MODE", "AUTO_INTEGRATED_PROCESSING"
+)
+# Sisa dari versi skrip lama yang belum membersihkan diri.
+foreach ($name in @("MEDINTEL_UAT_MULTI", "MEDINTEL_UAT_DATA_DIR", "MEDINTEL_UAT_COPIES")) {
+    Remove-Item "Env:$name" -ErrorAction SilentlyContinue
+}
+if ($env:DATABASE_URL -like "sqlite:*uat*") { Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue }
+
+$saved = @{}
+foreach ($name in $touched) { $saved[$name] = [Environment]::GetEnvironmentVariable($name) }
+try {
 switch ($Action) {
     "ekspor-nyata" {
         # Pakai database penelitian dari backend\.env, bukan salinan UAT.
         foreach ($name in @("DATABASE_URL", "MEDINTEL_UAT_MODE", "MEDINTEL_UAT_COPY")) {
             Remove-Item "Env:$name" -ErrorAction SilentlyContinue
         }
+        # Bukan mode multi-salinan, walaupun .env memuat MEDINTEL_UAT_MULTI=1.
+        $env:MEDINTEL_UAT_MULTI = "0"
         & $python manage.py uat_export_real
         exit $LASTEXITCODE
     }
@@ -146,4 +167,7 @@ switch ($Action) {
     }
     "verify" { Use-Copy $Copy; & $python manage.py uat_verify }
     "tabel" { Use-Copy $Copy; & $python manage.py uat_scenarios --with-results }
+}
+} finally {
+    foreach ($name in $touched) { [Environment]::SetEnvironmentVariable($name, $saved[$name]) }
 }
