@@ -11,6 +11,12 @@
 #                                # ke uat\data\artikel_nyata.json (tidak ikut git)
 #   .\uat.ps1 reset -AnchorDate 2026-12-10   # kunci D0 ke tanggal tertentu
 #
+# Mode multi-salinan, SAMA dengan Railway (/p1/ .. /p50/, /ahli/, /kontrol/):
+#   .\uat.ps1 multi              # http://127.0.0.1:8000 (salinan dibuat sekali)
+#   .\uat.ps1 multi -Port 8080 -Copies 50
+# Data di uat\data\multi\ (tidak ikut git). Password /kontrol/ diambil dari
+# MEDINTEL_UAT_ADMIN_PASSWORD di backend\.env; bila kosong: Episteme-UAT-2026.
+#
 # Salinan kerja: P1..P5 untuk peserta UAT (akun peserta_p1..peserta_p5 hanya
 # ada di salinannya sendiri), AHLI untuk validasi ahli, tanpa -Copy = salinan
 # umum (uat\uat.sqlite3). Setiap salinan adalah database SQLite terpisah, jadi
@@ -18,12 +24,13 @@
 # Postgres tidak tersentuh. Hentikan server salinan itu sebelum reset.
 param(
     [Parameter(Position = 0)]
-    [ValidateSet("reset", "reset-semua", "server", "verify", "tabel", "ekspor-nyata")]
+    [ValidateSet("reset", "reset-semua", "server", "verify", "tabel", "ekspor-nyata", "multi")]
     [string]$Action = "reset",
     [ValidateSet("", "P1", "P2", "P3", "P4", "P5", "AHLI")]
     [string]$Copy = "",
     [string]$AnchorDate = "",
-    [string]$Port = ""
+    [string]$Port = "",
+    [int]$Copies = 50
 )
 
 $ErrorActionPreference = "Stop"
@@ -82,6 +89,59 @@ switch ($Action) {
         $account = if ($Copy -like "P*") { "peserta_$($Copy.ToLower())" } else { "uat_analis, uat_reviewer, pakar_1 ..." }
         Write-Host "Mode UAT aktif, salinan $Copy. Buka http://127.0.0.1:$Port (akun: $account)"
         Write-Host "Worker koleksi sengaja tidak dijalankan: data kasus K-01..K-05 tetap beku selama sesi."
+        & $python manage.py runserver $Port
+    }
+    "multi" {
+        # Sama dengan service Railway: satu server, banyak salinan SQLite beku.
+        # DATABASE_URL diarahkan ke SQLite supaya Postgres riset di .env tidak terpakai.
+        $dataDir = Join-Path $backend "uat\data\multi"
+        New-Item -ItemType Directory -Force -Path $dataDir | Out-Null
+        foreach ($name in @("MEDINTEL_UAT_MODE", "MEDINTEL_UAT_COPY")) {
+            Remove-Item "Env:$name" -ErrorAction SilentlyContinue
+        }
+        $env:MEDINTEL_UAT_MULTI = "1"
+        $env:MEDINTEL_UAT_DATA_DIR = $dataDir
+        $env:MEDINTEL_UAT_COPIES = "$Copies"
+        $env:DATABASE_URL = "sqlite:///" + ((Join-Path $dataDir "uat_belum_dipilih.sqlite3") -replace "\\", "/")
+        $env:AUTO_INTEGRATED_PROCESSING = "false"
+        if (-not $env:MEDINTEL_AI_MODE) { $env:MEDINTEL_AI_MODE = "replay" }
+        $envFile = Join-Path $backend ".env"
+        $hasAdmin = (Test-Path $envFile) -and (Select-String -Path $envFile -Pattern "^\s*MEDINTEL_UAT_ADMIN_PASSWORD\s*=\s*\S" -Quiet)
+        if (-not $env:MEDINTEL_UAT_ADMIN_PASSWORD -and -not $hasAdmin) {
+            $env:MEDINTEL_UAT_ADMIN_PASSWORD = "Episteme-UAT-2026"
+        }
+
+        # artikel_nyata.json dari ekspor-nyata dipakai juga oleh mode multi.
+        $real = Join-Path $backend "uat\data\artikel_nyata.json"
+        $realMulti = Join-Path $dataDir "artikel_nyata.json"
+        if ((Test-Path $real) -and (-not (Test-Path $realMulti) -or
+                (Get-Item $real).LastWriteTime -gt (Get-Item $realMulti).LastWriteTime)) {
+            Copy-Item $real $realMulti -Force
+        }
+
+        & $python manage.py uat_multi siapkan
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        if (Test-Path $realMulti) {
+            # Pertama kali (atau setelah -Copies dinaikkan): buat salinan yang belum ada.
+            & $python manage.py uat_multi reset --yang-belum-ada --anchor-date $anchor
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if (-not (Test-Path (Join-Path $dataDir "uat_ahli.sqlite3"))) {
+                & $python manage.py uat_multi reset --salinan AHLI --anchor-date $anchor
+                if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            }
+        } else {
+            Write-Host "artikel_nyata.json belum ada: jalankan .\uat.ps1 ekspor-nyata dulu, atau unggah di /kontrol/."
+        }
+
+        # Sama dengan Railway: file statis dari collectstatic (aman bila DEBUG=False).
+        & $python manage.py collectstatic --noinput -v 0
+        if (-not $Port) { $Port = "8000" }
+        Write-Host ""
+        Write-Host "Mode UAT multi-salinan (sama dengan Railway)."
+        Write-Host "  Peserta : http://127.0.0.1:$Port/p1/ .. /p$Copies/  (akun peserta_p1 .. peserta_p$Copies)"
+        Write-Host "  Ahli    : http://127.0.0.1:$Port/ahli/  (pakar_1 .. pakar_3)"
+        Write-Host "  Kontrol : http://127.0.0.1:$Port/kontrol/"
+        Write-Host "Worker koleksi tidak dijalankan. Hentikan dengan Ctrl+C."
         & $python manage.py runserver $Port
     }
     "verify" { Use-Copy $Copy; & $python manage.py uat_verify }
