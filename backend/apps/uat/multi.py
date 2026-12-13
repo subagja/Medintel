@@ -80,6 +80,19 @@ def split_path(path_info: str):
     return copy, match.group(2) or ""
 
 
+_PESERTA_RE = re.compile(r"^peserta_p(\d{1,2})$", re.IGNORECASE)
+
+
+def copy_for_username(username: str) -> str:
+    """Login di alamat biasa: peserta_p7 -> P7; akun lain (pakar_*, uat_*) -> AHLI."""
+    match = _PESERTA_RE.match((username or "").strip())
+    if match:
+        copy = f"P{int(match.group(1))}"
+        if copy in participant_copies():
+            return copy
+    return AHLI
+
+
 def db_path(copy: str) -> Path:
     return data_dir() / f"uat_{copy.lower()}.sqlite3"
 
