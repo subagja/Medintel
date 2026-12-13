@@ -193,6 +193,7 @@ def real_file_status() -> dict:
     return {
         "ada": True, "path": str(path), "valid": not missing, "kurang": missing,
         "artikel": len(articles), "sha256": file_sha256(path),
+        "sementara": list(data.get("sementara") or []),
     }
 
 

@@ -80,6 +80,10 @@ class Command(BaseCommand):
             + (f"ada, {real.get('artikel', 0)} artikel, sha256 {real.get('sha256', '')[:16]}"
                if real.get("ada") else "BELUM ADA (unggah lewat /kontrol/ atau scp)")
         )
+        if real.get("sementara"):
+            self.stdout.write(self.style.WARNING(
+                "PERINGATAN: teks pengganti sementara untuk " + ", ".join(real["sementara"])
+            ))
         for row in ops.copy_rows():
             verify = row["verify"]
             check = ("-" if not verify else

@@ -59,11 +59,26 @@ def _find_spec(Article, spec):
     return None, ""
 
 
+PLACEHOLDER = (
+    "[TEKS SEMENTARA - isi artikel asli belum tersedia di komputer ini.]\n\n"
+    "Judul: {title}\nSumber: {url}\n\n"
+    "Baca artikel lengkap lewat tombol \"Buka artikel sumber\". Teks ini diganti "
+    "dengan isi asli setelah ekspor ulang dari database penelitian yang lengkap."
+)
+
+
 class Command(BaseCommand):
     help = (
         "Ekspor isi artikel nyata kasus uji K dari database penelitian ke "
         "uat/data/artikel_nyata.json (hanya membaca database)."
     )
+
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--sementara", action="store_true",
+            help="Artikel yang tidak ada di database ini diberi teks pengganti berlabel "
+                 "(untuk uji coba). Ekspor ulang dari komputer yang lengkap sebelum UAT sungguhan.",
+        )
 
     def handle(self, *args, **options):
         from apps.articles.models import Article
@@ -80,6 +95,18 @@ class Command(BaseCommand):
         out = {"exported_at": timezone.now().isoformat(), "articles": {}}
         for spec in real_specs():
             article, found_by = _find_spec(Article, spec)
+            if article is None and options.get("sementara"):
+                content = PLACEHOLDER.format(title=spec["title"], url=spec["url"])
+                out["articles"][spec["db_id"]] = {
+                    "key": spec["key"], "title": spec["title"], "url": spec["url"],
+                    "published_at": spec.get("published", ""), "content": content,
+                    "sha256": content_digest(content), "masked": 0, "sementara": True,
+                }
+                out.setdefault("sementara", []).append(spec["key"])
+                self.stdout.write(self.style.WARNING(
+                    f"{spec['key']}: tidak ada di database ini -> TEKS PENGGANTI SEMENTARA"
+                ))
+                continue
             if article is None:
                 raise CommandError(
                     f"{spec['key']}: artikel {spec['db_id']} ({spec['title']}) tidak ada di database ini, "
@@ -109,3 +136,8 @@ class Command(BaseCommand):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
         self.stdout.write(self.style.SUCCESS(f"Tersimpan: {path}"))
+        if out.get("sementara"):
+            self.stdout.write(self.style.WARNING(
+                "Teks pengganti sementara untuk: " + ", ".join(out["sementara"])
+                + ". Ekspor ulang dari komputer yang lengkap, lalu reset salinan, sebelum UAT sungguhan."
+            ))
