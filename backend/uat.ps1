@@ -45,6 +45,8 @@ function Use-Copy([string]$name) {
     $file = if ($name) { "uat_$($name.ToLower()).sqlite3" } else { "uat.sqlite3" }
     $dbPath = (Join-Path $backend "uat\$file") -replace "\\", "/"
     $env:MEDINTEL_UAT_MODE = "1"
+    # "0" (bukan dihapus) supaya MEDINTEL_UAT_MULTI=1 di .env tidak ikut terbaca.
+    $env:MEDINTEL_UAT_MULTI = "0"
     if (-not $env:MEDINTEL_AI_MODE) { $env:MEDINTEL_AI_MODE = "replay" }
     $env:MEDINTEL_UAT_COPY = $name
     $env:DATABASE_URL = "sqlite:///$dbPath"
@@ -87,6 +89,8 @@ switch ($Action) {
         foreach ($name in @("DATABASE_URL", "MEDINTEL_UAT_MODE", "MEDINTEL_UAT_COPY")) {
             Remove-Item "Env:$name" -ErrorAction SilentlyContinue
         }
+        # Bukan mode multi-salinan, walaupun .env memuat MEDINTEL_UAT_MULTI=1.
+        $env:MEDINTEL_UAT_MULTI = "0"
         & $python manage.py uat_export_real
         exit $LASTEXITCODE
     }
