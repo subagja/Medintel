@@ -439,10 +439,25 @@ class ArticleValidationQueueTests(TestCase):
             {self.rejected_article.title},
         )
 
-    def test_stale_completed_article_link_falls_back_without_404(self):
+    def test_link_to_completed_article_opens_it_in_history(self):
+        # Tombol "Buka" di Daftar Artikel hanya membawa ?article=...
         response = self.client.get(
             reverse("dashboard:article-validation"),
             {"article": str(self.validated_article.id)},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["workspace_mode"], "history")
+        self.assertEqual(
+            response.context["selected_article"].id,
+            self.validated_article.id,
+        )
+
+    def test_completed_article_in_queue_workspace_falls_back_without_404(self):
+        # Tautan yang memaksa workspace=queue tetap jatuh ke antrean.
+        response = self.client.get(
+            reverse("dashboard:article-validation"),
+            {"article": str(self.validated_article.id), "workspace": "queue"},
         )
 
         self.assertEqual(response.status_code, 200)

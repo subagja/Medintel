@@ -1668,9 +1668,12 @@ def article_validation(request: HttpRequest) -> HttpResponse:
     if workspace_mode not in {"queue", "history"}:
         workspace_mode = "queue"
 
-    # MEDINTEL-02B6C-DEEP-LINK: klik Tinjau dari Ekstraksi harus
-    # membuka artikel yang sama, termasuk artikel yang sudah dinilai.
-    if request.method == "GET" and request.GET.get("from_extraction") == "1" and request.GET.get("article"):
+    # MEDINTEL-02B6C-DEEP-LINK: klik Tinjau dari Ekstraksi atau Buka dari
+    # Daftar Artikel harus membuka artikel yang sama, termasuk artikel yang
+    # sudah dinilai (ada di Riwayat, bukan di Antrean).
+    deep_link = request.GET.get("from_extraction") == "1" or not request.GET.get("workspace")
+    deep_link_eligibility = ""
+    if request.method == "GET" and deep_link and request.GET.get("article"):
         from uuid import UUID
         try:
             requested_validation_id = UUID(request.GET["article"])
@@ -1687,10 +1690,20 @@ def article_validation(request: HttpRequest) -> HttpResponse:
                 workspace_mode = "history"
             else:
                 workspace_mode = "queue"
+                # Artikel relevansi rendah ada di tab terpisah.
+                if (
+                    not request.GET.get("eligibility")
+                    and _validation_queryset()
+                    .filter(pk=requested_validation_id)
+                    .filter(low_relevance_q())
+                    .exists()
+                ):
+                    deep_link_eligibility = "low_relevance"
 
     eligibility_filter = (
         request.POST.get("eligibility")
         or request.GET.get("eligibility")
+        or deep_link_eligibility
         or "all"
     )
     if eligibility_filter not in {
