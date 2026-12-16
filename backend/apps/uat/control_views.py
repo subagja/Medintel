@@ -140,7 +140,7 @@ def dashboard(request):
         "real": ops.real_file_status(),
         "job": job,
         "job_log": jobs.log_text(job, 4000) if job else "",
-        "archives": ops.archives()[:60],
+        "archives": ops.archives()[:200],
         "message": request.GET.get("pesan", ""),
         "error": request.GET.get("galat", ""),
         "today": timezone.localdate().isoformat(),
@@ -185,6 +185,22 @@ def action(request):
     except RuntimeError as exc:
         return _back(error=str(exc))
     return _back(message=f"Tugas {kind} {target} dimulai. Muat ulang halaman untuk melihat kemajuannya.")
+
+
+@_guard
+@require_POST
+def delete_archive(request):
+    """Hapus arsip uji coba (tidak bisa dibatalkan; ada konfirmasi di halaman)."""
+    names = request.POST.getlist("arsip")
+    if request.POST.get("semua") == "1":
+        if request.POST.get("konfirmasi", "").strip().upper() != "HAPUS":
+            return _back(error="Ketik HAPUS untuk menghapus semua arsip.")
+        names = [item["name"] for item in ops.archives()]
+    names = [n for n in names if ARCHIVE_RE.match(n)]
+    if not names:
+        return _back(error="Tidak ada arsip yang dipilih.")
+    deleted = sum(1 for name in names if ops.delete_archive(name))
+    return _back(message=f"{deleted} arsip dihapus.")
 
 
 @_guard

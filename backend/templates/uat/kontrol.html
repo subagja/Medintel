@@ -89,8 +89,13 @@ Sidik data salinan peserta: {% if fingerprints_same %}<span class="ok">sama</spa
 </div>
 
 <h2>Arsip (sebelum reset)</h2>
-<table><tr><th>Arsip</th><th>Berkas</th></tr>
-{% for item in archives %}<tr><td>{{ item.name }}</td><td>{% for f in item.files %}<a href="{% url 'kontrol-arsip' item.name f %}">{{ f }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}</td></tr>
-{% empty %}<tr><td colspan="2" class="muted">Belum ada arsip.</td></tr>{% endfor %}
+<p class="muted">Setiap reset menyimpan dulu salinan yang sudah dipakai peserta (SQLite, Excel hasil, log kunjungan). Salinan yang belum dipakai sejak reset terakhir tidak diarsipkan. Arsip hanya cadangan: hasil yang sudah Abang unduh lewat Ekspor tidak bergantung pada arsip. Menghapus arsip tidak bisa dibatalkan.</p>
+<table><tr><th>Arsip</th><th>Waktu</th><th>Berkas</th><th></th></tr>
+{% for item in archives %}<tr><td><strong>{{ item.copy }}</strong></td><td>{{ item.stamp }}</td><td>{% for f in item.files %}<a href="{% url 'kontrol-arsip' item.name f %}">{{ f }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}</td>
+<td><form method="post" action="{% url 'kontrol-arsip-hapus' %}" class="inline" onsubmit="return confirm('Hapus arsip {{ item.name }}? Tidak bisa dibatalkan.');"><input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token_value }}"><input type="hidden" name="arsip" value="{{ item.name }}"><button class="danger">Hapus</button></form></td></tr>
+{% empty %}<tr><td colspan="4" class="muted">Belum ada arsip.</td></tr>{% endfor %}
 </table>
+{% if archives %}<form method="post" action="{% url 'kontrol-arsip-hapus' %}" style="margin-top:.6rem">
+<input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token_value }}"><input type="hidden" name="semua" value="1">
+Ketik <code>HAPUS</code> <input name="konfirmasi" size="8"> <button class="danger">Hapus semua arsip</button></form>{% endif %}
 </main></body></html>

@@ -14,6 +14,7 @@ urlpatterns = [
     path("kontrol/ekspor/<str:copy>/", views.export, name="kontrol-ekspor"),
     path("kontrol/arsip/<str:folder>/<str:filename>", views.archive_file, name="kontrol-arsip"),
     path("kontrol/log/", views.job_log, name="kontrol-log"),
+    path("kontrol/arsip-hapus/", views.delete_archive, name="kontrol-arsip-hapus"),
 ]
 
 handler404 = "apps.uat.control_views.not_found"

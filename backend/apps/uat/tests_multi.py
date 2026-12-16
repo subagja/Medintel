@@ -299,6 +299,40 @@ class ControlPageTests(SimpleTestCase):
         status = self.client.get("/status-uat/").json()
         self.assertEqual((status["mode"], status["salinan_peserta"]), ("uat-multi-salinan", 3))
 
+    def test_archives_sorted_newest_first_and_deletable(self):
+        for name in ("P9-20261214-143536", "P10-20261214-143536", "P2-20261216-090000", "lain"):
+            folder = multi.archive_dir() / name
+            folder.mkdir(parents=True)
+            (folder / "hasil.xlsx").write_bytes(b"x")
+        from apps.uat import copies
+
+        self.assertEqual(
+            [a["name"] for a in copies.archives() if a["name"] != "lain"],
+            ["P2-20261216-090000", "P9-20261214-143536", "P10-20261214-143536"],
+        )
+        self.login()
+        response = self.client.post("/kontrol/arsip-hapus/", {"arsip": "P9-20261214-143536"})
+        self.assertIn("pesan=", response["Location"])
+        self.assertFalse((multi.archive_dir() / "P9-20261214-143536").exists())
+        # Nama di luar pola arsip ditolak (tidak bisa menghapus folder lain).
+        self.client.post("/kontrol/arsip-hapus/", {"arsip": "../uat_p1.sqlite3"})
+        self.assertTrue((multi.archive_dir() / "lain").exists())
+        # Hapus semua butuh konfirmasi HAPUS.
+        refused = self.client.post("/kontrol/arsip-hapus/", {"semua": "1", "konfirmasi": "x"})
+        self.assertIn("galat=", refused["Location"])
+        self.client.post("/kontrol/arsip-hapus/", {"semua": "1", "konfirmasi": "HAPUS"})
+        self.assertFalse((multi.archive_dir() / "P2-20261216-090000").exists())
+        self.assertFalse((multi.archive_dir() / "P10-20261214-143536").exists())
+
+    def test_unused_copy_is_not_archived(self):
+        from apps.uat import copies
+
+        multi.db_path("P1").parent.mkdir(parents=True, exist_ok=True)
+        multi.db_path("P1").write_bytes(b"")
+        with mock.patch.object(copies, "has_participant_activity", return_value=False):
+            self.assertEqual(copies.archive("P1"), "")
+        self.assertFalse(multi.archive_dir().exists())
+
     def test_upload_real_file_is_validated(self):
         from apps.uat.tests import write_placeholder_real_file
 
