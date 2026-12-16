@@ -264,7 +264,7 @@ class IntelligenceRequirement(models.Model):
 
     @property
     def is_expired(self) -> bool:
-        """Aktif tetapi masa berlakunya sudah lewat (sinyal baru tak ditautkan)."""
+        """Aktif tetapi masa berlakunya sudah lewat (indikasi baru tak ditautkan)."""
         from django.utils import timezone
 
         return bool(

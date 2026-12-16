@@ -123,7 +123,7 @@ class SignalAssessmentTests(TestCase):
             primary_location=self.location,
             status=Signal.Status.VALIDATED,
             validated_by=self.analyst,
-            analyst_judgement="Sinyal relevan.",
+            analyst_judgement="Indikasi relevan.",
         )
 
         SignalIndicator.objects.create(
@@ -314,7 +314,7 @@ class SignalAssessmentTests(TestCase):
                 information_completeness_score=0.80,
                 evidence_consistency_score=0.85,
                 analytical_judgement=(
-                    "Sinyal memerlukan perhatian segera."
+                    "Indikasi memerlukan perhatian segera."
                 ),
                 implications="Dampak dapat meningkat.",
                 recommended_actions="Lakukan verifikasi segera.",

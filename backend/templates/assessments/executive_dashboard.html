@@ -296,8 +296,8 @@
         <div class="card">
             <div class="card-header">
                 <div>
-                    <h3 class="card-title executive-section-title">Perubahan Sinyal 14 Hari</h3>
-                    <div class="text-secondary small">Sinyal tervalidasi yang pertama kali terdeteksi; bukan volume artikel.</div>
+                    <h3 class="card-title executive-section-title">Perubahan Indikasi 14 Hari</h3>
+                    <div class="text-secondary small">Indikasi tervalidasi yang pertama kali terdeteksi; bukan volume artikel.</div>
                 </div>
                 <div class="card-actions text-end">
                     <div class="fw-semibold {{ dashboard.trend.direction_class }}">{{ dashboard.trend.direction }}</div>
@@ -307,9 +307,9 @@
                 </div>
             </div>
             <div class="card-body pt-2">
-                <div class="executive-trend" aria-label="Grafik sinyal 14 hari">
+                <div class="executive-trend" aria-label="Grafik indikasi 14 hari">
                     {% for point in dashboard.trend.points %}
-                        <div class="executive-trend-column{% if point.current_week %} current{% endif %}" title="{{ point.label }}: {{ point.count }} sinyal">
+                        <div class="executive-trend-column{% if point.current_week %} current{% endif %}" title="{{ point.label }}: {{ point.count }} indikasi">
                             <div class="executive-trend-count">{% if point.count %}{{ point.count }}{% endif %}</div>
                             <div class="executive-trend-bar" style="height: {{ point.height }}%;"></div>
                             <div class="executive-trend-label">{{ point.label }}</div>
@@ -385,7 +385,7 @@
                             <th>Penyakit</th>
                             <th>Level</th>
                             <th>Lokasi Terkini</th>
-                            <th class="text-center">Sinyal</th>
+                            <th class="text-center">Indikasi</th>
                             <th class="text-center">Peringatan</th>
                         </tr>
                     </thead>
@@ -428,7 +428,7 @@
                 <div class="row g-2">
                     <div class="col-6">
                         <a href="{{ dashboard.links.signals }}" class="executive-flow-step d-block text-reset text-decoration-none">
-                            <div class="text-secondary small">Sinyal aktif</div>
+                            <div class="text-secondary small">Indikasi aktif</div>
                             <div class="h2 mb-0">{{ dashboard.summary.active_signal_count }}</div>
                         </a>
                     </div>

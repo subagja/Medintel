@@ -3,7 +3,7 @@
 {# Pesan ditampilkan di dalam halaman ini, bukan oleh base.html. #}
 {% block messages %}{% endblock %}
 
-{% block title %}Sinyal Intelijen | Episteme-ID{% endblock %}
+{% block title %}Indikasi Intelijen | Episteme-ID{% endblock %}
 
 {% block content %}
 <style>
@@ -18,13 +18,13 @@ details.signal-collapsible[open] > summary .signal-caret{transform:rotate(90deg)
 <div class="page-header mb-3">
     <div class="row align-items-center">
         <div class="col">
-            <div class="page-pretitle">Analisis dan Pengembangan Sinyal</div>
-            <h2 class="page-title">Sinyal Intelijen</h2>
+            <div class="page-pretitle">Analisis dan Pengembangan Indikasi</div>
+            <h2 class="page-title">Indikasi Intelijen</h2>
             <div class="text-secondary mt-1">
-                Bentuk sinyal dari artikel tervalidasi, lalu konfirmasi judgement analis sebelum assessment ancaman.
+                Bentuk indikasi dari artikel tervalidasi, lalu konfirmasi judgement analis sebelum assessment ancaman.
             </div>
             <div class="text-secondary small mt-1">
-                Sinyal adalah indikasi awal dari pemberitaan media daring sebagai pelengkap SKDR: bukan data kasus resmi dan bukan dasar penetapan KLB.
+                Indikasi adalah indikasi awal dari pemberitaan media daring sebagai pelengkap SKDR: bukan data kasus resmi dan bukan dasar penetapan KLB.
             </div>
         </div>
     </div>
@@ -88,7 +88,7 @@ details.signal-collapsible[open] > summary .signal-caret{transform:rotate(90deg)
             </li>
             <li class="nav-item">
                 <a class="nav-link {% if mode == 'signals' %}active{% endif %}" href="?mode=signals">
-                    Daftar Sinyal
+                    Daftar Indikasi
                 </a>
             </li>
         </ul>
@@ -129,7 +129,7 @@ details.signal-collapsible[open] > summary .signal-caret{transform:rotate(90deg)
         {% if blocked_rows %}
         <details class="card mt-3 signal-collapsible">
             <summary class="card-header">
-                <h3 class="card-title"><span class="signal-caret me-1">▸</span>Valid, belum siap jadi sinyal <span class="badge bg-warning-lt ms-1">{{ summary.blocked }}</span></h3>
+                <h3 class="card-title"><span class="signal-caret me-1">▸</span>Valid, belum siap jadi indikasi <span class="badge bg-warning-lt ms-1">{{ summary.blocked }}</span></h3>
             </summary>
             <div class="list-group list-group-flush signal-scroll-sm">
                 {% for candidate in blocked_rows %}
@@ -163,7 +163,7 @@ details.signal-collapsible[open] > summary .signal-caret{transform:rotate(90deg)
             <div class="card">
                 <div class="card-header">
                     <div>
-                        <h3 class="card-title">Konfirmasi Pembentukan Sinyal</h3>
+                        <h3 class="card-title">Konfirmasi Pembentukan Indikasi</h3>
                         <div class="text-secondary small">{{ selected_candidate.article.source.name }}</div>
                     </div>
                     <div class="card-actions d-flex gap-1">
@@ -195,7 +195,7 @@ details.signal-collapsible[open] > summary .signal-caret{transform:rotate(90deg)
 
                     {% if selected_candidate.is_qualitative %}
                         <div class="alert alert-warning py-2">
-                            Tanpa angka kasus. Dasar judgement analis wajib diisi dan sinyal tetap masuk tahap review.
+                            Tanpa angka kasus. Dasar judgement analis wajib diisi dan indikasi tetap masuk tahap review.
                         </div>
                     {% endif %}
 
@@ -209,9 +209,9 @@ details.signal-collapsible[open] > summary .signal-caret{transform:rotate(90deg)
                 </div>
                 <div class="card-footer text-end">
                     {% if request.user|has_role:"contributors" %}
-                        <button type="submit" class="btn btn-primary">Bentuk Kandidat Sinyal</button>
+                        <button type="submit" class="btn btn-primary">Bentuk Kandidat Indikasi</button>
                     {% else %}
-                        <span class="text-secondary small">Peran Anda hanya bisa melihat, tidak dapat membentuk sinyal.</span>
+                        <span class="text-secondary small">Peran Anda hanya bisa melihat, tidak dapat membentuk indikasi.</span>
                     {% endif %}
                 </div>
             </div>
@@ -228,7 +228,7 @@ details.signal-collapsible[open] > summary .signal-caret{transform:rotate(90deg)
 <div class="row row-cards">
     <div class="col-lg-5">
         <div class="card">
-            <div class="card-header"><h3 class="card-title">Daftar Sinyal</h3></div>
+            <div class="card-header"><h3 class="card-title">Daftar Indikasi</h3></div>
             <div class="card-body border-bottom py-2">
                 <form method="get" class="row g-2" id="signal-filter-form">
                     <input type="hidden" name="mode" value="signals">
@@ -273,7 +273,7 @@ details.signal-collapsible[open] > summary .signal-caret{transform:rotate(90deg)
                         </div>
                     </a>
                 {% empty %}
-                    <div class="empty py-5"><p class="empty-title">{% if signal_filters.q or signal_filters.status or signal_filters.date %}Tidak ada sinyal yang cocok dengan pencarian{% else %}Belum ada sinyal{% endif %}</p></div>
+                    <div class="empty py-5"><p class="empty-title">{% if signal_filters.q or signal_filters.status or signal_filters.date %}Tidak ada indikasi yang cocok dengan pencarian{% else %}Belum ada indikasi{% endif %}</p></div>
                 {% endfor %}
             </div>
         </div>
@@ -346,14 +346,29 @@ details.signal-collapsible[open] > summary .signal-caret{transform:rotate(90deg)
 
                     <hr>
                     <h3 class="h4">Keputusan analis</h3>
-                    <div class="row g-3">
-                        {% for field in review_form %}
-                            <div class="{% if field.name == 'title' or field.name == 'summary' or field.name == 'classification_basis' or field.name == 'analyst_judgement' or field.name == 'implication' or field.name == 'recommended_action' or field.name == 'information_gaps' or field.name == 'review_notes' %}col-12{% else %}col-md-6{% endif %}">
-                                <label class="form-label">{{ field.label }}</label>
-                                {{ field }}
-                                {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
-                            </div>
-                        {% endfor %}
+                    <p class="text-secondary small mb-2">Untuk <strong>Konfirmasi</strong> isi Judgement analis dan Catatan keputusan. Untuk <strong>Tolak</strong> cukup Catatan keputusan. Rincian lain bersifat opsional.</p>
+                    <details class="mb-3 signal-review-optional"{% for field in review_form %}{% if field.name != 'review_notes' and field.name != 'analyst_judgement' and field.errors %} open{% endif %}{% endfor %}>
+                        <summary class="fw-semibold mb-2">Analisis lanjutan (opsional)</summary>
+                        <div class="row g-3">
+                            {% for field in review_form %}{% if field.name != 'review_notes' and field.name != 'analyst_judgement' %}
+                                <div class="{% if field.name == 'title' or field.name == 'summary' or field.name == 'classification_basis' or field.name == 'analyst_judgement' or field.name == 'implication' or field.name == 'recommended_action' or field.name == 'information_gaps' %}col-12{% else %}col-md-6{% endif %}">
+                                    <label class="form-label">{{ field.label }}</label>
+                                    {{ field }}
+                                    {% if field.name == 'classification_basis' %}<div class="form-hint">Wajib bila klasifikasi Emerging, Re-emerging, atau Klaster belum diketahui.</div>{% endif %}
+                                    {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                                </div>
+                            {% endif %}{% endfor %}
+                        </div>
+                    </details>
+                    <div class="mb-3">
+                        <label class="form-label" for="{{ review_form.analyst_judgement.id_for_label }}">{{ review_form.analyst_judgement.label }} <span class="text-danger">(wajib untuk Konfirmasi)</span></label>
+                        {{ review_form.analyst_judgement }}
+                        {% for error in review_form.analyst_judgement.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label required" for="{{ review_form.review_notes.id_for_label }}">{{ review_form.review_notes.label }} <span class="text-danger">(wajib)</span></label>
+                        {{ review_form.review_notes }}
+                        {% for error in review_form.review_notes.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
                     </div>
 
                     {% for relation in selected_signal.signal_requirements.all %}
@@ -366,7 +381,7 @@ details.signal-collapsible[open] > summary .signal-caret{transform:rotate(90deg)
                 <div class="card-footer d-flex justify-content-end gap-2">
                     {% if request.user|has_role:"approvers" %}
                         {% if selected_signal.status != 'validated' or selected_signal.analyst_judgement == '' %}
-                            <button type="submit" name="action" value="validate_signal" class="btn btn-success">Konfirmasi Sinyal</button>
+                            <button type="submit" name="action" value="validate_signal" class="btn btn-success">Konfirmasi Indikasi</button>
                         {% else %}
                             <button type="submit" name="action" value="validate_signal" class="btn btn-primary">Simpan Koreksi</button>
                         {% endif %}
@@ -374,9 +389,9 @@ details.signal-collapsible[open] > summary .signal-caret{transform:rotate(90deg)
                             <button type="submit" name="action" value="reject_signal" class="btn btn-outline-danger">Tolak</button>
                         {% endif %}
                     {% elif request.user|has_role:"contributors" %}
-                        <span class="text-secondary small">Konfirmasi/penolakan sinyal memerlukan peran Reviewer atau Admin.</span>
+                        <span class="text-secondary small">Konfirmasi/penolakan indikasi memerlukan peran Reviewer atau Admin.</span>
                     {% else %}
-                        <span class="text-secondary small">Peran Anda hanya bisa melihat, tidak dapat mengubah status sinyal.</span>
+                        <span class="text-secondary small">Peran Anda hanya bisa melihat, tidak dapat mengubah status indikasi.</span>
                     {% endif %}
                 </div>
                 {% endif %}
@@ -385,7 +400,7 @@ details.signal-collapsible[open] > summary .signal-caret{transform:rotate(90deg)
 
         {% if request.user|has_role:"contributors" %}
         <details class="card mb-3 signal-collapsible">
-            <summary class="card-header"><h3 class="card-title"><span class="signal-caret me-1">▸</span>Kendali Korelasi Sinyal <span class="text-secondary small fw-normal ms-1">(tautkan, pisah, gabung)</span></h3></summary>
+            <summary class="card-header"><h3 class="card-title"><span class="signal-caret me-1">▸</span>Kendali Korelasi Indikasi <span class="text-secondary small fw-normal ms-1">(tautkan, pisah, gabung)</span></h3></summary>
             <div class="card-body">
                 <h4 class="h5">Artikel Bukti Terhubung</h4>
                 {% for relation in selected_signal.signal_articles.all %}
@@ -409,7 +424,7 @@ details.signal-collapsible[open] > summary .signal-caret{transform:rotate(90deg)
                                 </select>
                                 <button type="submit" class="btn btn-sm btn-outline-primary">Ubah</button>
                             </form>
-                            <form method="post" class="d-flex gap-1" onsubmit="return confirm('Lepas artikel ini dari sinyal?');">
+                            <form method="post" class="d-flex gap-1" onsubmit="return confirm('Lepas artikel ini dari indikasi?');">
                                 {% csrf_token %}
                                 <input type="hidden" name="action" value="detach_article">
                                 <input type="hidden" name="signal_id" value="{{ selected_signal.id }}">
@@ -448,15 +463,15 @@ details.signal-collapsible[open] > summary .signal-caret{transform:rotate(90deg)
                 </form>
 
                 <hr>
-                <h4 class="h5">Gabungkan dengan Sinyal Lain</h4>
-                <div class="text-secondary small mb-2">Pilih sinyal lain (penyakit sama) yang sebenarnya kejadian yang sama -- semua artikelnya akan dipindah ke sinyal ini.</div>
-                <form method="post" class="row g-2 align-items-end" onsubmit="return confirm('Gabungkan sinyal terpilih ke sinyal ini? Sinyal sumber akan ditutup.');">
+                <h4 class="h5">Gabungkan dengan Indikasi Lain</h4>
+                <div class="text-secondary small mb-2">Pilih indikasi lain (penyakit sama) yang sebenarnya kejadian yang sama -- semua artikelnya akan dipindah ke indikasi ini.</div>
+                <form method="post" class="row g-2 align-items-end" onsubmit="return confirm('Gabungkan indikasi terpilih ke indikasi ini? Indikasi sumber akan ditutup.');">
                     {% csrf_token %}
                     <input type="hidden" name="action" value="merge_signal">
                     <input type="hidden" name="signal_id" value="{{ selected_signal.id }}">
                     <div class="col-md-5">
                         <select name="merge_secondary_signal_id" class="form-select form-select-sm" required>
-                            <option value="">-- pilih sinyal untuk digabung --</option>
+                            <option value="">-- pilih indikasi untuk digabung --</option>
                             {% for other in merge_candidates %}
                                 <option value="{{ other.id }}">{{ other.code }} — {{ other.title|truncatechars:40 }}</option>
                             {% endfor %}
@@ -472,8 +487,8 @@ details.signal-collapsible[open] > summary .signal-caret{transform:rotate(90deg)
 
                 <hr>
                 <h4 class="h5">Pisahkan Sebagian Artikel</h4>
-                <div class="text-secondary small mb-2">Centang artikel yang sebenarnya kejadian berbeda -- akan dipindah ke sinyal baru terpisah.</div>
-                <form method="post" onsubmit="return confirm('Pisahkan artikel terpilih menjadi sinyal baru?');">
+                <div class="text-secondary small mb-2">Centang artikel yang sebenarnya kejadian berbeda -- akan dipindah ke indikasi baru terpisah.</div>
+                <form method="post" onsubmit="return confirm('Pisahkan artikel terpilih menjadi indikasi baru?');">
                     {% csrf_token %}
                     <input type="hidden" name="action" value="split_signal">
                     <input type="hidden" name="signal_id" value="{{ selected_signal.id }}">
@@ -485,10 +500,10 @@ details.signal-collapsible[open] > summary .signal-caret{transform:rotate(90deg)
                     {% endfor %}
                     <div class="row g-2 mt-2">
                         <div class="col-md-5">
-                            <input type="text" name="split_title" class="form-control form-control-sm" placeholder="Judul sinyal baru" required>
+                            <input type="text" name="split_title" class="form-control form-control-sm" placeholder="Judul indikasi baru" required>
                         </div>
                         <div class="col-md-5">
-                            <input type="text" name="split_summary" class="form-control form-control-sm" placeholder="Ringkasan sinyal baru" required>
+                            <input type="text" name="split_summary" class="form-control form-control-sm" placeholder="Ringkasan indikasi baru" required>
                         </div>
                         <div class="col-md-2">
                             <button type="submit" class="btn btn-sm btn-outline-danger w-100">Pisahkan</button>
@@ -503,7 +518,7 @@ details.signal-collapsible[open] > summary .signal-caret{transform:rotate(90deg)
         {% endif %}
 
         <details class="card signal-collapsible">
-            <summary class="card-header"><h3 class="card-title"><span class="signal-caret me-1">▸</span>Riwayat Sinyal <span class="badge bg-secondary-lt ms-1">{{ selected_signal.histories.count }}</span></h3></summary>
+            <summary class="card-header"><h3 class="card-title"><span class="signal-caret me-1">▸</span>Riwayat Indikasi <span class="badge bg-secondary-lt ms-1">{{ selected_signal.histories.count }}</span></h3></summary>
             <div class="list-group list-group-flush signal-scroll-sm">
                 {% for history in selected_signal.histories.all %}
                     <div class="list-group-item">
@@ -522,7 +537,7 @@ details.signal-collapsible[open] > summary .signal-caret{transform:rotate(90deg)
         </details>
         {% else %}
             <div class="card"><div class="card-body"><div class="empty py-5">
-                <p class="empty-title">Pilih sinyal untuk ditinjau</p>
+                <p class="empty-title">Pilih indikasi untuk ditinjau</p>
             </div></div></div>
         {% endif %}
     </div>

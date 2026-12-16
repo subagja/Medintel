@@ -46,7 +46,7 @@ class ReportCompleteness:
 
 
 def eligible_report_signals():
-    """Sinyal yang memiliki assessment selesai dan bukti artikel valid."""
+    """Indikasi yang memiliki assessment selesai dan bukti artikel valid."""
     return (
         Signal.objects.filter(
             status__in=REPORTABLE_SIGNAL_STATUSES,
@@ -71,7 +71,7 @@ def eligible_report_signals():
 def evaluate_report_signal(signal: Signal) -> ReportEligibility:
     blockers = []
     if signal.status not in REPORTABLE_SIGNAL_STATUSES:
-        blockers.append("Sinyal belum tervalidasi, dikoreksi, atau dieskalasi.")
+        blockers.append("Indikasi belum tervalidasi, dikoreksi, atau dieskalasi.")
 
     if not signal.assessments.filter(
         is_current=True,
@@ -134,9 +134,9 @@ def create_intelligence_report(
 ) -> IntelligenceReport:
     signal_ids = [signal.pk for signal in signals]
     if not signal_ids:
-        raise ValidationError("Pilih minimal satu sinyal tervalidasi.")
+        raise ValidationError("Pilih minimal satu indikasi tervalidasi.")
     if len(signal_ids) > 10:
-        raise ValidationError("Satu laporan maksimal memuat 10 sinyal.")
+        raise ValidationError("Satu laporan maksimal memuat 10 indikasi.")
 
     locked_signals = list(
         Signal.objects.select_for_update()
@@ -145,7 +145,7 @@ def create_intelligence_report(
         .order_by("-priority_level", "-last_updated_at")
     )
     if len(locked_signals) != len(set(signal_ids)):
-        raise ValidationError("Sebagian sinyal yang dipilih tidak ditemukan.")
+        raise ValidationError("Sebagian indikasi yang dipilih tidak ditemukan.")
 
     blockers = []
     for signal in locked_signals:
@@ -202,7 +202,7 @@ def create_intelligence_report(
         action=IntelligenceReportHistory.Action.CREATED,
         from_status="",
         to_status=report.status,
-        notes="Draf laporan dibentuk dari sinyal tervalidasi.",
+        notes="Draf laporan dibentuk dari indikasi tervalidasi.",
         metadata={"sections": section_metadata},
         changed_by=created_by,
     )
@@ -233,7 +233,7 @@ def report_completeness(report: IntelligenceReport) -> ReportCompleteness:
     else:
         for section in sections:
             fields = (
-                (section.signal_id, f"Poin {section.letter} belum terhubung ke sinyal."),
+                (section.signal_id, f"Poin {section.letter} belum terhubung ke indikasi."),
                 (
                     section.source_articles.exists(),
                     f"Poin {section.letter} belum memiliki artikel sumber.",

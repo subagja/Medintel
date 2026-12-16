@@ -10,8 +10,8 @@ Isi instruksi sudah disesuaikan dengan kasus uji pada salinan kerja. Kunci jawab
 |---|---|---|
 | uat_master | Admin | Master Admin (superuser): menyetujui saran AI langsung, kelola semua |
 | uat_admin | Admin | Admin: kelola pengguna, sumber, koleksi |
-| uat_analis | Analyst | Analis: koleksi, validasi artikel, bentuk sinyal, assessment |
-| uat_reviewer | Reviewer | Reviewer: konfirmasi sinyal, terbitkan peringatan, setujui rekomendasi |
+| uat_analis | Analyst | Analis: koleksi, validasi artikel, bentuk indikasi, assessment |
+| uat_reviewer | Reviewer | Reviewer: konfirmasi indikasi, terbitkan peringatan, setujui rekomendasi |
 | uat_pimpinan | Viewer | Pimpinan/eksekutif (hanya baca): dashboard eksekutif, peta, laporan |
 | pakar_1 | Reviewer | Validator ahli 1 |
 | pakar_2 | Reviewer | Validator ahli 2 |

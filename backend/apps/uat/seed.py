@@ -2,9 +2,9 @@
 
 Setiap artikel di corpus.ARTICLES dimasukkan lewat ingestion sungguhan,
 diekstraksi oleh extractor rule-based sistem, lalu dimajukan ke tahapnya
-(validasi -> sinyal -> assessment -> peringatan dini -> rekomendasi) dengan
+(validasi -> indikasi -> assessment -> peringatan dini -> rekomendasi) dengan
 memanggil service yang sama dengan yang dipakai halaman web. Karena semua
-langkah deterministik dan urutannya tetap, kode sinyal/peringatan/
+langkah deterministik dan urutannya tetap, kode indikasi/peringatan/
 rekomendasi yang dihasilkan selalu sama pada database yang baru di-reset.
 """
 from __future__ import annotations
@@ -53,9 +53,9 @@ UAT_USERS = (
             "Master Admin (superuser): menyetujui saran AI langsung, kelola semua", True),
     UatUser("uat_admin", "Admin", "UAT", Roles.ADMIN, "Admin: kelola pengguna, sumber, koleksi"),
     UatUser("uat_analis", "Analis", "UAT", Roles.ANALYST,
-            "Analis: koleksi, validasi artikel, bentuk sinyal, assessment"),
+            "Analis: koleksi, validasi artikel, bentuk indikasi, assessment"),
     UatUser("uat_reviewer", "Reviewer", "UAT", Roles.REVIEWER,
-            "Reviewer: konfirmasi sinyal, terbitkan peringatan, setujui rekomendasi"),
+            "Reviewer: konfirmasi indikasi, terbitkan peringatan, setujui rekomendasi"),
     UatUser("uat_pimpinan", "Pimpinan", "UAT", Roles.VIEWER,
             "Pimpinan/eksekutif (hanya baca): dashboard eksekutif, peta, laporan"),
     UatUser("pakar_1", "Pakar", "Satu", Roles.REVIEWER, "Validator ahli 1"),
@@ -470,7 +470,7 @@ def seed_articles(*, anchor, users, report: SeedReport):
                 notes=f"Artikel lanjutan skenario {key}.",
             )
             if formation.created:
-                raise ValidationError(f"{key}: artikel lanjutan seharusnya digabung, bukan sinyal baru.")
+                raise ValidationError(f"{key}: artikel lanjutan seharusnya digabung, bukan indikasi baru.")
             report.signals[key] = formation.signal
             report.log(f"{key}: artikel lanjutan digabung ke {formation.signal.code}")
             continue
@@ -499,7 +499,7 @@ def seed_articles(*, anchor, users, report: SeedReport):
         _backdate(Signal, signal.pk, created_at=at_date(published_date(spec, anchor), 11))
         report.signals[key] = signal
         signal.refresh_from_db()
-        # Sinyal yang berhenti di "Perlu Ditinjau" ditugaskan ke peserta pada
+        # Indikasi yang berhenti di "Perlu Ditinjau" ditugaskan ke peserta pada
         # salinan kerja P1..P5 (agar peserta dapat memvalidasinya), selain
         # itu ke uat_reviewer.
         stops_at_review = stage < _stage_index("signal_validated")
@@ -507,7 +507,7 @@ def seed_articles(*, anchor, users, report: SeedReport):
         assign_signal(signal=signal, analyst=assignee, assigned_by=analyst,
                       notes="Ditugaskan untuk konfirmasi.")
         if stops_at_review:
-            report.log(f"{key}: sinyal {signal.code} perlu ditinjau (ditugaskan ke {assignee.username})")
+            report.log(f"{key}: indikasi {signal.code} perlu ditinjau (ditugaskan ke {assignee.username})")
             continue
 
         signal.refresh_from_db()
@@ -516,13 +516,13 @@ def seed_articles(*, anchor, users, report: SeedReport):
         validate_signal(
             signal=signal,
             reviewer=reviewer,
-            judgement="Bukti dari sumber terverifikasi konsisten; sinyal layak dinilai.",
+            judgement="Bukti dari sumber terverifikasi konsisten; indikasi layak dinilai.",
             implication="Perlu pemantauan perkembangan kasus.",
             recommended_action="Lanjutkan ke assessment ancaman.",
-            notes=f"Validasi sinyal skenario {key}.",
+            notes=f"Validasi indikasi skenario {key}.",
         )
         if stage < _stage_index("assessed"):
-            report.log(f"{key}: sinyal {signal.code} tervalidasi")
+            report.log(f"{key}: indikasi {signal.code} tervalidasi")
             continue
 
         signal.refresh_from_db()

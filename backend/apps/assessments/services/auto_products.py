@@ -4,7 +4,7 @@
   dan Admin diberi tahu bahwa draf Peringatan Dini sudah siap (form penerbitan
   sudah terisi otomatis dari assessment). Penerbitan tetap keputusan manusia.
 - Setelah rekomendasi intelijen diselesaikan, draf Laporan Intelijen dibuat
-  untuk sinyal tersebut bila belum ada draf yang memuatnya. Finalisasi dan
+  untuk indikasi tersebut bila belum ada draf yang memuatnya. Finalisasi dan
   distribusi tetap manual.
 
 Keduanya bisa dimatikan dengan AUTO_DRAFT_PRODUCTS=false.
@@ -54,7 +54,7 @@ def notify_early_warning_draft_ready(assessment, analyst=None) -> int:
 
 
 def create_report_draft_for_signal(signal, actor):
-    """Draf laporan untuk satu sinyal; None bila tidak memenuhi syarat/sudah ada."""
+    """Draf laporan untuk satu indikasi; None bila tidak memenuhi syarat/sudah ada."""
     if not _enabled() or actor is None:
         return None
     from apps.assessments.models import IntelligenceReport

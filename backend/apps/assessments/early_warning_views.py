@@ -36,7 +36,7 @@ def _current_assessments():
             is_current=True,
             status=SignalAssessment.Status.COMPLETED,
         )
-        # Sinyal yang sudah ditutup/ditolak tidak lagi punya assessment aktif.
+        # Indikasi yang sudah ditutup/ditolak tidak lagi punya assessment aktif.
         .exclude(signal__status__in=["closed", "rejected"])
         .select_related(
             "signal__primary_disease",
@@ -200,10 +200,10 @@ def early_warning_workspace(request: HttpRequest) -> HttpResponse:
                 if not has_role(request.user, *Roles.APPROVERS):
                     messages.error(
                         request,
-                        "Penutupan sinyal memerlukan peran Reviewer atau Admin.",
+                        "Penutupan indikasi memerlukan peran Reviewer atau Admin.",
                     )
                 elif not notes:
-                    messages.error(request, "Alasan penutupan sinyal wajib diisi.")
+                    messages.error(request, "Alasan penutupan indikasi wajib diisi.")
                 else:
                     from apps.signals.services.lifecycle import close_signal
 
@@ -218,7 +218,7 @@ def early_warning_workspace(request: HttpRequest) -> HttpResponse:
                     else:
                         messages.success(
                             request,
-                            f"Sinyal {warning.signal.code} dan assessment-nya tidak lagi aktif.",
+                            f"Indikasi {warning.signal.code} dan assessment-nya tidak lagi aktif.",
                         )
                         return redirect(_workspace_url())
 

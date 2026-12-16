@@ -2,7 +2,7 @@
 
 Sebelumnya analis harus menyimpan 4-5 hal secara terpisah (status, penyakit
 utama, lokasi utama, neraca informasi, kategori di halaman Ekstraksi) sebelum
-artikel bisa dibentuk menjadi sinyal; yang terlewat membuat artikel Valid
+artikel bisa dibentuk menjadi indikasi; yang terlewat membuat artikel Valid
 "tersangkut". Sekarang, saat analis menyimpan status Tervalidasi, saran yang
 sudah ditampilkan di form ikut dikonfirmasi bila bagian itu masih kosong.
 Bagian yang sudah diisi analis tidak pernah ditimpa, dan setiap penetapan

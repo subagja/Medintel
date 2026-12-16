@@ -55,7 +55,7 @@
         <div class="card"><div class="card-body medintel-stat-card">
             <div class="medintel-stat-icon bg-blue-lt text-blue"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3 8l4 -16l3 8h4"></path></svg></div>
             <div class="medintel-stat-body">
-                <div class="text-secondary">Sinyal Baru</div>
+                <div class="text-secondary">Indikasi Baru</div>
                 <div class="h1 mb-0">{{ summary.new_signals_count }}</div>
             </div>
         </div></div>
@@ -64,7 +64,7 @@
         <div class="card"><div class="card-body medintel-stat-card">
             <div class="medintel-stat-icon bg-warning-lt text-warning"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6 -6l4 4l8 -8"></path><path d="M14 7l7 0l0 7"></path></svg></div>
             <div class="medintel-stat-body">
-                <div class="text-secondary">Sinyal Dieskalasi</div>
+                <div class="text-secondary">Indikasi Dieskalasi</div>
                 <div class="h1 mb-0 text-warning">{{ summary.escalations_count }}</div>
             </div>
         </div></div>
@@ -204,7 +204,7 @@
                 labels: trendData.labels,
                 datasets: [
                     {
-                        label: "Sinyal Baru",
+                        label: "Indikasi Baru",
                         data: trendData.signals,
                         borderColor: "#1a56db",
                         backgroundColor: "rgba(26,86,219,0.1)",
@@ -239,7 +239,7 @@
                 labels: diseaseData.labels,
                 datasets: [
                     {
-                        label: "Jumlah Sinyal",
+                        label: "Jumlah Indikasi",
                         data: diseaseData.counts,
                         backgroundColor: "#0ca678",
                     },
@@ -264,7 +264,7 @@
                 labels: locationData.labels,
                 datasets: [
                     {
-                        label: "Jumlah Sinyal",
+                        label: "Jumlah Indikasi",
                         data: locationData.counts,
                         backgroundColor: "#1a56db",
                     },

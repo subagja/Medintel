@@ -278,7 +278,7 @@ class FrozenDatasetTests(TestCase):
             sheets = {s.name: s for s in build_sheets(copy="P1", reset_at=reset_at)}
         participant = [r for r in sheets["Tindakan"].rows if r[1] == "peserta"]
         self.assertEqual(len(participant), 1)
-        self.assertEqual(participant[0][2:5], ["peserta_p1", "K-03", "Status sinyal"])
+        self.assertEqual(participant[0][2:5], ["peserta_p1", "K-03", "Status indikasi"])
         self.assertTrue(any(r[1] == "data awal" for r in sheets["Tindakan"].rows))
         self.assertEqual([r[0] for r in sheets["Status akhir"].rows], ["K-01", "K-02", "K-03", "K-04", "K-05"])
         self.assertTrue(to_xlsx(list(sheets.values())).startswith(b"PK"))

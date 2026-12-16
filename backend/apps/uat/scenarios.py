@@ -187,14 +187,14 @@ CASES = (
         "angka per kecamatan dikutip dari Dinas Kesehatan Kota Pekanbaru "
         "(Media Indonesia, neraca C3).",
         key_status="Perlu Ditinjau",
-        key_validation="Konfirmasi Sinyal (status menjadi Tervalidasi). Menolak = tidak sesuai kunci.",
+        key_validation="Konfirmasi Indikasi (status menjadi Tervalidasi). Menolak = tidak sesuai kunci.",
         key_follow_up="Tidak dinilai pada UAT 03.",
         key_location_level="Kabupaten/Kota (Kota Pekanbaru, Riau)",
         key_notes="Alasan yang sesuai bukti: angka dikutip dari pejabat Dinas Kesehatan, ada "
                   "rincian per kecamatan, ada 1 kematian, dan disebut ada peningkatan kasus. "
                   "Catatan: kalimat pertama artikel tidak terkait (sisa halaman saat "
                   "dikoleksi); peserta yang menyebutnya sebagai keterbatasan data dinilai "
-                  "tepat. Alasan harus tercatat di Riwayat Sinyal.",
+                  "tepat. Alasan harus tercatat di Riwayat Indikasi.",
     ),
     Case(
         "K-04", "K-04", "UAT 04", "Rabies", "Kabupaten Buleleng",
@@ -221,17 +221,17 @@ CASES = (
         "Agustus 2026: 54 kasus rabies positif pada hewan penular rabies (HPR) di lima "
         "kecamatan dan satu warga meninggal suspek rabies ({pub:K-05}); November 2026: "
         "88 kasus positif pada HPR sepanjang 2026 dan dua warga Desa Melaya digigit "
-        "anjing yang positif rabies ({pub:K-05B}). Dua artikel Bali Post pada sinyal yang sama.",
+        "anjing yang positif rabies ({pub:K-05B}). Dua artikel Bali Post pada indikasi yang sama.",
         key_status="Tervalidasi",
         key_validation="Tidak dinilai pada UAT 05.",
         key_follow_up="Tidak dinilai pada UAT 05.",
         key_location_level="Kabupaten/Kota (Kabupaten Jembrana, Bali); peta mewakili wilayah, "
                            "bukan alamat kejadian",
-        key_notes="Kejadian lanjutan: artikel November dikaitkan analis ke sinyal Agustus "
+        key_notes="Kejadian lanjutan: artikel November dikaitkan analis ke indikasi Agustus "
                   "(selisih sekitar tiga bulan, di luar penggabungan otomatis 14 hari). Kasus "
                   "hewan naik dari 54 menjadi 88 dalam tahun yang sama (judul artikel 'turun' "
                   "membandingkan dengan 116 pada 2025). Angka 54/88 adalah kasus pada hewan, "
-                  "bukan manusia. Peserta dapat kembali ke artikel sumber atau Riwayat Sinyal.",
+                  "bukan manusia. Peserta dapat kembali ke artikel sumber atau Riwayat Indikasi.",
     ),
 )
 
@@ -412,14 +412,14 @@ def check_uat05():
         and bandung
         and dash_code == 200
         and sig_code == 200
-        and "Riwayat Sinyal" in text
+        and "Riwayat Indikasi" in text
         and articles == 2
         and "(tingkat kabupaten/kota)" in text
     )
     return ok, (
         f"{sig.code}: {articles} artikel (kejadian lanjutan); Kabupaten Jembrana di data peta "
         f"kab/kota: {bandung}; keterangan tingkat lokasi tampil; dashboard HTTP {dash_code}; "
-        f"riwayat tampil: {'Riwayat Sinyal' in text}"
+        f"riwayat tampil: {'Riwayat Indikasi' in text}"
     )
 
 
@@ -717,31 +717,31 @@ EXPERT_GUIDE = (
     ("A1", "8-9", "Pemisahan skor ancaman dan keyakinan; matriks saran tindak lanjut",
      "Assessment Ancaman (kartu hasil: skor ancaman | keyakinan | saran)", "K-04 (Tinggi x Sedang = Segera ditelaah dan diverifikasi); {sig:LT-08} Antraks (Tinggi x Tinggi = Segera ditelaah dan dilaporkan)"),
     ("A1", "10", "Alur validasi analis dan status tindak lanjut",
-     "Sinyal Intelijen (Konfirmasi/Tolak + Riwayat); Assessment Ancaman (Tindak lanjut yang Anda pilih)", "K-03, K-04"),
+     "Indikasi Intelijen (Konfirmasi/Tolak + Riwayat); Assessment Ancaman (Tindak lanjut yang Anda pilih)", "K-03, K-04"),
     ("A1", "11", "Format laporan singkat intelijen medik",
      "Laporan Intelijen", "{sig:LT-10} DBD Bekasi (peringatan + rekomendasi disetujui)"),
     ("A2", "1, 6", "Tujuan dan batas fungsi; bukan data resmi/dasar KLB",
-     "Catatan kaki semua halaman; keterangan di Sinyal Intelijen dan Assessment", "Semua halaman"),
+     "Catatan kaki semua halaman; keterangan di Indikasi Intelijen dan Assessment", "Semua halaman"),
     ("A2", "2", "Alur artikel sampai produk intelijen",
-     "Koleksi > Validasi Artikel > Sinyal > Assessment > Peringatan Dini > Laporan", "LT-01 (kotak masuk) s.d. LT-10 (siap laporan)"),
+     "Koleksi > Validasi Artikel > Indikasi > Assessment > Peringatan Dini > Laporan", "LT-01 (kotak masuk) s.d. LT-10 (siap laporan)"),
     ("A2", "3-5", "Kesesuaian informasi dengan sumber; penelusuran; status, keyakinan, data belum tersedia",
-     "Sinyal Intelijen > Bukti (Buka artikel sumber, 'Belum tersedia')", "K-02, K-05"),
+     "Indikasi Intelijen > Bukti (Buka artikel sumber, 'Belum tersedia')", "K-02, K-05"),
     ("A2", "7-8", "Skor sebagai alat bantu; kegunaan keluaran",
      "Assessment Ancaman; Dashboard Eksekutif; Peta Sebaran; Peta Ancaman", "K-04, K-05"),
     ("A3-IM", "1-6", "Siklus intelijen, prioritas, keandalan sumber, laporan, rekomendasi, riwayat",
-     "Seluruh alur; Neraca Informasi (Admiralty) di Validasi Artikel; Riwayat Sinyal", "K-01..K-05 (C3, batas atas media terbuka), LT-09, LT-10"),
+     "Seluruh alur; Neraca Informasi (Admiralty) di Validasi Artikel; Riwayat Indikasi", "K-01..K-05 (C3, batas atas media terbuka), LT-09, LT-10"),
     ("A3-Epi", "1-2", "Relevansi penyakit; pencocokan sinonim/istilah lokal",
      "Validasi Artikel / Ekstraksi Entitas", "LT-02 (rabies + gigitan HPR), LT-01 (DBD)"),
     ("A3-Epi", "3-5", "Batas indikasi vs data resmi; angka diberitakan; ketelitian lokasi",
-     "Sinyal Intelijen > Bukti; Peta Sebaran (keterangan tingkat lokasi)", "K-02, K-05"),
+     "Indikasi Intelijen > Bukti; Peta Sebaran (keterangan tingkat lokasi)", "K-02, K-05"),
     ("A3-Epi", "6", "Penggabungan berita menjadi satu kejadian",
-     "Sinyal Intelijen (2 artikel pada satu sinyal); koleksi duplikat", "K-05 (Agustus lalu November 2026, dikaitkan manual)"),
+     "Indikasi Intelijen (2 artikel pada satu indikasi); koleksi duplikat", "K-05 (Agustus lalu November 2026, dikaitkan manual)"),
     ("A3-SI", "1-4", "Fungsi tanpa galat; navigasi; label dan pesan; waktu muat",
      "Semua menu", "Hasil daftar periksa Instrumen F"),
     ("A3-SI", "5", "Pengendalian akses sesuai peran",
      "Login uat_pimpinan (hanya baca) vs uat_analis/uat_reviewer", "Tombol ubah hilang untuk Viewer"),
     ("A3-SI", "6", "Riwayat perubahan dan reset salinan kerja",
-     "Riwayat Sinyal; reset salinan oleh peneliti di halaman /kontrol/ (Railway, tombol Reset per salinan)",
+     "Riwayat Indikasi; reset salinan oleh peneliti di halaman /kontrol/ (Railway, tombol Reset per salinan)",
      "K-03 setelah divalidasi lalu reset"),
 )
 

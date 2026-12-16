@@ -23,7 +23,7 @@ EXPERT_CRITERIA = (
     {
         "code": "signal_validity",
         "dimension": "Efektivitas",
-        "label": "Kelayakan logika pembentukan dan konfirmasi sinyal",
+        "label": "Kelayakan logika pembentukan dan konfirmasi indikasi",
     },
     {
         "code": "assessment_traceability",
@@ -90,7 +90,7 @@ UAT_CRITERIA = (
 UAT_TASKS = (
     ("directed_collection", "Membuat kebutuhan dan menjalankan koleksi terarah"),
     ("article_validation", "Memvalidasi artikel, penyakit, lokasi, dan fakta"),
-    ("signal_confirmation", "Meninjau dan mengonfirmasi sinyal intelijen"),
+    ("signal_confirmation", "Meninjau dan mengonfirmasi indikasi intelijen"),
     ("threat_assessment", "Menyelesaikan assessment ancaman"),
     ("warning_recommendation", "Menerbitkan peringatan/rekomendasi"),
     ("intelligence_report", "Menyusun dan mengekspor laporan intelijen"),

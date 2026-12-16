@@ -203,10 +203,10 @@ Isi Excel:
 
 | Lembar | Isi |
 |---|---|
-| Tindakan | satu baris per tindakan: waktu, asal (`peserta` = setelah reset, `data awal` = isi data beku), akun, kasus K-xx, jenis (validasi artikel, status sinyal, peringatan dini, rekomendasi/tindak lanjut, assessment, evaluasi), objek, tindakan, status sebelum/sesudah, alasan/catatan, rincian |
-| Kunjungan | halaman yang dibuka peserta, klik tautan (termasuk "Buka artikel sumber"), bagian yang dibuka (mis. Riwayat Sinyal), tab, filter, dan kata kunci pencarian, dengan waktu, akun, kasus K-xx, dan kode sinyal/artikel |
+| Tindakan | satu baris per tindakan: waktu, asal (`peserta` = setelah reset, `data awal` = isi data beku), akun, kasus K-xx, jenis (validasi artikel, status indikasi, peringatan dini, rekomendasi/tindak lanjut, assessment, evaluasi), objek, tindakan, status sebelum/sesudah, alasan/catatan, rincian |
+| Kunjungan | halaman yang dibuka peserta, klik tautan (termasuk "Buka artikel sumber"), bagian yang dibuka (mis. Riwayat Indikasi), tab, filter, dan kata kunci pencarian, dengan waktu, akun, kasus K-xx, dan kode indikasi/artikel |
 | Ringkasan per tugas | perkiraan waktu pertama dan terakhir menyentuh K-01..K-05 per akun, jumlah kunjungan, klik, dan tindakan; ditambah Dashboard, Peta, dan Riwayat untuk UAT 05 |
-| Status akhir | keadaan K-01..K-05 saat diekspor (validasi, status sinyal, ancaman, saran dan keputusan tindak lanjut, peringatan, rekomendasi) |
+| Status akhir | keadaan K-01..K-05 saat diekspor (validasi, status indikasi, ancaman, saran dan keputusan tindak lanjut, peringatan, rekomendasi) |
 | Info | salinan, D0, waktu reset, waktu ekspor, sidik data, jumlah tindakan peserta |
 | Mentah-* | semua kolom tabel riwayat untuk analisis lanjutan |
 

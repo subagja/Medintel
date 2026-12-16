@@ -143,7 +143,7 @@ class IntelligenceRequirementWorkspaceTests(TestCase):
         signal = Signal.objects.create(
             code=f"SIG-{str(requirement.pk)[:8]}",
             title="Peningkatan DBD di Kabupaten Tangerang",
-            summary="Sinyal telah divalidasi analis.",
+            summary="Indikasi telah divalidasi analis.",
             primary_disease=self.disease,
             primary_location=self.location,
             status=Signal.Status.VALIDATED,
@@ -320,7 +320,7 @@ class IntelligenceRequirementWorkspaceTests(TestCase):
             requirement=requirement,
             actor=self.reviewer,
             answer_summary="Terdapat indikasi peningkatan yang memerlukan pemantauan.",
-            notes="Sinyal dan assessment aktif telah diperiksa.",
+            notes="Indikasi dan assessment aktif telah diperiksa.",
         )
         self.assertEqual(requirement.status, IntelligenceRequirement.Status.ANSWERED)
         self.assertFalse(requirement.is_active)

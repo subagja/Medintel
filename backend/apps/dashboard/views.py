@@ -274,7 +274,7 @@ def dashboard_overview(request: HttpRequest) -> HttpResponse:
 
     threat = resolve_dashboard_threat_level()
 
-    # Tren sinyal 7 hari terakhir -- jumlah sinyal baru per hari.
+    # Tren indikasi 7 hari terakhir -- jumlah indikasi baru per hari.
     today = timezone.localdate()
     trend_labels = []
     trend_values = []
@@ -2136,7 +2136,7 @@ def article_validation(request: HttpRequest) -> HttpResponse:
                         request,
                         (
                             f"Kandidat penyakit {proposed_name} dikirim. "
-                            "Artikel belum dapat membentuk sinyal sampai "
+                            "Artikel belum dapat membentuk indikasi sampai "
                             "kandidat disetujui Reviewer/Admin."
                         ),
                     )
@@ -2773,7 +2773,7 @@ def article_validation(request: HttpRequest) -> HttpResponse:
                                 "Artikel tervalidasi sebagai informasi "
                                 "kualitatif. Artikel tetap disimpan sebagai "
                                 "sumber pendukung, tetapi tidak membentuk "
-                                "indikator kasus, sinyal kuantitatif, atau "
+                                "indikator kasus, indikasi kuantitatif, atau "
                                 "nilai peta karena tidak memiliki jumlah "
                                 "kasus/kematian."
                             ),
@@ -3230,7 +3230,7 @@ def _is_validated_without_signal(article) -> bool:
 
 
 def _signal_blockers_for(article) -> tuple[str, ...]:
-    """Syarat yang belum terpenuhi agar artikel Valid bisa dibentuk menjadi sinyal."""
+    """Syarat yang belum terpenuhi agar artikel Valid bisa dibentuk menjadi indikasi."""
     if article is None:
         return ()
     try:
@@ -3307,7 +3307,7 @@ def article_delete(
     Dibatasi hanya untuk artikel REJECTED (bukan sembarang artikel)
     supaya tidak sengaja menghapus data yang masih relevan untuk
     surveilans. Kalau artikel ternyata sudah dipakai sebagai bukti
-    sinyal/assessment (FK on_delete=PROTECT), penghapusan ditolak
+    indikasi/assessment (FK on_delete=PROTECT), penghapusan ditolak
     dengan pesan yang jelas -- bukan error mentah.
     """
     from django.db.models.deletion import ProtectedError
@@ -3333,7 +3333,7 @@ def article_delete(
             request,
             (
                 f'"{article_title}" tidak bisa dihapus karena sudah '
-                "dipakai sebagai bukti pada sinyal intelijen atau "
+                "dipakai sebagai bukti pada indikasi intelijen atau "
                 "evaluasi informasi. Hapus/lepaskan keterkaitan itu "
                 "dulu kalau memang perlu dihapus."
             ),
@@ -3594,7 +3594,7 @@ def _validate_extractions_and_generate_indicators(
 
     # Artikel relevan tanpa angka tetap sah sebagai informasi kualitatif.
     # Berhenti sebelum validasi fakta/generasi indikator agar artikel ini
-    # tidak masuk hitungan kasus, rasio penduduk, peta, atau sinyal berbasis
+    # tidak masuk hitungan kasus, rasio penduduk, peta, atau indikasi berbasis
     # indikator kuantitatif.
     if not has_numeric_fact:
         summary["facts_skipped"] = len(facts)
@@ -5277,7 +5277,7 @@ def _report_archive_queryset(request, report_type: str):
 
 @require_role(*Roles.ALL)
 def report_archive(request: HttpRequest) -> HttpResponse:
-    """Halaman "Laporan & Arsip": arsip Sinyal, Early Warning, dan
+    """Halaman "Laporan & Arsip": arsip Indikasi, Early Warning, dan
     Rekomendasi Intelijen yang bisa difilter tanggal/status/penyakit,
     plus ekspor CSV.
     """
@@ -5390,7 +5390,7 @@ def report_archive_export(request: HttpRequest) -> HttpResponse:
             )
     elif report_type == "assessment":
         writer.writerow(
-            ["Sinyal", "Status", "Prioritas Rekomendasi", "Skor Prioritas", "Skor Keyakinan", "Penyakit", "Lokasi", "Tanggal Dinilai"]
+            ["Indikasi", "Status", "Prioritas Rekomendasi", "Skor Prioritas", "Skor Keyakinan", "Penyakit", "Lokasi", "Tanggal Dinilai"]
         )
         for item in records:
             writer.writerow(
@@ -5426,7 +5426,7 @@ def report_archive_export(request: HttpRequest) -> HttpResponse:
 
 
 REPORT_TYPE_LABELS = {
-    "signal": "Sinyal Intelijen",
+    "signal": "Indikasi Intelijen",
     "warning": "Early Warning",
     "recommendation": "Rekomendasi Intelijen",
     "assessment": "Assessment Ancaman",
@@ -5514,7 +5514,7 @@ def report_archive_export_pdf(request: HttpRequest) -> HttpResponse:
             for item in records
         ]
     elif report_type == "assessment":
-        header = ["Sinyal", "Prioritas", "Skor Prioritas", "Skor Keyakinan", "Status", "Tanggal"]
+        header = ["Indikasi", "Prioritas", "Skor Prioritas", "Skor Keyakinan", "Status", "Tanggal"]
         rows = [
             [
                 item.signal.title,
@@ -5592,7 +5592,7 @@ def report_archive_export_pdf(request: HttpRequest) -> HttpResponse:
 
 @require_role(*Roles.ALL)
 def periodic_summary(request: HttpRequest) -> HttpResponse:
-    """Ringkasan periodik: rekap seluruh aktivitas (sinyal baru,
+    """Ringkasan periodik: rekap seluruh aktivitas (indikasi baru,
     eskalasi, early warning terbit, rekomendasi dibuat) dalam satu
     rentang waktu -- untuk briefing rutin, beda dari Dashboard
     Eksekutif yang menampilkan kondisi TERKINI (bukan retrospektif
@@ -5676,7 +5676,7 @@ def periodic_summary(request: HttpRequest) -> HttpResponse:
         .order_by("-count")[:5]
     )
 
-    # Bucket mingguan untuk grafik tren -- jumlah sinyal baru & early
+    # Bucket mingguan untuk grafik tren -- jumlah indikasi baru & early
     # warning per minggu sepanjang periode yang dipilih. Dibatasi
     # maksimal 52 bucket (~1 tahun) supaya rentang custom yang sangat
     # panjang tidak memicu ratusan query kecil sekaligus.
@@ -6247,7 +6247,7 @@ def article_extraction_detail(
 @require_role(*Roles.ALL)
 def national_risk_dashboard(request: HttpRequest) -> HttpResponse:
     """Dashboard skor risiko nasional (agregat lintas wilayah), beda
-    dari Assessment Ancaman (workspace kerja per-sinyal satu-satu) --
+    dari Assessment Ancaman (workspace kerja per-indikasi satu-satu) --
     ini pandangan "burung" dari seluruh assessment yang ada, dengan
     komposisi faktor risiko berdasarkan BOBOT ASLI formula
     calculate_priority_score (Impact 30%, Urgency 25%, Geographic

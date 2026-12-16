@@ -12,7 +12,7 @@
             <div class="text-secondary mt-1">
                 Pandangan agregat lintas wilayah dari seluruh assessment
                 yang ada -- berbeda dari workspace Assessment Ancaman
-                yang menilai satu sinyal per satu.
+                yang menilai satu indikasi per satu.
             </div>
         </div>
         <div class="col-auto">
@@ -57,7 +57,7 @@
         <div class="card"><div class="card-body medintel-stat-card">
             <div class="medintel-stat-icon bg-azure-lt text-azure"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3 8l4 -16l3 8h4"></path></svg></div>
             <div class="medintel-stat-body">
-                <div class="text-secondary">Sinyal Dianalisis</div>
+                <div class="text-secondary">Indikasi Dianalisis</div>
                 <div class="h1 mb-0">{{ total_analyzed }}</div>
             </div>
         </div></div>
@@ -76,7 +76,7 @@
                             <th>Wilayah</th>
                             <th>Skor Risiko</th>
                             <th>Level</th>
-                            <th class="text-center">Sinyal</th>
+                            <th class="text-center">Indikasi</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -123,7 +123,7 @@
                     </div>
                     <p class="text-secondary small">
                         Skor risiko {{ top_location.score }}/100 dari
-                        {{ top_location.signal_count }} sinyal yang dianalisis.
+                        {{ top_location.signal_count }} indikasi yang dianalisis.
                         {% if dominant_factor %}
                             Faktor risiko paling dominan secara nasional saat
                             ini adalah <strong>{{ dominant_factor.label }}</strong>

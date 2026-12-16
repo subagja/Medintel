@@ -88,7 +88,7 @@ def _signals():
 
 
 def _filter_signals(queryset, filters):
-    """Pencarian daftar sinyal: kata kunci (kode, judul, penyakit, lokasi),
+    """Pencarian daftar indikasi: kata kunci (kode, judul, penyakit, lokasi),
     status, dan tanggal terbit artikel pendukung."""
     from datetime import date as date_cls
 
@@ -132,7 +132,7 @@ LOCATION_LEVEL_LABELS = {
 
 
 def _evidence_rows(signal):
-    """Isi artikel sumber per sinyal, dengan unsur kosong ditandai
+    """Isi artikel sumber per indikasi, dengan unsur kosong ditandai
     'Belum tersedia' sebagai kebutuhan verifikasi."""
     rows = []
     for relation in signal.signal_articles.all():
@@ -224,8 +224,8 @@ def signal_workspace(request: HttpRequest) -> HttpResponse:
         if candidate.is_ready:
             candidate_rows.append(candidate)
 
-    # Artikel yang sudah Valid tetapi belum memenuhi syarat sinyal. Tanpa
-    # daftar ini artikel tersebut "hilang" di antara Validasi dan Sinyal.
+    # Artikel yang sudah Valid tetapi belum memenuhi syarat indikasi. Tanpa
+    # daftar ini artikel tersebut "hilang" di antara Validasi dan Indikasi.
     blocked_rows = []
     validated_without_signal = (
         Article.objects.filter(
@@ -294,7 +294,7 @@ def signal_workspace(request: HttpRequest) -> HttpResponse:
         action = request.POST.get("action", "")
 
         if not request.user.is_authenticated:
-            messages.error(request, "Pengguna harus login untuk memproses sinyal.")
+            messages.error(request, "Pengguna harus login untuk memproses indikasi.")
             return redirect(_workspace_url(mode=mode))
 
         if action == "form_signal":
@@ -323,12 +323,12 @@ def signal_workspace(request: HttpRequest) -> HttpResponse:
                     if result.created:
                         messages.success(
                             request,
-                            f"Kandidat sinyal {result.signal.code} berhasil dibentuk.",
+                            f"Kandidat indikasi {result.signal.code} berhasil dibentuk.",
                         )
                     else:
                         messages.info(
                             request,
-                            f"Artikel digabungkan ke sinyal {result.signal.code}.",
+                            f"Artikel digabungkan ke indikasi {result.signal.code}.",
                         )
                     return redirect(
                         _workspace_url(
@@ -349,7 +349,7 @@ def signal_workspace(request: HttpRequest) -> HttpResponse:
             if not has_role(request.user, *Roles.APPROVERS):
                 messages.error(
                     request,
-                    "Konfirmasi/penolakan sinyal memerlukan peran Reviewer atau Admin.",
+                    "Konfirmasi/penolakan indikasi memerlukan peran Reviewer atau Admin.",
                 )
             elif review_form.is_valid():
                 notes = review_form.cleaned_data["review_notes"]
@@ -362,7 +362,7 @@ def signal_workspace(request: HttpRequest) -> HttpResponse:
                         )
                         messages.success(
                             request,
-                            f"Sinyal {signal.code} berhasil ditolak.",
+                            f"Indikasi {signal.code} berhasil ditolak.",
                         )
                     else:
                         _confirm_signal(
@@ -373,7 +373,7 @@ def signal_workspace(request: HttpRequest) -> HttpResponse:
                         )
                         messages.success(
                             request,
-                            f"Sinyal {signal.code} berhasil dikonfirmasi analis.",
+                            f"Indikasi {signal.code} berhasil dikonfirmasi analis.",
                         )
                 except ValidationError as exc:
                     review_form.add_error(None, exc)
@@ -405,7 +405,7 @@ def signal_workspace(request: HttpRequest) -> HttpResponse:
             else:
                 messages.success(
                     request,
-                    f"Artikel berhasil ditambahkan ke sinyal {signal.code}.",
+                    f"Artikel berhasil ditambahkan ke indikasi {signal.code}.",
                 )
                 return redirect(
                     _workspace_url(mode="signals", signal_id=signal.pk)
@@ -429,7 +429,7 @@ def signal_workspace(request: HttpRequest) -> HttpResponse:
             except ValidationError as exc:
                 messages.error(request, " ".join(exc.messages))
             else:
-                messages.success(request, "Artikel berhasil dilepas dari sinyal.")
+                messages.success(request, "Artikel berhasil dilepas dari indikasi.")
                 return redirect(
                     _workspace_url(mode="signals", signal_id=signal.pk)
                 )
@@ -476,7 +476,7 @@ def signal_workspace(request: HttpRequest) -> HttpResponse:
             else:
                 messages.success(
                     request,
-                    f"Sinyal {secondary.code} berhasil digabungkan ke {signal.code}.",
+                    f"Indikasi {secondary.code} berhasil digabungkan ke {signal.code}.",
                 )
                 return redirect(
                     _workspace_url(mode="signals", signal_id=signal.pk)
@@ -501,7 +501,7 @@ def signal_workspace(request: HttpRequest) -> HttpResponse:
             else:
                 messages.success(
                     request,
-                    f"Sinyal baru {new_signal.code} berhasil dibentuk dari pemisahan.",
+                    f"Indikasi baru {new_signal.code} berhasil dibentuk dari pemisahan.",
                 )
                 return redirect(
                     _workspace_url(mode="signals", signal_id=new_signal.pk)
@@ -549,7 +549,7 @@ def signal_workspace(request: HttpRequest) -> HttpResponse:
         request,
         "signals/signal_workspace.html",
         {
-            "page_title": "Sinyal Intelijen",
+            "page_title": "Indikasi Intelijen",
             "active_menu": "signals",
             "mode": mode,
             "candidate_rows": candidate_rows,
@@ -615,7 +615,7 @@ def _confirm_signal(*, signal: Signal, reviewer, form, notes: str) -> Signal:
         signal.refresh_from_db()
 
     if signal.status == Signal.Status.VALIDATED:
-        raise ValidationError("Sinyal sudah tervalidasi dan tidak berubah.")
+        raise ValidationError("Indikasi sudah tervalidasi dan tidak berubah.")
 
     return validate_signal(
         signal=signal,

@@ -19,7 +19,7 @@ from .models import Notification
 
 logger = logging.getLogger(__name__)
 
-# Role yang menerima notifikasi kejadian operasional (sinyal, early
+# Role yang menerima notifikasi kejadian operasional (indikasi, early
 # warning). Viewer sengaja tidak diikutkan -- perannya hanya baca,
 # notifikasi kejadian yang perlu ditindaklanjuti tidak relevan buat
 # mereka dan hanya akan jadi noise.
@@ -56,7 +56,7 @@ def notify_users(
     kirim email ringkasan yang sama. Mengembalikan jumlah penerima.
 
     `exclude_user` dipakai supaya orang yang MELAKUKAN aksi (mis.
-    reviewer yang mengeskalasi sinyal) tidak menerima notifikasi atas
+    reviewer yang mengeskalasi indikasi) tidak menerima notifikasi atas
     aksinya sendiri.
     """
     recipients = list(_recipients_for_roles(roles))
@@ -134,7 +134,7 @@ def _send_email_notifications(*, recipients, title, body, link_url):
         )
     except Exception:
         # Kegagalan kirim email tidak boleh menggagalkan alur bisnis
-        # utama (mis. eskalasi sinyal tetap harus tersimpan walau
+        # utama (mis. eskalasi indikasi tetap harus tersimpan walau
         # email gagal terkirim karena SMTP belum dikonfigurasi).
         logger.exception(
             "Gagal mengirim email notifikasi: %s",

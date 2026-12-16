@@ -2,7 +2,7 @@
 
 UAT berjalan tanpa observer, jadi tugas yang hanya membuka/membaca (UAT 01,
 02, 05) dibuktikan dari log ini: halaman yang dibuka, klik tautan (termasuk
-"Buka artikel sumber"), bagian yang dibuka (mis. Riwayat Sinyal), tab, dan
+"Buka artikel sumber"), bagian yang dibuka (mis. Riwayat Indikasi), tab, dan
 filter/pencarian.
 
 Yang dicatat sengaja terbatas: tidak ada isi formulir atau ketikan, kecuali
@@ -90,7 +90,7 @@ PAGE_CATEGORIES = {
     "dashboard:recommendation-regional-dashboard": "Dashboard",
     "dashboard:spread-map": "Peta",
     "dashboard:threat-map": "Peta",
-    "dashboard:signal-workspace": "Sinyal",
+    "dashboard:signal-workspace": "Indikasi",
     "dashboard:article-validation": "Validasi artikel",
     "dashboard:article-list": "Daftar artikel",
     "dashboard:article-extraction-detail": "Artikel sumber",

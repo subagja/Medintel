@@ -72,7 +72,7 @@ class EarlyWarningWorkspaceTests(TestCase):
             event_start_date=date(2026, 8, 5),
             status=Signal.Status.VALIDATED,
             validated_by=self.analyst,
-            analyst_judgement="Sinyal relevan untuk pemantauan.",
+            analyst_judgement="Indikasi relevan untuk pemantauan.",
         )
         SignalArticle.objects.create(
             signal=self.signal,
@@ -109,7 +109,7 @@ class EarlyWarningWorkspaceTests(TestCase):
                 SignalAssessment.RecommendedConfidence.HIGH
             ),
             analytical_judgement=(
-                "Sinyal memerlukan perhatian dan verifikasi lanjutan."
+                "Indikasi memerlukan perhatian dan verifikasi lanjutan."
             ),
             implications="Berpotensi menambah beban layanan kesehatan.",
             recommended_actions=(

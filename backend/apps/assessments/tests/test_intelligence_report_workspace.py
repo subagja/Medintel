@@ -69,7 +69,7 @@ class IntelligenceReportWorkspaceTests(TestCase):
         )
         self.unlinked_article = self._article(
             slug="unlinked",
-            title="Artikel Tuberkulosis yang tidak mendukung sinyal",
+            title="Artikel Tuberkulosis yang tidak mendukung indikasi",
         )
         self.signal = Signal.objects.create(
             code="SIG-REPORT-0001",
@@ -125,7 +125,7 @@ class IntelligenceReportWorkspaceTests(TestCase):
             status=EarlyWarning.Status.ISSUED,
             title="Peringatan Dini Tuberkulosis",
             summary=self.signal.summary,
-            analytical_judgement="Sinyal menunjukkan kebutuhan kewaspadaan.",
+            analytical_judgement="Indikasi menunjukkan kebutuhan kewaspadaan.",
             implications="Beban layanan kesehatan dapat meningkat.",
             recommended_actions="Lakukan verifikasi dan pemantauan.",
             decision_notes="Diterbitkan setelah review.",
@@ -304,7 +304,7 @@ class IntelligenceReportWorkspaceTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Laporan Intelijen & Arsip")
         self.assertContains(response, f'href="{url}"', html=False)
-        self.assertContains(response, "Sinyal Siap")
+        self.assertContains(response, "Indikasi Siap")
 
     def test_create_view_builds_report_from_selected_signal(self):
         response = self.client.post(

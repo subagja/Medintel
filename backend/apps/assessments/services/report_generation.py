@@ -1,7 +1,7 @@
-"""Template draft laporan intelijen dari satu sinyal tervalidasi.
+"""Template draft laporan intelijen dari satu indikasi tervalidasi.
 
 Modul ini tidak memakai LLM. Semua kalimat awal diturunkan dari bukti yang
-sudah terhubung ke sinyal, assessment aktif, peringatan dini, dan rekomendasi
+sudah terhubung ke indikasi, assessment aktif, peringatan dini, dan rekomendasi
 yang sudah ditetapkan. Draft tetap wajib ditinjau analis.
 """
 from __future__ import annotations
@@ -193,7 +193,7 @@ def _information_gaps(signal: Signal, assessment) -> str:
 
 
 def generate_signal_section_draft(*, signal: Signal) -> GeneratedSectionDraft:
-    """Bangkitkan satu poin laporan hanya dari evidence milik sinyal."""
+    """Bangkitkan satu poin laporan hanya dari evidence milik indikasi."""
     articles = _signal_articles(signal)
     assessment = _current_assessment(signal)
     warning = _current_warning(signal)
@@ -271,7 +271,7 @@ def generate_signal_section_draft(*, signal: Signal) -> GeneratedSectionDraft:
 
 
 def generate_section_draft(*, disease=None, signal: Signal | None = None):
-    """Kompatibilitas pemanggil lama dengan pemilihan sinyal yang aman."""
+    """Kompatibilitas pemanggil lama dengan pemilihan indikasi yang aman."""
     if signal is None and disease is not None:
         signal = (
             Signal.objects.filter(

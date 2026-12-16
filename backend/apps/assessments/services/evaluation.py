@@ -80,7 +80,7 @@ def ensure_source_supports_signal(
 
     if not exists:
         raise ValidationError(
-            "Sumber tidak memiliki artikel pendukung pada sinyal ini."
+            "Sumber tidak memiliki artikel pendukung pada indikasi ini."
         )
 
 
@@ -95,7 +95,7 @@ def ensure_article_supports_signal(
 
     if not exists:
         raise ValidationError(
-            "Artikel bukan bagian dari bukti pendukung sinyal."
+            "Artikel bukan bagian dari bukti pendukung indikasi."
         )
 
 
@@ -177,7 +177,7 @@ def evaluate_information(
     ):
         raise ValidationError(
             "Catatan pertentangan wajib diisi apabila artikel "
-            "tidak mendukung sinyal."
+            "tidak mendukung indikasi."
         )
 
     credibility_score = (

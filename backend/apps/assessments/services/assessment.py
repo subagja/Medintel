@@ -135,18 +135,18 @@ def validate_signal_for_assessment(
 
     if signal.status not in allowed_statuses:
         raise ValidationError(
-            "Sinyal harus divalidasi, dikoreksi, atau dieskalasi "
+            "Indikasi harus divalidasi, dikoreksi, atau dieskalasi "
             "sebelum dinilai."
         )
 
     if not signal.signal_articles.exists():
         raise ValidationError(
-            "Sinyal tidak memiliki artikel pendukung."
+            "Indikasi tidak memiliki artikel pendukung."
         )
 
     if not signal.signal_indicators.exists():
         raise ValidationError(
-            "Sinyal tidak memiliki indikator pendukung."
+            "Indikasi tidak memiliki indikator pendukung."
         )
 
 

@@ -62,7 +62,7 @@ class SignalCorrelationFixture(TestCase):
     def _make_signal(self, code: str, status=Signal.Status.NEEDS_REVIEW):
         return Signal.objects.create(
             code=code,
-            title=f"Sinyal {code}",
+            title=f"Indikasi {code}",
             summary="Ringkasan uji.",
             primary_disease=self.disease,
             primary_location=self.location,
@@ -283,7 +283,7 @@ class MergeSignalsTests(SignalCorrelationFixture):
                 primary_signal=primary,
                 secondary_signal=secondary,
                 actor=self.actor,
-                reason="Sinyal sekunder sudah ditutup.",
+                reason="Indikasi sekunder sudah ditutup.",
             )
 
 

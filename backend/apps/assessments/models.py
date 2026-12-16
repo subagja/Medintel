@@ -60,7 +60,7 @@ def cap_admiralty(source_reliability, information_credibility):
 class ArticleValidationAssessment(models.Model):
     """
     Penilaian awal artikel sebelum artikel digunakan untuk membentuk
-    atau mendukung suatu sinyal intelijen.
+    atau mendukung suatu indikasi intelijen.
 
     Penilaian menggunakan Admiralty Code:
     - A–F untuk reliabilitas sumber;
@@ -394,7 +394,7 @@ class ArticleValidationHistory(models.Model):
 
 class SourceEvaluation(models.Model):
     """
-    Penilaian terhadap reliabilitas sumber dalam konteks sinyal tertentu.
+    Penilaian terhadap reliabilitas sumber dalam konteks indikasi tertentu.
 
     Nilai ini berbeda dari is_verified pada Source:
     - is_verified = sumber diizinkan masuk sistem;
@@ -680,7 +680,7 @@ class SignalAssessment(models.Model):
         validators=SCORE_1_TO_5_VALIDATORS,
         null=True,
         blank=True,
-        help_text="Seberapa cepat sinyal memerlukan perhatian.",
+        help_text="Seberapa cepat indikasi memerlukan perhatian.",
     )
 
     impact_score = models.PositiveSmallIntegerField(

@@ -96,7 +96,7 @@ Dashboard | Episteme-ID OSINT
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3 8l4 -16l3 8h4"></path></svg>
                 </div>
                 <div class="medintel-stat-body">
-                    <div class="text-secondary">Sinyal Terdeteksi</div>
+                    <div class="text-secondary">Indikasi Terdeteksi</div>
                     <div class="h1 mb-0">{{ signal_count|default:0 }}</div>
                 </div>
             </div>
@@ -153,7 +153,7 @@ Dashboard | Episteme-ID OSINT
 <div class="row row-cards mb-3">
     <div class="col-md-7">
         <div class="card">
-            <div class="card-header"><h3 class="card-title">Tren Sinyal (7 Hari Terakhir)</h3></div>
+            <div class="card-header"><h3 class="card-title">Tren Indikasi (7 Hari Terakhir)</h3></div>
             <div class="card-body">
                 <canvas id="signal-trend-chart" height="90"></canvas>
             </div>
@@ -339,7 +339,7 @@ Dashboard | Episteme-ID OSINT
             labels: trendData.labels,
             datasets: [
                 {
-                    label: "Sinyal Baru",
+                    label: "Indikasi Baru",
                     data: trendData.values,
                     borderColor: "#1a56db",
                     backgroundColor: "rgba(26,86,219,0.1)",

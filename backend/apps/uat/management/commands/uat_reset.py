@@ -40,7 +40,7 @@ class Command(BaseCommand):
     help = (
         "Reset database UAT lalu muat data beku validasi ahli/UAT "
         "(master data, akun per peran, artikel nyata kasus K dan artikel latar "
-        "simulasi, sinyal, "
+        "simulasi, indikasi, "
         "assessment, peringatan dini, rekomendasi)."
     )
 
