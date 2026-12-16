@@ -46,11 +46,38 @@ def export_bytes(copy: str, fmt: str = "xlsx") -> bytes:
         return export_copy(copy, fmt)
 
 
+def has_participant_activity(copy: str) -> bool:
+    """Ada kunjungan atau tindakan peserta sejak reset terakhir?"""
+    from datetime import datetime
+
+    from .export import PARTICIPANT, action_rows
+    from .visits import log_path
+
+    log = log_path(copy)
+    if log.exists() and log.stat().st_size > 0:
+        return True
+    meta = multi.read_meta(copy)
+    if not meta.get("reset_at"):
+        return True  # tidak tahu kapan direset: anggap ada isi, tetap arsipkan
+    reset_at = datetime.fromisoformat(meta["reset_at"])
+    with multi.use_copy(copy):
+        return any(row[1] == PARTICIPANT for row in action_rows(reset_at))
+
+
 def archive(copy: str) -> str:
-    """Simpan file SQLite + Excel hasil salinan ini sebelum direset."""
+    """Simpan file SQLite + Excel hasil salinan ini sebelum direset.
+
+    Salinan yang belum dipakai peserta sejak reset terakhir tidak diarsipkan:
+    isinya sama dengan data awal, jadi arsipnya hanya menumpuk.
+    """
     source = multi.db_path(copy)
     if not source.exists():
         return ""
+    try:
+        if not has_participant_activity(copy):
+            return ""
+    except Exception:  # noqa: BLE001 - ragu: tetap arsipkan
+        pass
     target = multi.archive_dir() / f"{copy}-{stamp()}"
     target.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(str(source)) as src, sqlite3.connect(str(target / source.name)) as dst:
@@ -249,6 +276,26 @@ def archives() -> list[dict]:
     if not root.exists():
         return []
     items = []
-    for folder in sorted((p for p in root.iterdir() if p.is_dir()), reverse=True):
-        items.append({"name": folder.name, "files": sorted(f.name for f in folder.iterdir() if f.is_file())})
-    return items
+    for folder in (p for p in root.iterdir() if p.is_dir()):
+        copy, _, stamp_text = folder.name.partition("-")
+        items.append({
+            "name": folder.name, "copy": copy, "stamp": stamp_text,
+            "files": sorted(f.name for f in folder.iterdir() if f.is_file()),
+        })
+    # Terbaru dulu; dalam waktu yang sama urut P1, P2, ..., P50, AHLI.
+    def order(item):
+        copy = item["copy"]
+        number = int(copy[1:]) if copy[1:].isdigit() else 999
+        return (item["stamp"], -number)
+
+    return sorted(items, key=order, reverse=True)
+
+
+def delete_archive(name: str) -> bool:
+    import shutil
+
+    folder = multi.archive_dir() / name
+    if folder.parent != multi.archive_dir() or not folder.is_dir():
+        return False
+    shutil.rmtree(folder)
+    return True
