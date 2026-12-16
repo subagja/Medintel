@@ -76,8 +76,8 @@ class QualityEvaluationTests(TestCase):
     def _signal(self, sequence, status=Signal.Status.NEEDS_REVIEW):
         return Signal.objects.create(
             code=f"SIG-Q-{sequence:04d}",
-            title=f"Sinyal mutu {sequence}",
-            summary="Sinyal untuk pengujian pusat mutu.",
+            title=f"Indikasi mutu {sequence}",
+            summary="Indikasi untuk pengujian pusat mutu.",
             primary_disease=self.disease,
             primary_location=self.location,
             status=status,

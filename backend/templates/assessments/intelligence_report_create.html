@@ -9,7 +9,7 @@
             <div class="page-pretitle"><a href="{% url 'dashboard:report-document-list' %}">Laporan Intelijen & Arsip</a></div>
             <h2 class="page-title">Buat Laporan Intelijen</h2>
             <div class="text-secondary mt-1">
-                Pilih sinyal tervalidasi. Sistem hanya memakai artikel yang terhubung ke sinyal dan sudah lolos validasi analis.
+                Pilih indikasi tervalidasi. Sistem hanya memakai artikel yang terhubung ke indikasi dan sudah lolos validasi analis.
             </div>
         </div>
     </div>
@@ -39,8 +39,8 @@
     <div class="card mb-3">
         <div class="card-header">
             <div>
-                <h3 class="card-title">Sinyal Siap Menjadi Laporan</h3>
-                <div class="text-secondary small">{{ eligible_count }} sinyal memenuhi gate: tervalidasi, assessment selesai, dan memiliki artikel valid.</div>
+                <h3 class="card-title">Indikasi Siap Menjadi Laporan</h3>
+                <div class="text-secondary small">{{ eligible_count }} indikasi memenuhi gate: tervalidasi, assessment selesai, dan memiliki artikel valid.</div>
             </div>
         </div>
         <div class="card-body">
@@ -66,7 +66,7 @@
                     {% endwith %}
                 {% empty %}
                     <div class="col-12 text-center text-secondary py-5">
-                        Belum ada sinyal yang siap. Selesaikan validasi sinyal dan assessment ancaman terlebih dahulu.
+                        Belum ada indikasi yang siap. Selesaikan validasi indikasi dan assessment ancaman terlebih dahulu.
                     </div>
                 {% endfor %}
             </div>

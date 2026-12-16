@@ -9,7 +9,7 @@
             <div class="page-pretitle">Analisis dan Produk Intelijen</div>
             <h2 class="page-title">Laporan & Arsip</h2>
             <div class="text-secondary mt-1">
-                Arsip Sinyal, Early Warning, dan Rekomendasi Intelijen
+                Arsip Indikasi, Early Warning, dan Rekomendasi Intelijen
                 yang pernah diterbitkan.
             </div>
         </div>
@@ -26,7 +26,7 @@
 
 <ul class="nav nav-tabs mb-3">
     <li class="nav-item">
-        <a class="nav-link {% if report_type == 'signal' %}active{% endif %}" href="?type=signal">Sinyal</a>
+        <a class="nav-link {% if report_type == 'signal' %}active{% endif %}" href="?type=signal">Indikasi</a>
     </li>
     <li class="nav-item">
         <a class="nav-link {% if report_type == 'warning' %}active{% endif %}" href="?type=warning">Early Warning</a>
@@ -103,7 +103,7 @@
 
 <div class="card">
     <div class="card-header">
-        <h3 class="card-title">{{ page_obj.paginator.count }} {% if report_type == "signal" %}sinyal{% elif report_type == "warning" %}early warning{% elif report_type == "assessment" %}assessment{% else %}rekomendasi{% endif %} ditemukan</h3>
+        <h3 class="card-title">{{ page_obj.paginator.count }} {% if report_type == "signal" %}indikasi{% elif report_type == "warning" %}early warning{% elif report_type == "assessment" %}assessment{% else %}rekomendasi{% endif %} ditemukan</h3>
     </div>
 
     <div class="table-responsive">
@@ -113,7 +113,7 @@
                     {% if report_type == "assessment" %}
                         <th>
                             <a href="?{{ base_qs }}&sort={% if active_sort == 'title' %}-title{% else %}title{% endif %}" class="text-reset text-decoration-none">
-                                Sinyal {% if active_sort == 'title' %}&uarr;{% elif active_sort == '-title' %}&darr;{% endif %}
+                                Indikasi {% if active_sort == 'title' %}&uarr;{% elif active_sort == '-title' %}&darr;{% endif %}
                             </a>
                         </th>
                         <th>

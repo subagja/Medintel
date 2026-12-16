@@ -98,17 +98,17 @@ REAL_SOURCES = (
 # inbox            : sudah dikoleksi + diekstraksi sistem, saran kategori AI
 #                    (tersimpan), BELUM divalidasi analis.
 # validated        : divalidasi analis (Valid, neraca, penyakit/lokasi utama,
-#                    fakta, kategori) tapi belum dibentuk sinyal.
-# signal           : + sinyal dibentuk (status Perlu Ditinjau).
-# signal_validated : + sinyal divalidasi Reviewer.
+#                    fakta, kategori) tapi belum dibentuk indikasi.
+# signal           : + indikasi dibentuk (status Perlu Ditinjau).
+# signal_validated : + indikasi divalidasi Reviewer.
 # assessed         : + assessment selesai dan rekomendasinya diterapkan.
 # warned           : + Peringatan Dini diterbitkan.
 # recommended      : + Rekomendasi Intelijen ditetapkan (disetujui).
 # closed_warning   : peringatan diterbitkan lalu ditutup (riwayat).
-# merged           : artikel tervalidasi lalu digabung ke sinyal yang sudah ada
-#                    (artikel lanjutan; tidak membentuk sinyal baru).
+# merged           : artikel tervalidasi lalu digabung ke indikasi yang sudah ada
+#                    (artikel lanjutan; tidak membentuk indikasi baru).
 # attached         : artikel tervalidasi lalu dikaitkan analis secara manual ke
-#                    sinyal kasus `attach_to` (artikel lanjutan yang terbit di
+#                    indikasi kasus `attach_to` (artikel lanjutan yang terbit di
 #                    luar jendela penggabungan otomatis).
 STAGES = (
     "inbox",
@@ -284,7 +284,7 @@ ARTICLES = (
         ),
         ai_category="uncertain",
     ),
-    # ---- LT-06: artikel valid, siap dibentuk sinyal
+    # ---- LT-06: artikel valid, siap dibentuk indikasi
     _a(
         key="LT-06", source="uat-dinkes", days_ago=2, stage="validated",
         title="Leptospirosis di Kota Semarang: 14 kasus, 2 meninggal",
@@ -298,8 +298,8 @@ ARTICLES = (
         analyst=dict(category="case_event", admiralty=("C", 3), disease="leptospirosis",
                      location="33.74", fact=dict(case_count=14, death_count=2, trend="unknown")),
     ),
-    # ---- K-05 (UAT 05): sinyal rabies Kabupaten Jembrana (Agustus 2026) dan
-    # artikel lanjutan November 2026 yang dikaitkan analis ke sinyal yang
+    # ---- K-05 (UAT 05): indikasi rabies Kabupaten Jembrana (Agustus 2026) dan
+    # artikel lanjutan November 2026 yang dikaitkan analis ke indikasi yang
     # sama (terbit di luar jendela penggabungan otomatis 14 hari).
     # Angka 54 dan 88 adalah kasus rabies positif pada HEWAN penular rabies
     # (HPR); fakta manusia: 1 warga meninggal suspek rabies (Agustus) dan
@@ -334,7 +334,7 @@ ARTICLES = (
                                     "HPR di Kabupaten Jembrana (naik dari 54 pada Agustus); "
                                     "dua warga Desa Melaya digigit anjing yang positif rabies."))),
     ),
-    # ---- K-03 (UAT 03): sinyal DBD Kota Pekanbaru Perlu Ditinjau; angka
+    # ---- K-03 (UAT 03): indikasi DBD Kota Pekanbaru Perlu Ditinjau; angka
     # resmi Dinas Kesehatan dikutip jelas -> kunci: Tervalidasi.
     _real(
         key="K-03", source="media-indonesia", stage="signal",
@@ -348,7 +348,7 @@ ARTICLES = (
                      location="14.71", fact=dict(case_count=534, death_count=1, trend="increasing",
                                                  event_date="2026-08-13")),
     ),
-    # ---- K-01 (UAT 01): sinyal DBD Kota Denpasar Perlu Ditinjau yang harus
+    # ---- K-01 (UAT 01): indikasi DBD Kota Denpasar Perlu Ditinjau yang harus
     # ditemukan peserta (193 kasus Januari-Oktober 2026, tanpa kematian,
     # menurun dibanding periode yang sama 2025).
     _real(
@@ -362,7 +362,7 @@ ARTICLES = (
                      location="51.71", fact=dict(case_count=193, death_count=None, trend="decreasing",
                                                  event_date="2026-10-31")),
     ),
-    # ---- K-02 (UAT 02): sinyal DBD Jakarta Barat tervalidasi, ditelusuri ke
+    # ---- K-02 (UAT 02): indikasi DBD Jakarta Barat tervalidasi, ditelusuri ke
     # artikel sumber; jumlah kematian tidak disebut artikel ("Belum tersedia").
     _real(
         key="K-02", source="antara", stage="signal_validated",

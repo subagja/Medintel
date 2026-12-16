@@ -32,8 +32,8 @@ class DashboardThreatLevelTests(TestCase):
     def _signal(self, code: str, *, status=Signal.Status.VALIDATED):
         return Signal.objects.create(
             code=code,
-            title=f"Sinyal {code}",
-            summary="Ringkasan sinyal untuk pengujian dashboard.",
+            title=f"Indikasi {code}",
+            summary="Ringkasan indikasi untuk pengujian dashboard.",
             primary_disease=self.disease,
             primary_location=self.location,
             status=status,

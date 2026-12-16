@@ -68,7 +68,7 @@ def evaluate_early_warning_eligibility(
         Signal.Status.ESCALATED,
     }:
         blockers.append(
-            "Sinyal harus tervalidasi, dikoreksi, atau dieskalasi."
+            "Indikasi harus tervalidasi, dikoreksi, atau dieskalasi."
         )
 
     if assessment.status != SignalAssessment.Status.COMPLETED:
@@ -348,7 +348,7 @@ def close_early_warning(
     )
 
     if close_signal:
-        # Tanpa ini sinyal tetap "Dieskalasi" sehingga assessment-nya terus
+        # Tanpa ini indikasi tetap "Dieskalasi" sehingga assessment-nya terus
         # dihitung aktif (mis. level ancaman dashboard) setelah peringatan
         # ditutup.
         from apps.signals.services.lifecycle import close_signal as close_signal_service

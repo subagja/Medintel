@@ -11,7 +11,7 @@ from apps.signals.services import (
 
 class Command(BaseCommand):
     help = (
-        "Membentuk sinyal Intelijen Medik dari "
+        "Membentuk indikasi Intelijen Medik dari "
         "indikator tervalidasi."
     )
 
@@ -120,9 +120,9 @@ class Command(BaseCommand):
         self.stdout.write(
             self.style.SUCCESS(
                 (
-                    "Pembentukan sinyal selesai | "
+                    "Pembentukan indikasi selesai | "
                     f"indikator={total_indicators} | "
-                    f"sinyal baru={total_signals_created} | "
+                    f"indikasi baru={total_signals_created} | "
                     f"indikator ditambahkan="
                     f"{total_indicators_added} | "
                     f"artikel ditambahkan="

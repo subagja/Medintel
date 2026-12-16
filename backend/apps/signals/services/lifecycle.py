@@ -183,7 +183,7 @@ def assign_signal(
         Signal.Status.CLOSED,
     }:
         raise ValidationError(
-            "Sinyal yang ditolak atau ditutup tidak dapat ditugaskan."
+            "Indikasi yang ditolak atau ditutup tidak dapat ditugaskan."
         )
 
     previous_assignee_id = (
@@ -239,7 +239,7 @@ def start_signal_review(
         and signal.assigned_to_id != reviewer.pk
     ):
         raise ValidationError(
-            "Sinyal telah ditugaskan kepada analis lain."
+            "Indikasi telah ditugaskan kepada analis lain."
         )
 
     previous_status = signal.status
@@ -261,7 +261,7 @@ def start_signal_review(
         from_status=previous_status,
         to_status=signal.status,
         changed_by=reviewer,
-        reason=notes or "Review sinyal dimulai.",
+        reason=notes or "Review indikasi dimulai.",
     )
 
     return signal
@@ -295,17 +295,17 @@ def validate_signal(
 
     if not signal.signal_indicators.exists():
         raise ValidationError(
-            "Sinyal tidak memiliki indikator pendukung."
+            "Indikasi tidak memiliki indikator pendukung."
         )
 
     if not signal.signal_articles.exists():
         raise ValidationError(
-            "Sinyal tidak memiliki artikel pendukung."
+            "Indikasi tidak memiliki artikel pendukung."
         )
 
     if not signal.signal_requirements.exists():
         raise ValidationError(
-            "Sinyal belum terkait kebutuhan intelijen."
+            "Indikasi belum terkait kebutuhan intelijen."
         )
 
     previous_status = signal.status
@@ -340,7 +340,7 @@ def validate_signal(
         from_status=previous_status,
         to_status=signal.status,
         changed_by=reviewer,
-        reason=notes or "Sinyal divalidasi analis.",
+        reason=notes or "Indikasi divalidasi analis.",
         metadata={
             "judgement": signal.analyst_judgement,
             "implication": signal.implication,
@@ -372,17 +372,17 @@ def correct_signal(
         Signal.Status.ESCALATED,
     }:
         raise ValidationError(
-            "Sinyal pada status ini tidak dapat dikoreksi."
+            "Indikasi pada status ini tidak dapat dikoreksi."
         )
 
     if not corrections:
         raise ValidationError(
-            "Data koreksi sinyal tidak boleh kosong."
+            "Data koreksi indikasi tidak boleh kosong."
         )
 
     if not notes.strip():
         raise ValidationError(
-            "Alasan koreksi sinyal wajib diisi."
+            "Alasan koreksi indikasi wajib diisi."
         )
 
     unknown_fields = (
@@ -448,12 +448,12 @@ def reject_signal(
         Signal.Status.UNDER_REVIEW,
     }:
         raise ValidationError(
-            "Sinyal pada status ini tidak dapat ditolak."
+            "Indikasi pada status ini tidak dapat ditolak."
         )
 
     if not notes.strip():
         raise ValidationError(
-            "Alasan penolakan sinyal wajib diisi."
+            "Alasan penolakan indikasi wajib diisi."
         )
 
     previous_status = signal.status
@@ -505,12 +505,12 @@ def escalate_signal(
 
     if not notes.strip():
         raise ValidationError(
-            "Alasan eskalasi sinyal wajib diisi."
+            "Alasan eskalasi indikasi wajib diisi."
         )
 
     if not signal.analyst_judgement.strip():
         raise ValidationError(
-            "Sinyal belum memiliki judgement analis."
+            "Indikasi belum memiliki judgement analis."
         )
 
     previous_status = signal.status
@@ -546,7 +546,7 @@ def escalate_signal(
 
     notify_users(
         notification_type=Notification.NotificationType.SIGNAL_ESCALATED,
-        title=f"Sinyal dieskalasi: {signal.title}",
+        title=f"Indikasi dieskalasi: {signal.title}",
         body=f"Alasan eskalasi: {notes.strip()[:200]}",
         link_url=(
             reverse("dashboard:signal-workspace")
@@ -577,7 +577,7 @@ def close_signal(
 
     if not notes.strip():
         raise ValidationError(
-            "Alasan penutupan sinyal wajib diisi."
+            "Alasan penutupan indikasi wajib diisi."
         )
 
     previous_status = signal.status

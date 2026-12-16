@@ -12,7 +12,7 @@
             <div class="page-pretitle">Analisis dan Produk Intelijen</div>
             <h2 class="page-title">Assessment Ancaman</h2>
             <div class="text-secondary mt-1">
-                Nilai prioritas dan keyakinan dari sinyal tervalidasi. Hasil sistem tetap memerlukan keputusan analis.
+                Nilai prioritas dan keyakinan dari indikasi tervalidasi. Hasil sistem tetap memerlukan keputusan analis.
             </div>
         </div>
         <div class="col-auto">
@@ -36,7 +36,7 @@
         <div class="card"><div class="card-body medintel-stat-card">
             <div class="medintel-stat-icon bg-blue-lt text-blue"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l11 0"></path><path d="M9 12l11 0"></path><path d="M9 18l11 0"></path><path d="M5 6l0 .01"></path><path d="M5 12l0 .01"></path><path d="M5 18l0 .01"></path></svg></div>
             <div class="medintel-stat-body">
-                <div class="text-secondary">Sinyal Siap Dinilai</div>
+                <div class="text-secondary">Indikasi Siap Dinilai</div>
                 <div class="h1 mb-0">{{ summary.assessable }}</div>
             </div>
         </div></div>
@@ -74,7 +74,7 @@
     <div class="col-lg-4">
         <div class="card">
             <div class="card-header">
-                <h3 class="card-title">Sinyal Tervalidasi</h3>
+                <h3 class="card-title">Indikasi Tervalidasi</h3>
             </div>
             <div class="list-group list-group-flush">
                 {% for signal in signals %}
@@ -99,9 +99,9 @@
                     </a>
                 {% empty %}
                     <div class="empty py-5">
-                        <p class="empty-title">Belum ada sinyal siap dinilai</p>
+                        <p class="empty-title">Belum ada indikasi siap dinilai</p>
                         <p class="empty-subtitle text-secondary">
-                            Sinyal muncul setelah berstatus Tervalidasi atau Dikoreksi.
+                            Indikasi muncul setelah berstatus Tervalidasi atau Dikoreksi.
                         </p>
                     </div>
                 {% endfor %}
@@ -132,7 +132,7 @@
                             <div class="fw-semibold">{{ selected_signal.primary_location }}</div>
                         </div>
                         <div class="col-md-4">
-                            <div class="text-secondary small">Status Sinyal</div>
+                            <div class="text-secondary small">Status Indikasi</div>
                             <div class="fw-semibold">{{ selected_signal.get_status_display }}</div>
                         </div>
                     </div>
@@ -428,7 +428,7 @@
             {% endif %}
         {% else %}
             <div class="card"><div class="card-body"><div class="empty py-5">
-                <p class="empty-title">Pilih sinyal tervalidasi</p>
+                <p class="empty-title">Pilih indikasi tervalidasi</p>
             </div></div></div>
         {% endif %}
     </div>

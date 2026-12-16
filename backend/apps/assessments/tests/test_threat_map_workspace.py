@@ -122,7 +122,7 @@ class ThreatMapWorkspaceTests(TestCase):
             event_start_date=date(2026, 8, 5),
             status=Signal.Status.VALIDATED,
             validated_by=self.analyst,
-            analyst_judgement="Sinyal relevan untuk pemantauan.",
+            analyst_judgement="Indikasi relevan untuk pemantauan.",
         )
 
     def _assessment(self, signal, *, version):

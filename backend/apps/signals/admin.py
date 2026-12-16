@@ -45,7 +45,7 @@ class SignalAdmin(admin.ModelAdmin):
 
     fieldsets = (
         (
-            "Identitas Sinyal",
+            "Identitas Indikasi",
             {
                 "fields": (
                     "id",
@@ -151,7 +151,7 @@ class SignalAdmin(admin.ModelAdmin):
     ]
 
     @admin.action(
-        description="Mulai review sinyal terpilih"
+        description="Mulai review indikasi terpilih"
     )
     def start_review_selected(
         self,
@@ -179,13 +179,13 @@ class SignalAdmin(admin.ModelAdmin):
         self.message_user(
             request,
             (
-                f"{success} sinyal masuk tahap review. "
-                f"{skipped} sinyal dilewati."
+                f"{success} indikasi masuk tahap review. "
+                f"{skipped} indikasi dilewati."
             ),
         )
 
     @admin.action(
-        description="Validasi sinyal terpilih"
+        description="Validasi indikasi terpilih"
     )
     def validate_selected(
         self,
@@ -203,7 +203,7 @@ class SignalAdmin(admin.ModelAdmin):
                     judgement=(
                         signal.analyst_judgement
                         or (
-                            "Sinyal sesuai dengan indikator "
+                            "Indikasi sesuai dengan indikator "
                             "dan bukti pendukung."
                         )
                     ),
@@ -226,13 +226,13 @@ class SignalAdmin(admin.ModelAdmin):
         self.message_user(
             request,
             (
-                f"{success} sinyal berhasil divalidasi. "
-                f"{skipped} sinyal dilewati."
+                f"{success} indikasi berhasil divalidasi. "
+                f"{skipped} indikasi dilewati."
             ),
         )
 
     @admin.action(
-        description="Tolak sinyal terpilih"
+        description="Tolak indikasi terpilih"
     )
     def reject_selected(
         self,
@@ -259,13 +259,13 @@ class SignalAdmin(admin.ModelAdmin):
         self.message_user(
             request,
             (
-                f"{success} sinyal berhasil ditolak. "
-                f"{skipped} sinyal dilewati."
+                f"{success} indikasi berhasil ditolak. "
+                f"{skipped} indikasi dilewati."
             ),
         )
 
     @admin.action(
-        description="Eskalasi sinyal terpilih"
+        description="Eskalasi indikasi terpilih"
     )
     def escalate_selected(
         self,
@@ -295,13 +295,13 @@ class SignalAdmin(admin.ModelAdmin):
         self.message_user(
             request,
             (
-                f"{success} sinyal berhasil dieskalasi. "
-                f"{skipped} sinyal dilewati."
+                f"{success} indikasi berhasil dieskalasi. "
+                f"{skipped} indikasi dilewati."
             ),
         )
 
     @admin.action(
-        description="Tutup sinyal terpilih"
+        description="Tutup indikasi terpilih"
     )
     def close_selected(
         self,
@@ -317,7 +317,7 @@ class SignalAdmin(admin.ModelAdmin):
                     signal=signal,
                     reviewer=request.user,
                     notes=(
-                        "Sinyal ditutup melalui "
+                        "Indikasi ditutup melalui "
                         "Django Admin."
                     ),
                 )
@@ -329,7 +329,7 @@ class SignalAdmin(admin.ModelAdmin):
         self.message_user(
             request,
             (
-                f"{success} sinyal berhasil ditutup. "
-                f"{skipped} sinyal dilewati."
+                f"{success} indikasi berhasil ditutup. "
+                f"{skipped} indikasi dilewati."
             ),
         )

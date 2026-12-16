@@ -100,7 +100,7 @@ class DiseasePriorityWorkspaceTests(TestCase):
     def _signal(self, *, code, disease, status):
         return Signal.objects.create(
             code=code,
-            title=f"Sinyal {disease.name}",
+            title=f"Indikasi {disease.name}",
             summary=f"Pemantauan {disease.name} di Tangerang.",
             primary_disease=disease,
             primary_location=self.location,

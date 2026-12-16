@@ -157,7 +157,7 @@ def build_disease_brief(disease, *, as_of=None) -> dict:
             f"Belum ada artikel tervalidasi tentang {name} dalam {WINDOW_DAYS} hari terakhir."
         )
 
-    # Harian 30 hari: artikel tervalidasi & sinyal baru (untuk grafik tren).
+    # Harian 30 hari: artikel tervalidasi & indikasi baru (untuk grafik tren).
     from apps.signals.models import Signal
 
     signal_days = defaultdict(int)

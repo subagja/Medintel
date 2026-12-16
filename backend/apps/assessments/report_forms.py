@@ -38,7 +38,7 @@ class IntelligenceReportCreateForm(forms.Form):
         label="Hal",
         max_length=300,
         required=False,
-        help_text="Kosongkan untuk judul otomatis dari sinyal terpilih.",
+        help_text="Kosongkan untuk judul otomatis dari indikasi terpilih.",
         widget=forms.TextInput(attrs={"class": "form-control"}),
     )
     nilai = forms.CharField(
@@ -60,7 +60,7 @@ class IntelligenceReportCreateForm(forms.Form):
         widget=forms.TextInput(attrs={"class": "form-control"}),
     )
     signals = forms.ModelMultipleChoiceField(
-        label="Sinyal yang dibahas",
+        label="Indikasi yang dibahas",
         queryset=Signal.objects.none(),
         widget=forms.CheckboxSelectMultiple(),
     )
@@ -72,7 +72,7 @@ class IntelligenceReportCreateForm(forms.Form):
     def clean_signals(self):
         signals = self.cleaned_data["signals"]
         if signals.count() > 10:
-            raise forms.ValidationError("Satu laporan maksimal memuat 10 sinyal.")
+            raise forms.ValidationError("Satu laporan maksimal memuat 10 indikasi.")
         return signals
 
 

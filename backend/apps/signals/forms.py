@@ -5,7 +5,7 @@ from .models import Signal
 
 class SignalFormationForm(forms.Form):
     title = forms.CharField(
-        label="Judul sinyal",
+        label="Judul indikasi",
         max_length=500,
         widget=forms.TextInput(
             attrs={
@@ -15,7 +15,7 @@ class SignalFormationForm(forms.Form):
         ),
     )
     summary = forms.CharField(
-        label="Ringkasan sinyal",
+        label="Ringkasan indikasi",
         widget=forms.Textarea(
             attrs={
                 "class": "form-control",
@@ -34,7 +34,7 @@ class SignalFormationForm(forms.Form):
                 "rows": 3,
                 "placeholder": (
                     "Jelaskan alasan artikel layak dibentuk menjadi "
-                    "kandidat sinyal."
+                    "kandidat indikasi."
                 ),
             }
         ),
@@ -94,8 +94,8 @@ class SignalReviewForm(forms.ModelForm):
             "information_gaps",
         ]
         labels = {
-            "title": "Judul sinyal",
-            "summary": "Ringkasan sinyal",
+            "title": "Judul indikasi",
+            "summary": "Ringkasan indikasi",
             "event_start_date": "Tanggal mulai kejadian",
             "event_end_date": "Tanggal akhir kejadian",
             "priority_level": "Prioritas",

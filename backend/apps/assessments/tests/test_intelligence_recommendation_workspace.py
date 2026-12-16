@@ -51,7 +51,7 @@ class IntelligenceRecommendationWorkspaceTests(TestCase):
             status=Signal.Status.VALIDATED,
             priority_level=Signal.PriorityLevel.MEDIUM,
             confidence_level=Signal.ConfidenceLevel.MEDIUM,
-            analyst_judgement="Sinyal relevan untuk pemantauan.",
+            analyst_judgement="Indikasi relevan untuk pemantauan.",
             recommended_action="Verifikasi kepada Dinas Kesehatan.",
         )
         self.assessment = self._assessment(
@@ -351,7 +351,7 @@ class IntelligenceRecommendationWorkspaceTests(TestCase):
         self.assertEqual(recommendation.completed_by, self.analyst)
         self.assertIsNotNone(recommendation.completed_at)
 
-        # Draf laporan intelijen disiapkan otomatis bila sinyal memenuhi syarat.
+        # Draf laporan intelijen disiapkan otomatis bila indikasi memenuhi syarat.
         from apps.assessments.models import IntelligenceReport
         from apps.assessments.services.intelligence_report import evaluate_report_signal
 

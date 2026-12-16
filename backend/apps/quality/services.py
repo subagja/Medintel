@@ -358,15 +358,15 @@ def build_quality_report(period_start: date, period_end: date):
             "code": "effectiveness",
             "title": "Efektivitas Intelijen",
             "metrics": [
-                _metric("signal_reviewed", "Sinyal diputuskan", reviewed_signals, "sinyal"),
+                _metric("signal_reviewed", "Indikasi diputuskan", reviewed_signals, "indikasi"),
                 _metric(
                     "signal_validity_rate",
-                    "Validitas kandidat sinyal",
+                    "Validitas kandidat indikasi",
                     _rate(accepted_signals, reviewed_signals),
                     "%",
                     numerator=accepted_signals,
                     denominator=reviewed_signals,
-                    note="Proporsi keputusan sinyal yang tervalidasi/dikoreksi dibanding seluruh keputusan terima/tolak.",
+                    note="Proporsi keputusan indikasi yang tervalidasi/dikoreksi dibanding seluruh keputusan terima/tolak.",
                 ),
                 _metric("assessments_completed", "Assessment selesai", completed_assessments.count(), "assessment"),
                 _metric("warnings_issued", "Peringatan diterbitkan", warnings.count(), "peringatan"),
@@ -420,7 +420,7 @@ def build_quality_report(period_start: date, period_end: date):
                 ),
                 _median_metric(
                     "signal_to_warning_hours",
-                    "Median sinyal → peringatan dini",
+                    "Median indikasi → peringatan dini",
                     signal_to_warning,
                 ),
                 _median_metric(
@@ -488,12 +488,12 @@ def build_bab4_narrative(report):
             f"epidemiologis resmi."
         ),
         (
-            f"Pada tahap analitis, validitas kandidat sinyal sebesar "
+            f"Pada tahap analitis, validitas kandidat indikasi sebesar "
             f"{display('signal_validity_rate')}. Sistem menyelesaikan "
             f"{display('assessments_completed')} assessment dan menerbitkan "
             f"{display('warnings_issued')} peringatan. Median waktu artikel terbit "
             f"hingga terkumpul adalah {display('publication_to_collection_hours')}, "
-            f"sedangkan median waktu sinyal hingga peringatan dini adalah "
+            f"sedangkan median waktu indikasi hingga peringatan dini adalah "
             f"{display('signal_to_warning_hours')}."
         ),
         (

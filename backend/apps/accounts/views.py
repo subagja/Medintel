@@ -82,16 +82,16 @@ ROLE_CAPABILITY_TABLE = [
     {
         "role": Roles.ANALYST,
         "label": "Analyst",
-        "summary": "Kerja harian: validasi artikel, bentuk sinyal, susun draft assessment/rekomendasi.",
+        "summary": "Kerja harian: validasi artikel, bentuk indikasi, susun draft assessment/rekomendasi.",
         "can": [
             "Validasi/tandai artikel (relevan/tidak relevan)",
-            "Bentuk kandidat sinyal dari artikel",
-            "Kendali korelasi sinyal (gabung/pisah/tambah-lepas artikel bukti)",
+            "Bentuk kandidat indikasi dari artikel",
+            "Kendali korelasi indikasi (gabung/pisah/tambah-lepas artikel bukti)",
             "Susun assessment ancaman & draft rekomendasi",
             "Jalankan crawler & proses ekstraksi entitas",
         ],
         "cannot": [
-            "Konfirmasi/tolak sinyal secara resmi",
+            "Konfirmasi/tolak indikasi secara resmi",
             "Terbitkan/tutup Peringatan Dini",
             "Tetapkan Rekomendasi jadi arahan resmi",
             "Validasi Indikator",
@@ -103,7 +103,7 @@ ROLE_CAPABILITY_TABLE = [
         "summary": "Pengesahan/approval -- langkah kedua setelah Analyst menyiapkan pekerjaan.",
         "can": [
             "Semua yang bisa dilakukan Analyst (kerja harian)",
-            "Konfirmasi/tolak sinyal secara resmi",
+            "Konfirmasi/tolak indikasi secara resmi",
             "Terbitkan/tutup Peringatan Dini",
             "Tetapkan Rekomendasi jadi arahan resmi",
             "Validasi Indikator",
@@ -118,7 +118,7 @@ ROLE_CAPABILITY_TABLE = [
         "label": "Viewer",
         "summary": "Hanya bisa melihat -- tidak ada aksi tulis/mutasi di halaman manapun.",
         "can": [
-            "Lihat semua halaman & data (dashboard, sinyal, assessment, laporan, dst)",
+            "Lihat semua halaman & data (dashboard, indikasi, assessment, laporan, dst)",
         ],
         "cannot": [
             "Semua aksi tulis/submit di seluruh sistem",

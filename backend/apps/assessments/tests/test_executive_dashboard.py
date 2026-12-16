@@ -79,7 +79,7 @@ class ExecutiveDashboardTests(TestCase):
     ):
         return Signal.objects.create(
             code=code,
-            title=f"Sinyal {code}",
+            title=f"Indikasi {code}",
             summary="Pelaporan kasus memerlukan verifikasi lebih lanjut.",
             primary_disease=self.disease,
             primary_location=self.location,

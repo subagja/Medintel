@@ -310,7 +310,7 @@ def _link_qualitative_requirements(*, signal, candidate) -> int:
                 "relevance_score": 0.8 if requirement.id in direct_ids else 0.65,
                 "relevance_reason": (
                     "Kesesuaian artikel, penyakit, atau lokasi pada "
-                    "pembentukan sinyal kualitatif."
+                    "pembentukan indikasi kualitatif."
                 ),
                 "is_primary": not signal.signal_requirements.exists(),
             },
@@ -403,7 +403,7 @@ def form_signal_from_article(
             signal=existing_link.signal,
             created=False,
             merged=True,
-            notes=["Artikel sudah terkait dengan sinyal aktif yang sama."],
+            notes=["Artikel sudah terkait dengan indikasi aktif yang sama."],
         )
 
     candidate = evaluate_article_signal_candidate(article)
@@ -479,7 +479,7 @@ def form_signal_from_article(
 
         if not signals:
             raise ValidationError(
-                "Sinyal belum dapat dibentuk. "
+                "Indikasi belum dapat dibentuk. "
                 + (
                     " ".join(dict.fromkeys(skipped_notes))
                     or "Tidak ada indikator siap pakai."
@@ -528,9 +528,9 @@ def form_signal_from_article(
 
         notify_users(
             notification_type=Notification.NotificationType.SIGNAL_CREATED,
-            title=f"Sinyal baru: {signal.title}",
+            title=f"Indikasi baru: {signal.title}",
             body=(
-                f"Sinyal terbentuk dari artikel \"{article.title}\". "
+                f"Indikasi terbentuk dari artikel \"{article.title}\". "
                 f"Dasar pembentukan: {notes.strip()[:200]}"
             ),
             link_url=(

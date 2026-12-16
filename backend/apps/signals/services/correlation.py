@@ -1,10 +1,10 @@
-"""Kendali analis atas korelasi sinyal otomatis.
+"""Kendali analis atas korelasi indikasi otomatis.
 
-Sistem otomatis membentuk/menggabungkan sinyal berdasarkan penyakit +
+Sistem otomatis membentuk/menggabungkan indikasi berdasarkan penyakit +
 lokasi yang sama dalam rentang waktu tertentu (lihat
 ``services/generation.py``). Modul ini menyediakan kendali MANUAL untuk
-analis mengoreksi hasil otomatis itu -- menggabungkan dua sinyal yang
-seharusnya satu kejadian, memisahkan sinyal yang keliru digabung,
+analis mengoreksi hasil otomatis itu -- menggabungkan dua indikasi yang
+seharusnya satu kejadian, memisahkan indikasi yang keliru digabung,
 menambah/melepas artikel bukti, dan menandai jenis dukungan artikel
 (penguat/bertentangan/dsb).
 """
@@ -28,12 +28,12 @@ def attach_article_to_signal(
     support_type: str = SignalArticle.SupportType.SUPPORTING,
     notes: str = "",
 ) -> SignalArticle:
-    """Tambahkan artikel sebagai bukti tambahan ke sinyal, manual."""
+    """Tambahkan artikel sebagai bukti tambahan ke indikasi, manual."""
     validate_active_user(actor, "Analis")
 
     if signal.status in {Signal.Status.REJECTED, Signal.Status.CLOSED}:
         raise ValidationError(
-            "Tidak bisa menambah artikel pada sinyal yang sudah "
+            "Tidak bisa menambah artikel pada indikasi yang sudah "
             "ditolak/ditutup."
         )
 
@@ -48,7 +48,7 @@ def attach_article_to_signal(
 
     if not created:
         raise ValidationError(
-            "Artikel ini sudah terhubung dengan sinyal ini."
+            "Artikel ini sudah terhubung dengan indikasi ini."
         )
 
     record_signal_history(
@@ -77,9 +77,9 @@ def detach_article_from_signal(
     actor,
     reason: str,
 ) -> None:
-    """Lepaskan artikel dari sinyal (bukan hapus artikelnya, cuma
-    keterkaitannya). Sinyal wajib tetap punya minimal satu artikel
-    bukti setelahnya -- kalau tidak, gunakan reject/close sinyal.
+    """Lepaskan artikel dari indikasi (bukan hapus artikelnya, cuma
+    keterkaitannya). Indikasi wajib tetap punya minimal satu artikel
+    bukti setelahnya -- kalau tidak, gunakan reject/close indikasi.
     """
     validate_active_user(actor, "Analis")
 
@@ -95,8 +95,8 @@ def detach_article_from_signal(
 
     if remaining == 0:
         raise ValidationError(
-            "Tidak bisa melepas artikel terakhir dari sinyal. "
-            "Gunakan tolak/tutup sinyal kalau sinyal ini memang "
+            "Tidak bisa melepas artikel terakhir dari indikasi. "
+            "Gunakan tolak/tutup indikasi kalau indikasi ini memang "
             "tidak valid."
         )
 
@@ -167,7 +167,7 @@ def merge_signals(
     actor,
     reason: str,
 ) -> Signal:
-    """Gabungkan dua sinyal yang analis yakini mewakili kejadian yang
+    """Gabungkan dua indikasi yang analis yakini mewakili kejadian yang
     sama (mis. beda sedikit lokasi/rentang tanggal sehingga tidak
     ke-gabung otomatis). Semua artikel bukti `secondary_signal`
     dipindah ke `primary_signal`, lalu `secondary_signal` ditutup
@@ -177,7 +177,7 @@ def merge_signals(
 
     if primary_signal.id == secondary_signal.id:
         raise ValidationError(
-            "Tidak bisa menggabungkan sinyal dengan dirinya sendiri."
+            "Tidak bisa menggabungkan indikasi dengan dirinya sendiri."
         )
 
     if not reason.strip():
@@ -191,7 +191,7 @@ def merge_signals(
         or secondary_signal.status in closed_statuses
     ):
         raise ValidationError(
-            "Sinyal yang sudah ditolak/ditutup tidak bisa "
+            "Indikasi yang sudah ditolak/ditutup tidak bisa "
             "digabungkan."
         )
 
@@ -205,7 +205,7 @@ def merge_signals(
     skipped = 0
     for link in secondary_signal.signal_articles.all():
         if link.article_id in existing_article_ids:
-            # Artikel sudah ada di sinyal utama -- hindari duplikat
+            # Artikel sudah ada di indikasi utama -- hindari duplikat
             # constraint, cukup buang keterkaitan lama.
             link.delete()
             skipped += 1
@@ -224,7 +224,7 @@ def merge_signals(
         to_status=Signal.Status.CLOSED,
         changed_by=actor,
         reason=(
-            f"Digabungkan ke sinyal {primary_signal.code}. {reason.strip()}"
+            f"Digabungkan ke indikasi {primary_signal.code}. {reason.strip()}"
         ),
         metadata={
             "action": "merged_into",
@@ -240,7 +240,7 @@ def merge_signals(
         to_status=primary_signal.status,
         changed_by=actor,
         reason=(
-            f"Menerima gabungan dari sinyal {secondary_code}. "
+            f"Menerima gabungan dari indikasi {secondary_code}. "
             f"{reason.strip()}"
         ),
         metadata={
@@ -265,7 +265,7 @@ def split_signal(
     reason: str,
 ) -> Signal:
     """Pisahkan sebagian artikel bukti dari `source_signal` menjadi
-    sinyal baru -- untuk kasus sistem keliru menggabungkan dua
+    indikasi baru -- untuk kasus sistem keliru menggabungkan dua
     kejadian berbeda yang penyakit+lokasi+waktunya kebetulan mirip.
     """
     validate_active_user(actor, "Analis")
@@ -276,7 +276,7 @@ def split_signal(
         )
     if not new_title.strip() or not new_summary.strip():
         raise ValidationError(
-            "Judul dan ringkasan sinyal baru wajib diisi."
+            "Judul dan ringkasan indikasi baru wajib diisi."
         )
 
     links_to_move = list(
@@ -296,9 +296,9 @@ def split_signal(
 
     if remaining_count == 0:
         raise ValidationError(
-            "Tidak bisa memisahkan semua artikel -- sinyal asal "
+            "Tidak bisa memisahkan semua artikel -- indikasi asal "
             "wajib menyisakan minimal satu artikel bukti. Kalau "
-            "seluruh isi sinyal ini keliru, gunakan tolak sinyal."
+            "seluruh isi indikasi ini keliru, gunakan tolak indikasi."
         )
 
     from .generation import generate_signal_code  # hindari circular import
@@ -327,7 +327,7 @@ def split_signal(
         to_status=source_signal.status,
         changed_by=actor,
         reason=(
-            f"Sebagian artikel dipisahkan menjadi sinyal baru "
+            f"Sebagian artikel dipisahkan menjadi indikasi baru "
             f"{new_signal.code}. {reason.strip()}"
         ),
         metadata={
@@ -343,7 +343,7 @@ def split_signal(
         to_status=Signal.Status.NEEDS_REVIEW,
         changed_by=actor,
         reason=(
-            f"Dibentuk dari pemisahan sinyal {source_signal.code}. "
+            f"Dibentuk dari pemisahan indikasi {source_signal.code}. "
             f"{reason.strip()}"
         ),
         metadata={

@@ -126,7 +126,7 @@ class Signal(models.Model):
         default=EvidenceMode.QUANTITATIVE,
         db_index=True,
         help_text=(
-            "Jalur bukti awal pembentukan sinyal. Sinyal kualitatif "
+            "Jalur bukti awal pembentukan indikasi. Indikasi kualitatif "
             "tetap memerlukan konfirmasi analis."
         ),
     )
@@ -137,7 +137,7 @@ class Signal(models.Model):
         default=EventClassification.UNDETERMINED,
         db_index=True,
         help_text=(
-            "Klasifikasi kejadian pada lokasi dan periode sinyal; "
+            "Klasifikasi kejadian pada lokasi dan periode indikasi; "
             "bukan atribut permanen penyakit."
         ),
     )
@@ -154,7 +154,7 @@ class Signal(models.Model):
             MinValueValidator(0.0),
             MaxValueValidator(1.0),
         ],
-        help_text="Skor teknis awal pembentukan sinyal.",
+        help_text="Skor teknis awal pembentukan indikasi.",
     )
 
     created_by_system = models.BooleanField(
@@ -196,12 +196,12 @@ class Signal(models.Model):
 
     analyst_judgement = models.TextField(
         blank=True,
-        help_text="Penilaian atau judgement awal analis terhadap sinyal.",
+        help_text="Penilaian atau judgement awal analis terhadap indikasi.",
     )
 
     implication = models.TextField(
         blank=True,
-        help_text="Implikasi yang mungkin timbul dari sinyal.",
+        help_text="Implikasi yang mungkin timbul dari indikasi.",
     )
 
     recommended_action = models.TextField(

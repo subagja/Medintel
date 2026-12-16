@@ -4,7 +4,7 @@ Dipanggil di dalam salinan yang aktif (``multi.use_copy``) atau, di laptop,
 pada database UAT dari DATABASE_URL. Isi:
 
 * Tindakan     : satu baris per tindakan (riwayat validasi artikel, status
-                 sinyal, peringatan dini, rekomendasi/tindak lanjut, laporan,
+                 indikasi, peringatan dini, rekomendasi/tindak lanjut, laporan,
                  tinjauan) plus keadaan terakhir assessment dan penilaian.
                  Kolom "Asal" = "peserta" bila waktunya setelah reset selesai.
 * Kunjungan    : halaman yang dibuka, klik tautan, bagian/tab, filter dan
@@ -87,7 +87,7 @@ def _changes(before, after):
 
 
 class _Cases:
-    """Petakan artikel/sinyal ke kode kasus K-xx dan kunci data beku."""
+    """Petakan artikel/indikasi ke kode kasus K-xx dan kunci data beku."""
 
     def __init__(self):
         from apps.articles.models import Article
@@ -123,7 +123,7 @@ class _Cases:
         return ", ".join(sorted(self.signal_case.get(signal_id, ())))
 
     def resolve_refs(self, refs, href=""):
-        """UUID/kode sinyal/URL artikel pada log kunjungan -> (kasus, objek)."""
+        """UUID/kode indikasi/URL artikel pada log kunjungan -> (kasus, objek)."""
         import uuid
 
         cases, objects = [], []
@@ -217,7 +217,7 @@ def action_rows(reset_at=None) -> list[list]:
             _display(h, "previous_status"), _display(h, "new_status"), h.change_notes, "; ".join(detail))
 
     for h in SignalHistory.objects.select_related("signal", "changed_by"):
-        add(h.changed_at, h.changed_by, cases.of_signal(h.signal_id), "Status sinyal",
+        add(h.changed_at, h.changed_by, cases.of_signal(h.signal_id), "Status indikasi",
             _signal_label(h.signal), "Ubah status", _display(h, "from_status"),
             _display(h, "to_status"), h.reason, _plain(h.metadata) if h.metadata else "")
 
@@ -417,7 +417,7 @@ def final_state_rows() -> list[list]:
 
 
 FINAL_COLUMNS = [
-    "Kasus", "Skenario", "Artikel", "Validasi artikel", "Sinyal", "Status sinyal", "Prioritas",
+    "Kasus", "Skenario", "Artikel", "Validasi artikel", "Indikasi", "Status indikasi", "Prioritas",
     "Keyakinan", "Ancaman (skor, tingkat)", "Saran tindak lanjut", "Keputusan tindak lanjut",
     "Peringatan dini terakhir", "Rekomendasi terakhir",
 ]
@@ -472,7 +472,7 @@ def build_sheets(copy: str = "", reset_at=None) -> list[Sheet]:
     ]
     for model, name in (
         (ArticleValidationHistory, "Mentah-ValidasiArtikel"),
-        (SignalHistory, "Mentah-StatusSinyal"),
+        (SignalHistory, "Mentah-StatusIndikasi"),
         (SignalAssessment, "Mentah-Assessment"),
         (EarlyWarningHistory, "Mentah-PeringatanDini"),
         (IntelligenceRecommendationHistory, "Mentah-Rekomendasi"),

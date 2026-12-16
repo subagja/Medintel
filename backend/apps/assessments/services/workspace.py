@@ -70,7 +70,7 @@ def sync_signal_evaluations_from_information_balance(
     evaluator,
 ) -> EvaluationSyncResult:
     """
-    Membawa Neraca Informasi yang sudah dikonfirmasi ke assessment sinyal.
+    Membawa Neraca Informasi yang sudah dikonfirmasi ke assessment indikasi.
 
     Nilai Admiralty diterjemahkan menjadi baseline numerik yang transparan.
     Ini mencegah analis mengulang penilaian sumber dan informasi yang sama.
@@ -83,7 +83,7 @@ def sync_signal_evaluations_from_information_balance(
     )
 
     if not relations:
-        raise ValidationError("Sinyal tidak memiliki artikel pendukung.")
+        raise ValidationError("Indikasi tidak memiliki artikel pendukung.")
 
     admiralty_codes = []
     source_ids = set()
@@ -129,7 +129,7 @@ def sync_signal_evaluations_from_information_balance(
             timeliness_score=credibility_score,
             supports_signal=not contradicts,
             contradiction_notes=(
-                "Artikel ditandai sebagai sumber bertentangan pada sinyal."
+                "Artikel ditandai sebagai sumber bertentangan pada indikasi."
                 if contradicts
                 else ""
             ),

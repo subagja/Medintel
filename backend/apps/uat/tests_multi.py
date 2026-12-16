@@ -481,8 +481,8 @@ with multi.use_copy("P1"):
 with multi.use_copy("P2"):
     r["p2_k03"] = signal_of("K-03").status
 
-# Log kunjungan: buka halaman sinyal K-03 dengan pencarian, klik sumber K-02,
-# buka bagian Riwayat Sinyal.
+# Log kunjungan: buka halaman indikasi K-03 dengan pencarian, klik sumber K-02,
+# buka bagian Riwayat Indikasi.
 from apps.uat.scenarios import article, case
 with multi.use_copy("P1"):
     k02_url = article(case("K-02").fixture).original_url
@@ -491,7 +491,7 @@ beacon = {"csrfmiddlewaretoken": jar[("csrftoken", "/p1/")], "halaman": f"/p1{ur
 r["beacon_source"] = call("POST", "/p1/uat/kejadian/", {**beacon, "jenis": "klik_tautan_luar",
                                                         "label": "Buka artikel sumber", "href": k02_url})["status"]
 r["beacon_history"] = call("POST", "/p1/uat/kejadian/", {**beacon, "jenis": "buka_bagian",
-                                                         "label": "Riwayat Sinyal"})["status"]
+                                                         "label": "Riwayat Indikasi"})["status"]
 
 from apps.uat.copies import export_bytes
 import openpyxl
@@ -544,7 +544,7 @@ class MultiCopyEndToEndTests(SimpleTestCase):
             self.assertIn(result["validate_status"], (200, 302))
             self.assertEqual((result["p1_k03"], result["p2_k03"]), ("validated", "needs_review"))
             self.assertEqual(result["P2_participant_rows"], [])
-            signal_rows = [r for r in result["P1_participant_rows"] if r[3] == "Status sinyal"]
+            signal_rows = [r for r in result["P1_participant_rows"] if r[3] == "Status indikasi"]
             self.assertTrue(signal_rows, result["P1_participant_rows"])
             self.assertEqual(signal_rows[0][:3], ["peserta", "peserta_p1", "K-03"])
             self.assertIn("Alasan peserta P1", signal_rows[0][5])
@@ -554,7 +554,7 @@ class MultiCopyEndToEndTests(SimpleTestCase):
             visits = result["P1_visits"]
             self.assertTrue(all(v[0] == "peserta_p1" for v in visits), visits)
             page = next(v for v in visits if v[1] == "Buka halaman" and v[4] == "K-03")
-            self.assertEqual(page[2:4], ["Sinyal", "dashboard:signal-workspace"])
+            self.assertEqual(page[2:4], ["Indikasi", "dashboard:signal-workspace"])
             self.assertIn("q=DBD Pekanbaru", page[6])
             self.assertIn("catatan=(teks)", page[6])
             self.assertNotIn("rahasia", json.dumps(visits))

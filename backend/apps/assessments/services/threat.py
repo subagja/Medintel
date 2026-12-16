@@ -291,7 +291,7 @@ def threat_score_to_priority_score(score: float) -> float:
 
 
 # --------------------------------------------------------------------------
-# Saran nilai komponen dari data sinyal (analis tetap dapat mengubahnya)
+# Saran nilai komponen dari data indikasi (analis tetap dapat mengubahnya)
 # --------------------------------------------------------------------------
 def _disease_character(disease, category) -> tuple[int, str]:
     if disease is None:

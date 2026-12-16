@@ -72,7 +72,7 @@
                                     <h3 class="mb-1">{{ section.disease.name }}</h3>
                                     <div class="text-secondary small">{{ section.signal.primary_location.name }} · Assessment v{{ section.assessment_version|default:"-" }} · Peringatan v{{ section.warning_version|default:"-" }} · Rekomendasi v{{ section.recommendation_version|default:"-" }}</div>
                                 </div>
-                                <a href="{% url 'dashboard:signal-workspace' %}?signal={{ section.signal.id }}" class="btn btn-sm btn-outline-secondary">Buka Sinyal</a>
+                                <a href="{% url 'dashboard:signal-workspace' %}?signal={{ section.signal.id }}" class="btn btn-sm btn-outline-secondary">Buka Indikasi</a>
                             </div>
 
                             <div class="mb-3"><label class="form-label fw-bold">I. INDIKASI — {{ section.letter }}</label>{{ section_form.indikasi_text }}{{ section_form.indikasi_text.errors }}</div>

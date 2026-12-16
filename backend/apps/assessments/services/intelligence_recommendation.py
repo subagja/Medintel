@@ -99,7 +99,7 @@ def evaluate_intelligence_recommendation_eligibility(
         Signal.Status.ESCALATED,
     }:
         blockers.append(
-            "Sinyal harus tervalidasi, dikoreksi, atau dieskalasi."
+            "Indikasi harus tervalidasi, dikoreksi, atau dieskalasi."
         )
 
     if assessment.status != SignalAssessment.Status.COMPLETED:

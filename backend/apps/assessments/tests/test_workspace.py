@@ -106,7 +106,7 @@ class ThreatAssessmentWorkspaceTests(TestCase):
             primary_location=self.location,
             status=Signal.Status.VALIDATED,
             validated_by=self.analyst,
-            analyst_judgement="Sinyal relevan untuk pemantauan.",
+            analyst_judgement="Indikasi relevan untuk pemantauan.",
         )
         SignalArticle.objects.create(
             signal=self.signal,
@@ -133,7 +133,7 @@ class ThreatAssessmentWorkspaceTests(TestCase):
             "information_completeness_score": "0.6",
             "evidence_consistency_score": "0.8",
             "analytical_judgement": (
-                "Sinyal memerlukan pemantauan dan verifikasi lanjutan."
+                "Indikasi memerlukan pemantauan dan verifikasi lanjutan."
             ),
             "implications": (
                 "Berpotensi menambah beban layanan kesehatan."

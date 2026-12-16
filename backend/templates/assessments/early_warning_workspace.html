@@ -230,19 +230,19 @@
 
                 {% if selected_warning.status == 'closed' and selected_warning.signal.status != 'closed' %}
                     <div class="card mb-3 border-warning">
-                        <div class="card-header"><h3 class="card-title">Sinyal masih aktif</h3></div>
+                        <div class="card-header"><h3 class="card-title">Indikasi masih aktif</h3></div>
                         <form method="post">
                             {% csrf_token %}
                             <input type="hidden" name="action" value="close_signal">
                             <input type="hidden" name="assessment_id" value="{{ selected_assessment.id }}">
                             <input type="hidden" name="warning_id" value="{{ selected_warning.id }}">
                             <div class="card-body">
-                                <p class="mb-2">Peringatan sudah ditutup, tetapi sinyal {{ selected_warning.signal.code }} beserta assessment-nya masih dihitung aktif.</p>
-                                <textarea name="closure_notes" class="form-control" rows="2" required placeholder="Alasan penutupan sinyal (mis. data uji coba, kejadian selesai)."></textarea>
+                                <p class="mb-2">Peringatan sudah ditutup, tetapi indikasi {{ selected_warning.signal.code }} beserta assessment-nya masih dihitung aktif.</p>
+                                <textarea name="closure_notes" class="form-control" rows="2" required placeholder="Alasan penutupan indikasi (mis. data uji coba, kejadian selesai)."></textarea>
                             </div>
                             <div class="card-footer text-end">
                                 {% if request.user|has_role:"approvers" %}
-                                    <button type="submit" class="btn btn-outline-danger">Tutup Sinyal &amp; Assessment</button>
+                                    <button type="submit" class="btn btn-outline-danger">Tutup Indikasi &amp; Assessment</button>
                                 {% else %}
                                     <span class="text-secondary small">Penutupan memerlukan peran Reviewer atau Admin.</span>
                                 {% endif %}

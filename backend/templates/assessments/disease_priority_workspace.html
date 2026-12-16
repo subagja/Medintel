@@ -177,7 +177,7 @@
                 <div class="page-pretitle">Intelijen dan Peringatan</div>
                 <h2 class="page-title">Penyakit Prioritas</h2>
                 <div class="text-secondary mt-1">
-                    Pantau penyakit dalam Disease Master berdasarkan sinyal tervalidasi, assessment terkonfirmasi, dan peringatan dini aktif.
+                    Pantau penyakit dalam Disease Master berdasarkan indikasi tervalidasi, assessment terkonfirmasi, dan peringatan dini aktif.
                 </div>
             </div>
             <div class="col-auto ms-auto d-print-none">
@@ -204,9 +204,9 @@
             <div class="card"><div class="card-body detail-kpi medintel-stat-card">
                 <div class="medintel-stat-icon bg-primary-lt text-primary"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3 8l4 -16l3 8h4"></path></svg></div>
                 <div class="medintel-stat-body">
-                    <div class="text-secondary">Penyakit dengan Sinyal Aktif</div>
+                    <div class="text-secondary">Penyakit dengan Indikasi Aktif</div>
                     <div class="h1 mb-0 text-primary">{{ summary.active_diseases }}</div>
-                    <div class="small text-secondary">Sinyal tervalidasi/dieskalasi</div>
+                    <div class="small text-secondary">Indikasi tervalidasi/dieskalasi</div>
                 </div>
             </div></div>
         </div>
@@ -226,7 +226,7 @@
                 <div class="medintel-stat-body">
                     <div class="text-secondary">Menunggu Assessment</div>
                     <div class="h1 mb-0 {% if summary.needs_assessment %}text-danger{% endif %}">{{ summary.needs_assessment }}</div>
-                    <div class="small text-secondary">Sinyal aktif belum dikonfirmasi</div>
+                    <div class="small text-secondary">Indikasi aktif belum dikonfirmasi</div>
                 </div>
             </div></div>
         </div>
@@ -277,7 +277,7 @@
             <div>
                 <h3 class="card-title">Daftar Penyakit yang Dipantau</h3>
                 <div class="text-secondary small">
-                    Tren membandingkan sinyal tervalidasi baru 7 hari terakhir dengan 7 hari sebelumnya.
+                    Tren membandingkan indikasi tervalidasi baru 7 hari terakhir dengan 7 hari sebelumnya.
                 </div>
             </div>
             <div class="card-actions">
@@ -291,7 +291,7 @@
                         <th>Penyakit</th>
                         <th>Perhatian Operasional</th>
                         <th>Tren 7 Hari</th>
-                        <th class="text-center">Sinyal Aktif</th>
+                        <th class="text-center">Indikasi Aktif</th>
                         <th class="text-center">Peringatan</th>
                         <th>Lokasi Terakhir</th>
                         <th></th>
@@ -376,9 +376,9 @@
                                 <div class="dz-badges">
                                     <span class="badge bg-red-lt">{{ disease_context.kategori|default:selected_item.category_label }}</span>
                                     {% if selected_item.active_signal_count %}
-                                        <span class="badge bg-yellow-lt">&#9888; {{ selected_item.active_signal_count }} Sinyal Aktif</span>
+                                        <span class="badge bg-yellow-lt">&#9888; {{ selected_item.active_signal_count }} Indikasi Aktif</span>
                                     {% else %}
-                                        <span class="badge bg-secondary-lt">Belum ada sinyal aktif</span>
+                                        <span class="badge bg-secondary-lt">Belum ada indikasi aktif</span>
                                     {% endif %}
                                     {% if disease_context.puncak %}<span class="badge bg-secondary-lt">Puncak: {{ disease_context.puncak }}</span>{% endif %}
                                 </div>
@@ -398,7 +398,7 @@
                         <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#dz-ref" type="button" role="tab">Ringkasan &amp; Referensi Penyakit</button></li>
                         <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#dz-osint" type="button" role="tab">Parameter OSINT &amp; EWS</button></li>
                     </ul>
-                    <a class="btn btn-primary" href="{% url 'dashboard:signal-workspace' %}?mode=signals">+ Eskalasi Sinyal</a>
+                    <a class="btn btn-primary" href="{% url 'dashboard:signal-workspace' %}?mode=signals">+ Eskalasi Indikasi</a>
                 </div>
 
                 <div class="tab-content">
@@ -469,7 +469,7 @@
                         <div class="row row-cards mb-3">
                             <div class="col-lg-6">
                                 <div class="card h-100"><div class="card-body">
-                                    <h3 class="dz-section-title mb-0">Tren Sinyal &amp; Artikel OSINT (30 Hari{% if disease_brief.anchored %} s.d. {{ disease_brief.period_end|date:"d M Y" }}{% else %} Terakhir{% endif %})</h3>
+                                    <h3 class="dz-section-title mb-0">Tren Indikasi &amp; Artikel OSINT (30 Hari{% if disease_brief.anchored %} s.d. {{ disease_brief.period_end|date:"d M Y" }}{% else %} Terakhir{% endif %})</h3>
                                     <canvas id="disease-daily-chart" height="130" class="mt-2"></canvas>
                                     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-1"><span class="small text-secondary">{% if disease_brief.change_pct is not None %}{% if disease_brief.change_pct >= 0 %}+{% endif %}{{ disease_brief.change_pct }}% dibanding 30 hari sebelumnya{% else %}Belum ada data 30 hari sebelumnya{% endif %}</span><span class="text-secondary">Total data: <strong class="text-body" style="font-size:1.15rem">{{ disease_brief.total_30 }}</strong></span></div>
                                 </div></div>
@@ -498,7 +498,7 @@
                             <div class="row g-3 mb-3">
                                 <div class="col-md-4"><div class="text-secondary small">Level perhatian</div><div class="fw-semibold"><span class="badge {{ selected_item.attention.badge }}">{{ selected_item.attention.label }}</span></div></div>
                                 <div class="col-md-4"><div class="text-secondary small">Dasar level saat ini</div><div class="fw-semibold">{{ selected_item.attention.basis }}</div></div>
-                                <div class="col-md-4"><div class="text-secondary small">Sinyal 7 hari</div><div class="fw-semibold">{{ selected_item.current_signal_count }} baru · {{ selected_item.previous_signal_count }} minggu sebelumnya</div></div>
+                                <div class="col-md-4"><div class="text-secondary small">Indikasi 7 hari</div><div class="fw-semibold">{{ selected_item.current_signal_count }} baru · {{ selected_item.previous_signal_count }} minggu sebelumnya</div></div>
                             </div>
                             {% if disease_brief %}
                                 <p>{{ disease_brief.narrative }}</p>
@@ -532,7 +532,7 @@
                 <div class="card">
                     <div class="card-header">
                         <div>
-                            <h3 class="card-title">Sinyal Aktif</h3>
+                            <h3 class="card-title">Indikasi Aktif</h3>
                             <div class="text-secondary small">Urutan mengikuti level tertinggi dan pembaruan terakhir.</div>
                         </div>
                     </div>
@@ -552,7 +552,7 @@
                                         </div>
                                     </div>
                                     <div class="d-flex gap-1 align-items-start flex-wrap justify-content-end">
-                                        <a class="btn btn-sm btn-ghost-primary" href="{{ signal.signal_url }}">Sinyal</a>
+                                        <a class="btn btn-sm btn-ghost-primary" href="{{ signal.signal_url }}">Indikasi</a>
                                         <a class="btn btn-sm btn-ghost-secondary" href="{{ signal.assessment_url }}">Assessment</a>
                                         {% if signal.warning_url %}
                                             <a class="btn btn-sm btn-warning" href="{{ signal.warning_url }}">Peringatan</a>
@@ -565,8 +565,8 @@
                             </div>
                         {% empty %}
                             <div class="empty py-5">
-                                <p class="empty-title">Belum ada sinyal aktif</p>
-                                <p class="empty-subtitle text-secondary">Penyakit tetap dipantau melalui Disease Master dan baru naik dalam urutan setelah ada sinyal tervalidasi.</p>
+                                <p class="empty-title">Belum ada indikasi aktif</p>
+                                <p class="empty-subtitle text-secondary">Penyakit tetap dipantau melalui Disease Master dan baru naik dalam urutan setelah ada indikasi tervalidasi.</p>
                             </div>
                         {% endfor %}
                     </div>
@@ -712,7 +712,7 @@
                 labels: data.daily_labels,
                 datasets: [
                     { label: "Artikel tervalidasi", data: data.daily_articles, borderColor: "#206bc4", borderWidth: 2.5, backgroundColor: "rgba(32,107,196,0.12)", fill: true, cubicInterpolationMode: "monotone", pointRadius: 0 },
-                    { label: "Sinyal baru", data: data.daily_signals, borderColor: "#f76707", backgroundColor: "transparent", cubicInterpolationMode: "monotone", pointRadius: 2 }
+                    { label: "Indikasi baru", data: data.daily_signals, borderColor: "#f76707", backgroundColor: "transparent", cubicInterpolationMode: "monotone", pointRadius: 2 }
                 ]
             },
             options: {
@@ -823,7 +823,7 @@
                 labels: trendData.labels,
                 datasets: [
                     {
-                        label: "Sinyal Baru",
+                        label: "Indikasi Baru",
                         data: trendData.values,
                         borderColor: "#d63939",
                         backgroundColor: "rgba(214,57,57,0.1)",

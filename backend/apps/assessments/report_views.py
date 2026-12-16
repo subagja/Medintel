@@ -126,7 +126,7 @@ def report_document_create(request: HttpRequest) -> HttpResponse:
         else:
             messages.success(
                 request,
-                f"Draf {report.code} berhasil dibentuk dari sinyal tervalidasi.",
+                f"Draf {report.code} berhasil dibentuk dari indikasi tervalidasi.",
             )
             return redirect("dashboard:report-document-edit", report_id=report.pk)
 

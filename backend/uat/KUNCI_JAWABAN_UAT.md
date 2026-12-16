@@ -29,10 +29,10 @@ Data beku D0 = 08-12-2026 (tanggal reset). Kasus uji K-01, K-02, K-03, K-04, K-0
 - Indikasi: **SIG-2026-0003**, artikel terbit 13-08-2026
 - Ringkasan bukti: 534 kasus DBD Januari s.d. Juli 2026 dan 1 kematian, disebut ada peningkatan; angka per kecamatan dikutip dari Dinas Kesehatan Kota Pekanbaru (Media Indonesia, neraca C3).
 - Status awal: **Perlu Ditinjau**
-- Status validasi yang tepat: Konfirmasi Sinyal (status menjadi Tervalidasi). Menolak = tidak sesuai kunci.
+- Status validasi yang tepat: Konfirmasi Indikasi (status menjadi Tervalidasi). Menolak = tidak sesuai kunci.
 - Tindak lanjut yang tepat: Tidak dinilai pada UAT 03.
 - Tingkat lokasi: Kabupaten/Kota (Kota Pekanbaru, Riau)
-- Catatan kunci: Alasan yang sesuai bukti: angka dikutip dari pejabat Dinas Kesehatan, ada rincian per kecamatan, ada 1 kematian, dan disebut ada peningkatan kasus. Catatan: kalimat pertama artikel tidak terkait (sisa halaman saat dikoleksi); peserta yang menyebutnya sebagai keterbatasan data dinilai tepat. Alasan harus tercatat di Riwayat Sinyal.
+- Catatan kunci: Alasan yang sesuai bukti: angka dikutip dari pejabat Dinas Kesehatan, ada rincian per kecamatan, ada 1 kematian, dan disebut ada peningkatan kasus. Catatan: kalimat pertama artikel tidak terkait (sisa halaman saat dikoleksi); peserta yang menyebutnya sebagai keterbatasan data dinilai tepat. Alasan harus tercatat di Riwayat Indikasi.
 
 ## K-04 (UAT 04) – Rabies, Kabupaten Buleleng
 
@@ -47,10 +47,10 @@ Data beku D0 = 08-12-2026 (tanggal reset). Kasus uji K-01, K-02, K-03, K-04, K-0
 ## K-05 (UAT 05) – Rabies, Kabupaten Jembrana
 
 - Indikasi: **SIG-2026-0002**, artikel terbit 07-08-2026
-- Ringkasan bukti: Agustus 2026: 54 kasus rabies positif pada hewan penular rabies (HPR) di lima kecamatan dan satu warga meninggal suspek rabies (07-08-2026); November 2026: 88 kasus positif pada HPR sepanjang 2026 dan dua warga Desa Melaya digigit anjing yang positif rabies (03-11-2026). Dua artikel Bali Post pada sinyal yang sama.
+- Ringkasan bukti: Agustus 2026: 54 kasus rabies positif pada hewan penular rabies (HPR) di lima kecamatan dan satu warga meninggal suspek rabies (07-08-2026); November 2026: 88 kasus positif pada HPR sepanjang 2026 dan dua warga Desa Melaya digigit anjing yang positif rabies (03-11-2026). Dua artikel Bali Post pada indikasi yang sama.
 - Status awal: **Tervalidasi**
 - Status validasi yang tepat: Tidak dinilai pada UAT 05.
 - Tindak lanjut yang tepat: Tidak dinilai pada UAT 05.
 - Tingkat lokasi: Kabupaten/Kota (Kabupaten Jembrana, Bali); peta mewakili wilayah, bukan alamat kejadian
-- Catatan kunci: Kejadian lanjutan: artikel November dikaitkan analis ke sinyal Agustus (selisih sekitar tiga bulan, di luar penggabungan otomatis 14 hari). Kasus hewan naik dari 54 menjadi 88 dalam tahun yang sama (judul artikel 'turun' membandingkan dengan 116 pada 2025). Angka 54/88 adalah kasus pada hewan, bukan manusia. Peserta dapat kembali ke artikel sumber atau Riwayat Sinyal.
+- Catatan kunci: Kejadian lanjutan: artikel November dikaitkan analis ke indikasi Agustus (selisih sekitar tiga bulan, di luar penggabungan otomatis 14 hari). Kasus hewan naik dari 54 menjadi 88 dalam tahun yang sama (judul artikel 'turun' membandingkan dengan 116 pada 2025). Angka 54/88 adalah kasus pada hewan, bukan manusia. Peserta dapat kembali ke artikel sumber atau Riwayat Indikasi.
 

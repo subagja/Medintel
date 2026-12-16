@@ -187,7 +187,7 @@ class SignalLifecycleTests(TestCase):
             signal=self.signal,
             reviewer=self.analyst,
             judgement=(
-                "Sinyal menunjukkan peningkatan kejadian "
+                "Indikasi menunjukkan peningkatan kejadian "
                 "yang perlu dipantau."
             ),
             implication=(
@@ -199,7 +199,7 @@ class SignalLifecycleTests(TestCase):
             information_gaps=(
                 "Belum tersedia data resmi jumlah kasus."
             ),
-            notes="Sinyal sesuai bukti pendukung.",
+            notes="Indikasi sesuai bukti pendukung.",
         )
 
         self.signal.refresh_from_db()
@@ -235,7 +235,7 @@ class SignalLifecycleTests(TestCase):
         validate_signal(
             signal=self.signal,
             reviewer=self.analyst,
-            judgement="Sinyal relevan.",
+            judgement="Indikasi relevan.",
             notes="Valid.",
         )
 
@@ -267,7 +267,7 @@ class SignalLifecycleTests(TestCase):
         validate_signal(
             signal=self.signal,
             reviewer=self.analyst,
-            judgement="Sinyal relevan.",
+            judgement="Indikasi relevan.",
         )
 
         escalate_signal(
@@ -279,7 +279,7 @@ class SignalLifecycleTests(TestCase):
         close_signal(
             signal=self.signal,
             reviewer=self.analyst,
-            notes="Sinyal selesai ditindaklanjuti.",
+            notes="Indikasi selesai ditindaklanjuti.",
         )
 
         self.signal.refresh_from_db()

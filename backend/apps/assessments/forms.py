@@ -814,7 +814,7 @@ class SignalThreatAssessmentForm(forms.Form):
                 "class": "form-control",
                 "rows": 4,
                 "placeholder": (
-                    "Nilai arti sinyal, kecenderungan, dan alasan tingkat "
+                    "Nilai arti indikasi, kecenderungan, dan alasan tingkat "
                     "perhatian yang dipilih."
                 ),
             }
@@ -975,7 +975,7 @@ class EarlyWarningCloseForm(forms.Form):
         ),
     )
     close_signal = forms.BooleanField(
-        label="Tutup juga sinyal dan assessment terkait",
+        label="Tutup juga indikasi dan assessment terkait",
         help_text=(
             "Pilih bila kejadian sudah selesai atau peringatan ini hanya uji "
             "coba. Assessment tidak lagi dihitung aktif dan level ancaman "

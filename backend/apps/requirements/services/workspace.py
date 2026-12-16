@@ -343,7 +343,7 @@ def answer_eligibility(requirement) -> RequirementAnswerEligibility:
         status__in=ACTIVE_SIGNAL_STATUSES,
     ).distinct()
     if not active_signals.exists():
-        blockers.append("Belum ada sinyal tervalidasi yang menjawab kebutuhan.")
+        blockers.append("Belum ada indikasi tervalidasi yang menjawab kebutuhan.")
     if not SignalAssessment.objects.filter(
         signal__in=active_signals,
         is_current=True,
@@ -654,22 +654,22 @@ def build_requirement_coverage(requirement) -> RequirementCoverage:
     if not coverage.indicators:
         coverage.system_gaps.append("Belum ada indikator yang cocok dengan sasaran kebutuhan.")
     if not coverage.signals:
-        coverage.system_gaps.append("Belum ada sinyal tervalidasi yang menjawab kebutuhan.")
+        coverage.system_gaps.append("Belum ada indikasi tervalidasi yang menjawab kebutuhan.")
     if coverage.signals and not coverage.assessments:
-        coverage.system_gaps.append("Sinyal tersedia, tetapi assessment aktif belum selesai.")
+        coverage.system_gaps.append("Indikasi tersedia, tetapi assessment aktif belum selesai.")
     return coverage
 
 
 def requirement_delete_blocker(requirement) -> str:
     """Alasan kebutuhan tidak boleh dihapus; string kosong bila boleh.
 
-    Kebutuhan yang sudah tertaut ke sinyal adalah bagian lineage produk
+    Kebutuhan yang sudah tertaut ke indikasi adalah bagian lineage produk
     intelijen, jadi tidak dihapus. Kebutuhan uji coba / salah input tanpa
-    sinyal boleh dihapus permanen.
+    indikasi boleh dihapus permanen.
     """
     if requirement.signal_links.exists():
         return (
-            "Kebutuhan ini sudah tertaut ke sinyal intelijen sehingga menjadi "
+            "Kebutuhan ini sudah tertaut ke indikasi intelijen sehingga menjadi "
             "bagian lineage dan tidak dapat dihapus."
         )
     return ""

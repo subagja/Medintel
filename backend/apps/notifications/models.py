@@ -8,11 +8,11 @@ class Notification(models.Model):
     class NotificationType(models.TextChoices):
         SIGNAL_CREATED = (
             "signal_created",
-            "Sinyal Baru Terbentuk",
+            "Indikasi Baru Terbentuk",
         )
         SIGNAL_ESCALATED = (
             "signal_escalated",
-            "Sinyal Dieskalasi",
+            "Indikasi Dieskalasi",
         )
         EARLY_WARNING_ISSUED = (
             "early_warning_issued",

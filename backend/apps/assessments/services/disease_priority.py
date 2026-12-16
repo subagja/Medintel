@@ -62,7 +62,7 @@ ATTENTION_LEVELS = {
         "badge": "bg-secondary-lt",
     },
     "none": {
-        "label": "Belum Ada Sinyal",
+        "label": "Belum Ada Indikasi",
         "severity": 0,
         "badge": "bg-secondary-lt",
     },
@@ -228,7 +228,7 @@ def _trend(current_count: int, previous_count: int) -> dict:
     if current_count > 0 and previous_count == 0:
         return {
             "key": "new",
-            "label": "Sinyal Baru",
+            "label": "Indikasi Baru",
             "icon": "arrow-up-right",
             "class": "text-primary",
             "delta": delta,
@@ -352,7 +352,7 @@ def build_disease_priority_dataset(*, as_of=None) -> list[dict]:
             lead_signal = all_signals[0] if all_signals else None
             attention = {
                 "key": "none",
-                "basis": "Belum ada sinyal aktif tervalidasi",
+                "basis": "Belum ada indikasi aktif tervalidasi",
                 "warning": None,
                 "assessment": None,
                 **ATTENTION_LEVELS["none"],
