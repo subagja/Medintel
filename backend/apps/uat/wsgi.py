@@ -6,7 +6,8 @@ Dua cara memilih salinan:
   akun menentukan salinannya (peserta_p7 -> P7, akun lain -> AHLI), lalu
   pilihan itu disimpan di cookie bertanda tangan ``uat_salinan``. Logout
   menghapus cookie itu.
-* Awalan URL (cadangan): /p3/... -> salinan P3.
+* Awalan URL (cadangan): /p3/... -> salinan P3. Halaman login /p3/login/
+  diarahkan ke /login/, jadi akun tetap yang menentukan salinan.
 
 Pada cara kedua, awalan dipindah ke SCRIPT_NAME sehingga Django otomatis menambahkannya pada
 reverse(), {% url %}, redirect login, dan halaman admin. Salinan aktif
@@ -196,6 +197,17 @@ def wrap(application):
                 return application(environ, start_response)
             return _by_login(application, environ, start_response, path)
         copy, rest = found
+        if rest in (LOGIN_PATH, LOGIN_PATH.rstrip("/")):
+            # Login selalu lewat alamat biasa: akun yang menentukan salinan,
+            # bukan awalan /pN/ (tautan lama di paket peserta tetap berfungsi).
+            environ = dict(environ)
+            environ["PATH_INFO"] = LOGIN_PATH
+            if environ.get("REQUEST_METHOD", "GET").upper() == "POST":
+                return _by_login(application, environ, start_response, LOGIN_PATH)
+            query = environ.get("QUERY_STRING", "")
+            location = environ.get("SCRIPT_NAME", "").rstrip("/") + LOGIN_PATH
+            return _simple(start_response, "302 Found", "",
+                           [("Location", location + (f"?{query}" if query else ""))])
         prefix = environ.get("SCRIPT_NAME", "").rstrip("/") + multi.url_prefix(copy)
         if not rest:
             query = environ.get("QUERY_STRING", "")
