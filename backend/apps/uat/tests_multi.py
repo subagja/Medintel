@@ -148,6 +148,20 @@ class WsgiWrapperTests(SimpleTestCase):
         self.assertEqual(headers["Location"], "/login/?next=%2Fp9%2F")
         self.assertEqual(self.seen, [])
 
+    def test_prefixed_login_uses_plain_login(self):
+        for name in ("uat_p1.sqlite3", "uat_p2.sqlite3"):
+            Path(self.tmp.name, name).touch()
+        # Tautan lama /p2/login/ diarahkan ke alamat login biasa.
+        status, headers, _ = self.call("/p2/login/")
+        self.assertTrue(status.startswith("302"))
+        self.assertEqual(headers["Location"], "/login/")
+        # Form lama yang masih mengirim ke /p2/login/ diproses seperti /login/:
+        # akun menentukan salinan dan cookie salinan dipasang.
+        self.inner_status = "302 Found"
+        self.call("/p2/login/", method="POST", body=b"username=peserta_p2&password=x")
+        self.assertEqual(self.seen[-1][1:], ("/login/", "P2"))
+        self.assertTrue(self._last_cookies[-1].startswith("uat_salinan="))
+
     def test_username_picks_copy_then_cookie_keeps_it(self):
         for name in ("uat_p1.sqlite3", "uat_p2.sqlite3", "uat_ahli.sqlite3"):
             Path(self.tmp.name, name).touch()
@@ -418,6 +432,7 @@ settings.STORAGES["staticfiles"]["BACKEND"] = "django.contrib.staticfiles.storag
 from config.wsgi import application
 
 jar = {}
+r = {}
 
 def call(method, path, data=None):
     environ = {}
@@ -445,9 +460,14 @@ def call(method, path, data=None):
     out["location"] = dict(out["headers"]).get("Location", "")
     return out
 
+def token(copy):
+    return jar.get(("csrftoken", f"/{copy}/")) or jar[("csrftoken", "/")]
+
 def login(copy, username):
-    call("GET", f"/{copy}/login/")
-    token = jar[("csrftoken", f"/{copy}/")]
+    # /pN/login/ diarahkan ke /login/; form lama yang mengirim ke /pN/login/ tetap diterima.
+    r.setdefault("prefixed_login_redirect", call("GET", f"/{copy}/login/")["location"])
+    call("GET", "/login/")
+    token = jar[("csrftoken", "/")]
     return call("POST", f"/{copy}/login/", {"csrfmiddlewaretoken": token, "username": username,
                                             "password": "Episteme-UAT-2026"})
 
@@ -455,7 +475,6 @@ from django.urls import reverse
 from apps.uat import multi
 from apps.uat.scenarios import signal_of
 
-r = {}
 r["p1_login"] = login("p1", "peserta_p1")["status"]
 r["cookie_paths"] = sorted({p for (n, p) in jar if n == "sessionid"})
 r["p2_login_with_p1_account"] = login("p2", "peserta_p1")["status"]
@@ -474,7 +493,7 @@ with multi.use_copy("P1"):
         "analyst_judgement": "Alasan peserta P1", "implication": "-", "recommended_action": "-",
         "information_gaps": "-", "review_notes": "Alasan peserta P1",
     }
-data["csrfmiddlewaretoken"] = jar[("csrftoken", "/p1/")]
+data["csrfmiddlewaretoken"] = token("p1")
 r["validate_status"] = call("POST", "/p1" + url + "?mode=signals", data)["status"]
 with multi.use_copy("P1"):
     r["p1_k03"] = signal_of("K-03").status
@@ -487,7 +506,7 @@ from apps.uat.scenarios import article, case
 with multi.use_copy("P1"):
     k02_url = article(case("K-02").fixture).original_url
 r["visit_page"] = call("GET", f"/p1{url}?signal={sig.pk}&q=DBD Pekanbaru&catatan=teks bebas rahasia")["status"]
-beacon = {"csrfmiddlewaretoken": jar[("csrftoken", "/p1/")], "halaman": f"/p1{url}?signal={sig.pk}"}
+beacon = {"csrfmiddlewaretoken": token("p1"), "halaman": f"/p1{url}?signal={sig.pk}"}
 r["beacon_source"] = call("POST", "/p1/uat/kejadian/", {**beacon, "jenis": "klik_tautan_luar",
                                                         "label": "Buka artikel sumber", "href": k02_url})["status"]
 r["beacon_history"] = call("POST", "/p1/uat/kejadian/", {**beacon, "jenis": "buka_bagian",
@@ -537,8 +556,10 @@ class MultiCopyEndToEndTests(SimpleTestCase):
             line = next(ln for ln in run(script=E2E_SCRIPT).splitlines() if ln.startswith("HASIL "))
             result = json.loads(line[6:])
             self.assertEqual(result["p1_login"], 302)
-            self.assertEqual(result["cookie_paths"], ["/p1/"])
-            self.assertEqual(result["p2_login_with_p1_account"], 200)  # akun P1 tidak ada di P2
+            self.assertEqual(result["prefixed_login_redirect"], "/login/")
+            self.assertEqual(result["cookie_paths"], ["/"])
+            # Akun yang menentukan salinan, bukan awalan: akun P1 lewat /p2/login/ masuk P1.
+            self.assertEqual(result["p2_login_with_p1_account"], 302)
             self.assertEqual(result["p1_home"], 200)
             self.assertTrue(result["p1_links_prefixed"])
             self.assertIn(result["validate_status"], (200, 302))
